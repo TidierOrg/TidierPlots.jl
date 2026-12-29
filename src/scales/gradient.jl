@@ -64,7 +64,7 @@ scale_color_gradient, scale_color_gradient2, scale_color_gradientn
 Continuous and discrete viridis scales. `option` can be "viridis", "magma", "inferno",
 "plasma" or "cividis". `scale_fill_*` versions are available for `fill`.
 """
-scale_color_viridis_c, scale_color_viridis_d
+scale_color_viridis_c, scale_color_viridis_d, scale_fill_viridis_c, scale_fill_viridis_d
 
 """
     scale_color_brewer(; palette = "Blues", direction = 1, name)

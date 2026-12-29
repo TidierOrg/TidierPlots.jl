@@ -3,20 +3,20 @@
 try_convert(::Type{Any}, v, ::Any, ::Any) = v
 
 function try_convert(T::Type, v::S, arg, fname) where {S}
-    try
-        if typeof(v) == T
-            return v
+    v isa T && return v
+    # some options accept more than one type. Use the first one that works
+    types = Base.uniontypes(T)
+    for t in types
+        try
+            # anything can be written as a Symbol, so this is only useful for text if there are other types
+            t == Symbol && (length(types) == 1 || v isa AbstractString) && return Symbol(v)
+            return parse(t, v)
+        catch
         end
-
-        retvalue = typeof(v) <: T || T == Symbol ?
-                   T(v) :
-                   parse(T, v)
-        return retvalue
-    catch
-        msg = "Argument '$arg' in '$fname' has value '$v' and type '$S' which cannot be " *
-              "converted to the expected type '$T'."
-        throw(ArgumentError(msg))
     end
+    msg = "Argument '$arg' in '$fname' has value '$v' and type '$S' which cannot be " *
+          "converted to the expected type '$T'."
+    throw(ArgumentError(msg))
 end
 
 function convert_aes_df_types(aes_df::DataFrame, palette::Dict)
@@ -108,6 +108,15 @@ end
     @test TidierPlots.try_convert(Symbol, "test", "dodge", "geom_bar") == :test
     @test_throws ArgumentError TidierPlots.try_convert(Integer, "test", "dodge", "geom_bar")
 
+    # issue 186
+    U = Union{Real,Symbol,AbstractVector{<:Real}}
+    @test TidierPlots.try_convert(U, 2, "whiskerwidth", "geom_boxplot") == 2
+    @test TidierPlots.try_convert(U, [1, 2], "whiskerwidth", "geom_boxplot") == [1, 2]
+    @test TidierPlots.try_convert(U, "match", "whiskerwidth", "geom_boxplot") == :match
+    @test_throws ArgumentError TidierPlots.try_convert(U, ["a"], "whiskerwidth", "geom_boxplot")
+    @test_throws ArgumentError TidierPlots.try_convert(Real, [1, 2], "alpha", "geom_point")
+    @test TidierPlots.try_convert(Function, log10, "colorscale", "geom_tile") == log10
+
     @test all(
         TidierPlots.convert_aes_type(num_array, Integer, :dodge) .== int_array
     )
@@ -139,3 +148,21 @@ end
     )
 end
 
+
+# issue 186
+@testitem "options with more than one type" setup=[TidierPlotsSetup] begin
+    p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm))
+    @test plot_will_render(p + geom_density_2d(breaks=10))
+    @test plot_will_render(p + geom_density_2d(breaks=[0.001, 0.005, 0.01]))
+    @test plot_will_render(p + geom_point(size=(20, 5)))
+    @test plot_will_render(ggplot(penguins, @aes(x = species, y = bill_length_mm)) + geom_boxplot(whiskerwidth="match"))
+    @test_throws ArgumentError plot_will_render(p + geom_point(size="large"))
+
+    df = DataFrame(x=repeat(1:4, 4), y=repeat(1:4, inner=4), z=1.0:16)
+    t = ggplot(df, aes(x=:x, y=:y, z=:z))
+    for colors in (:thermal, "thermal", ColorSchemes.thermal, cgrad(:thermal), [:black, :red], (:thermal, 0.5))
+        @test plot_will_render(t + geom_tile(colormap=colors))
+    end
+    @test plot_images_equal(t + geom_tile(colormap="thermal"), t + geom_tile(colormap=ColorSchemes.thermal))
+    @test plot_will_render(t + geom_tile(colorscale=log10))
+end

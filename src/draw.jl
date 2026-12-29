@@ -18,7 +18,8 @@ function convert_argument(value, arg, makie_attr, geom_name)
     if makie_attr in _color_aes || endswith(string(makie_attr), "color")
         return value isa Union{AbstractString,Symbol} ? try_convert(Colors.RGBA, value, arg, geom_name) : value
     end
-    return try_convert(get(_makie_expected_type, arg, Any), value, arg, geom_name)
+    expected = get(_makie_expected_type, arg, get(_makie_expected_type, string(makie_attr), Any))
+    return try_convert(expected, value, arg, geom_name)
 end
 
 # run a statistic separately in every facet, then bring back the columns it did not return,

@@ -102,6 +102,12 @@ const _ggplot_to_makie = Dict{Symbol,Symbol}(
 );
 
 
+# many options are a single number, or one for every point
+const _Numbers = Union{Real,AbstractVector{<:Real}}
+const _Sizes = Union{Real,Tuple{<:Real,<:Real},AbstractVector}
+const _Colormap = Union{Symbol,AbstractVector,Tuple,ColorScheme,Makie.PlotUtils.ColorGradient}
+
+# use a Union for options that accept more than one type
 const _makie_expected_type = Dict{String,Type}(
   # Generic Attributes
   "depth_shift" => Float32,
@@ -116,8 +122,8 @@ const _makie_expected_type = Dict{String,Type}(
   # Color Attributes
   "alpha" => Real,
   "color" => Any,
-  "colormap" => Symbol,
-  "colorrange" => Tuple{<:Real,<:Real},
+  "colormap" => _Colormap,
+  "colorrange" => Union{Tuple{<:Real,<:Real},AbstractVector{<:Real}},
   "colorscale" => Function,
   "highclip" => Any,
   "lowclip" => Any,
@@ -125,17 +131,17 @@ const _makie_expected_type = Dict{String,Type}(
 
   # Line Attributes
   "linestyle" => Symbol,
-  "linewidth" => Real,
+  "linewidth" => _Numbers,
   "step" => Symbol,
 
   # Stroke Attributes
   "strokecolor" => Symbol,
-  "strokewidth" => Real,
+  "strokewidth" => _Numbers,
   "strokearound" => Bool,
 
   # Marker Attributes
   "marker" => Any,
-  "markersize" => Real,
+  "markersize" => _Sizes,
   "markerspace" => Symbol,
   "glowwidth" => Real,
   "glowcolor" => Symbol,
@@ -151,7 +157,7 @@ const _makie_expected_type = Dict{String,Type}(
   # Text Attributes
   "align" => Any,
   "font" => Any,
-  "fontsize" => Real,
+  "fontsize" => _Numbers,
   "justification" => Any,
   "text" => Any,
   "word_wrap_width" => Real,
@@ -160,7 +166,7 @@ const _makie_expected_type = Dict{String,Type}(
   "direction" => Symbol,
   "flip" => Bool,
   "orientation" => Symbol,
-  "rotation" => Real,
+  "rotation" => _Numbers,
 
   # BoxPlot/Violin Specific
   "weights" => Any,
@@ -169,7 +175,7 @@ const _makie_expected_type = Dict{String,Type}(
   "notchwidth" => Real,
   "show_median" => Bool,
   "range" => Real,
-  "whiskerwidth" => Real,
+  "whiskerwidth" => Union{Real,Symbol},
   "show_outliers" => Bool,
 
   # Density Specific
@@ -179,7 +185,7 @@ const _makie_expected_type = Dict{String,Type}(
   "interpolate" => Bool,
 
   # Contour and 2D density Specific
-  "levels" => Real,
+  "levels" => _Numbers,
 
   # Hist Specific
   "normalization" => Symbol,

@@ -71,6 +71,17 @@ geom_line = geom_template("geom_line", ["x", "y"], :Lines;
     @test plot_images_equal(t, m)
   end
 
+# ggplot2 names for the shape of the steps
+function handle_step(aes_dict, args_dict, required_aes, plot_data)
+    if haskey(args_dict, "direction")
+        d = string(pop!(args_dict, "direction"))
+        steps = Dict("hv" => :post, "vh" => :pre, "mid" => :center)
+        haskey(steps, d) || throw(ArgumentError("direction should be \"hv\", \"vh\" or \"mid\", not \"$d\""))
+        args_dict["step"] = steps[d]
+    end
+    return (aes_dict, args_dict, required_aes, plot_data)
+end
+
 """
     geom_step(aes(...), ...)
     geom_step(plot::GGPlot, aes(...), ...)
@@ -98,6 +109,7 @@ Represents data as a stairstep plot.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `direction`: "vh" (default) goes up first, "hv" goes across first, and "mid" steps halfway
 - `alpha`
 
 # Examples
@@ -110,6 +122,7 @@ ggplot(df, @aes(x = x, y = y)) + geom_step()
 ```
 """
 geom_step = geom_template("geom_step", ["x", "y"], :Stairs;
+    pre_function = handle_step,
     post_function = stat_sort_by_x,
     grouping_aes = [:color, :colour]
 )

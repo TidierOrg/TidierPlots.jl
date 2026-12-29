@@ -1,5 +1,53 @@
 # TidierPlots.jl updates
 
+## v1.1.0
+
+New geoms
+
+- `geom_abline`, `geom_rug`, `geom_crossbar`, `geom_count`, `geom_qq`, `geom_qq_line`, `geom_freqpoly`, `geom_bin_2d` (`geom_bin2d`) and `stat_ecdf`
+- `geom_quasirandom` and `position_quasirandom` spread points by their density (#202)
+- `geom_tile` accepts `fill` (any type of data, with fill scales, outlines, `width` and `height`)
+- `geom_label` draws a box around the text; `geom_text` and `geom_label` accept `label` and `size`
+- `geom_smooth` has `se`, `level` and `span`, and a confidence band for loess
+- `geom_histogram` has `binwidth`, `center`, `boundary`, `closed` and `position`, and bins are the same for all groups and facets
+- `geom_jitter` has `width` and `height` in data units, `geom_errorbar` has `width` in data units, and `geom_step` has `direction`
+
+Positions, coordinates, and scales
+
+- `position_dodge`, `position_jitter`, `position_nudge`, `position_stack`, `position_fill` and `position_identity`
+- `coord_flip`, `coord_polar`, `coord_fixed` (`coord_equal`) and `coord_cartesian`
+- `scale_color_*` and `scale_fill_*`: `gradient`, `gradient2`, `gradientn`, `brewer`, `distiller`, `viridis_c` and `viridis_d`
+- `scale_linetype` (`scale_linetype_manual`); `shape` and `linetype` can be mapped without adding a scale
+- `scale_x_continuous` and `scale_y_continuous` have `breaks`, `n_breaks`, `limits`, `expand` and `position`
+- `labs(caption = ...)` and `theme(legend_position = ...)` ("top", "bottom", "left", "right" or "none")
+
+Aesthetics
+
+- Positional aesthetics can be calculated, as in `@aes(x / 10, y)` (#140)
+- `after_stat` maps an aesthetic to a value that is calculated by the geom, as in `@aes(y = after_stat(density))` (#194)
+- `stat = "count"` counts rows in geoms such as `geom_text`, to label the bars of `geom_bar` (#110)
+
+Bug fixes
+
+- `scale_fill_*` and constant colors such as `fill = "#336699"` work in all geoms, and `scale_fill_binned` exists
+- Legends are named after the column, combine color, shape and line type, are not changed by layers with a fixed color, and can be shown together with a colorbar
+- `geom_bar` works in facets and when `fill` is the same variable as `x`; `geom_col` stacks repeated values of `x`
+- `facet_grid` works with only `rows` or only `cols`; facets can be numbers; layers without the facet variable are repeated in every facet
+- `geom_hline` and `geom_vline` work when the plot has other aesthetics; `geom_rect` is drawn; violins are placed side by side
+- `coord_*` and scales accept limits with one open end, such as `ylim = (3000, nothing)`
+- Axes of `Date` and `DateTime` columns show dates (#211), and any number of layers, groups and statistics can use them (#179). Widths are in days
+- `geom_tile` with `z` has a colorbar, and follows continuous fill scales. Facets share the same colors (#210)
+- Options accept every type that Makie does, such as a vector of `breaks` in `geom_density_2d`, or a ColorScheme as `colormap` (#186)
+- RDatasets, which was not used, is no longer a dependency. It kept CSV.jl at an old version that does not load on Julia 1.13
+- Adding to a plot no longer changes the original plot, or removes its facets or theme
+
+Changes to how existing plots look
+
+- Continuous colors use the whole palette between the smallest and largest value, which matches the colorbar. They used to be scaled from zero
+- The first group is at the top of stacked bars, as in ggplot2
+- Facets are sorted, instead of in the order of the data
+- Grouped histograms and areas are stacked instead of drawn over each other. Use `position = "identity"` for the old behavior
+
 ## v0.8.0 - 2024-09-18
 - Breaking refactor, at least internally. Changes definitions of structs, replaces calculation backend
 - Calculations now work in macro aes

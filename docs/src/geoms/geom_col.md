@@ -33,7 +33,7 @@ By default, multiple bars at the same position are stacked on top of each other.
 
 ## Optional Arguments
 
-- `position`: "stack" (default) or "dodge"
+- `position`: "stack" (default), "dodge", "fill" or "identity"
 - `color` / `colour`
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`

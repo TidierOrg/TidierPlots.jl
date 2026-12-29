@@ -46,6 +46,7 @@ function handle_rect(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
     # Convert xmin, xmax, ymin, ymax to polygon vertices
+    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
     xmin_col = aes_dict[:xmin][1]
     xmax_col = aes_dict[:xmax][1]
     ymin_col = aes_dict[:ymin][1]
@@ -96,7 +97,7 @@ function handle_rect(aes_dict::Dict{Symbol,Pair},
     end
 
     # Create points for Poly
-    new_data.points = [Point2f(x, y) for (x, y) in zip(new_data.x, new_data.y)]
+    new_data.points = [Point2f(x, y) for (x, y) in zip(x_vals, y_vals)]
 
     new_aes_dict = Dict{Symbol,Pair}()
     new_aes_dict[:points] = :points => identity
@@ -117,8 +118,8 @@ end
 
 geom_rect = geom_template("geom_rect", ["xmin", "xmax", "ymin", "ymax"], :Poly;
     pre_function = handle_rect,
-    special_aes = Dict(:fill => :color),
-    grouping_aes = [:color, :colour, :fill, :group])
+    special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
+    grouping_aes = [:color, :strokecolor, :group])
 
  @testitem "geom_rect" setup = [TidierPlotsSetup] begin
     df_rect = DataFrame(
@@ -204,4 +205,12 @@ geom_rect = geom_template("geom_rect", ["xmin", "xmax", "ymin", "ymax"], :Poly;
     )
     t_fill = ggplot(df_rect_fill, @aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = group)) + geom_rect()
     @test plot_will_render(t_fill)
+end
+
+@testitem "geom_rect with columns called x and y" setup = [TidierPlotsSetup] begin
+    df = DataFrame(x=[1.0, 2], x2=[2.0, 3], lo=[1.0, 2], hi=[3.0, 4], y=[9.0, 9])
+    other = rename(df, :x => :a, :y => :b)
+    @test plot_images_equal(
+        ggplot(df, aes(xmin=:x, xmax=:x2, ymin=:lo, ymax=:hi)) + geom_rect(fill="red"),
+        ggplot(other, aes(xmin=:a, xmax=:x2, ymin=:lo, ymax=:hi)) + geom_rect(fill="red"))
 end

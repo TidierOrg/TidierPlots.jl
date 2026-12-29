@@ -1,21 +1,26 @@
 """
     aes(args...; kwargs...)
+    @aes(args...)
 
-# Details
+Describe which columns of the data are used for what.
 
-TBD
+Columns that are not named are used for the required aesthetics of the geom, in order. A calculation
+is a pair of one or more columns and a function in `aes`, and an ordinary expression in `@aes`.
+
+# Examples
+
+```julia
+aes(x = :a, y = :b)
+aes(:a, :b)
+aes(:a => (a -> a ./ 10), y = [:a, :b] => ((a, b) -> a .+ b))
+
+@aes(x = a, y = b)
+@aes(a / 10, y = a + b)
+```
 """
 function aes(args...; kwargs...)
-    aes_args = Pair[]
+    aes_args = Pair[arg isa Pair ? arg : Symbol(arg) => identity for arg in args]
     aes_kwargs = Dict{Symbol,Pair}()
-
-    for arg in args
-        if arg isa Pair
-            throw(ErrorException("Calculations are not supported in positional aes specs."))
-        else
-            push!(aes_args, Symbol(arg) => identity)
-        end
-    end
 
     d = Dict(kwargs)
 
@@ -34,21 +39,27 @@ macro aes(exprs...)
     exprs = TidierData.parse_blocks(exprs...)
     interpolated_exprs = TidierData.parse_interpolation.(exprs)
     tidy_exprs = [i[1] for i in interpolated_exprs]
-    mapping = TidierData.parse_tidy.(tidy_exprs)
 
     aes_args = Pair[]
     aes_kw = Dict{Symbol,Pair}()
 
-    for aes in mapping
+    for expr in tidy_exprs
+        # calculations need a name to be parsed, even if they are positional
+        positional = Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
+        after = Meta.isexpr(expr, :(=)) && Meta.isexpr(expr.args[2], :call, 2) && expr.args[2].args[1] == :after_stat
+        after && (expr = Expr(:(=), expr.args[1], expr.args[2].args[2]))
+        aes = TidierData.parse_tidy(positional ? Expr(:(=), :positional, expr) : expr)
+
         if aes isa QuoteNode # positional aes with no transformations
             push!(aes_args, aes.value => identity)
-        elseif aes.args[1] == :Cols
-            throw(ErrorException("Calculations are not supported in positional aes specs."))
         elseif aes.args[2] isa QuoteNode
-            push!(aes_kw, aes.args[3].value => aes.args[2].value => identity)
+            mapping = aes.args[2].value => identity
+            push!(aes_kw, aes.args[3].value => (after ? after_stat(mapping) : mapping))
         else
             tf = eval(aes)
-            push!(aes_kw, tf[2][2] => tf[1] => tf[2][1])
+            calculation = tf[1] => tf[2][1]
+            positional ? push!(aes_args, calculation) :
+            push!(aes_kw, tf[2][2] => (after ? after_stat(calculation) : calculation))
         end
     end
 
@@ -276,7 +287,21 @@ end
     @test aes("x", y = "y") == aes(:x, y = :y)
     @test aes("x", y = "y") == @es(x, y = y)
     @test aes("x", y = "y") == @aes(x, y = y)
-    @test_throws ErrorException @macroexpand @aes(x/10)
+end
+
+# issue 140
+@testitem "Calculations in positional aes" setup=[TidierPlotsSetup] begin
     to_cm(x) = x ./ 10
-    @test_throws ErrorException aes(:x => to_cm)
+    p = ggplot(penguins)
+    named = p + geom_point(aes(x=:bill_length_mm => to_cm, y=:bill_depth_mm))
+    @test plot_images_equal(named, p + geom_point(aes(:bill_length_mm => to_cm, :bill_depth_mm)))
+    @test plot_images_equal(named, p + geom_point(@aes(bill_length_mm / 10, bill_depth_mm)))
+    @test plot_images_equal(named, p + geom_point(@aes(bill_length_mm / 10, y = bill_depth_mm)))
+    @test plot_images_equal(p + geom_point(@aes(x = sqrt.(bill_length_mm), y = bill_depth_mm)),
+        p + geom_point(@aes(sqrt.(bill_length_mm), bill_depth_mm)))
+
+    both = p + geom_point(aes(x=:bill_length_mm, y=[:bill_length_mm, :bill_depth_mm] => ((a, b) -> a .- b)))
+    @test plot_images_equal(both, p + geom_point(@aes(bill_length_mm, bill_length_mm - bill_depth_mm)))
+    @test plot_images_equal(both, p + geom_point(aes(:bill_length_mm, [:bill_length_mm, :bill_depth_mm] => ((a, b) -> a .- b))))
+    @test !plot_images_equal(both, named)
 end

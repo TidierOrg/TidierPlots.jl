@@ -8,7 +8,7 @@ Represents data as a histogram.
 
 - `plot::GGPlot` (optional): a plot object to add this geom to
 - `aes(...)`: the names of the columns in the DataFrame that will be used in the mapping
-- `...`: options that are not mapped to a column (passed to Makie.Hist)
+- `...`: options that are not mapped to a column (passed to Makie.BarPlot)
 
 # Required Aesthetics
 
@@ -16,7 +16,8 @@ Represents data as a histogram.
 
 # Optional Aesthetics (see [`aes`](@ref))
 
-- NA
+- `fill`
+- `color` / `colour`
 
 # Optional Arguments
 
@@ -24,7 +25,9 @@ Represents data as a histogram.
 - `binwidth`: width of each bin (alternative to bins)
 - `center`: value that should be at the center of a bin (useful for discrete data)
 - `boundary`: value that should be at the edge of a bin
-- `normalization`
+- `closed`: the edge that belongs to a bin, "left" or "right"
+- `normalization`: `:none` (counts), `:density`, `:pdf` or `:probability`
+- `position`: "stack" (default), "dodge", "fill" or "identity"
 - `color` / `colour`
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`
@@ -46,8 +49,9 @@ ggplot(df, @aes(x = counts)) +
     geom_histogram(binwidth=1, center=0)
 ```
 """
-geom_histogram = geom_template("geom_histogram", ["x"], :Hist;
-    grouping_aes=[:color, :colour],
+geom_histogram = geom_template("geom_histogram", ["x"], :BarPlot;
+    post_function=stat_bin,
+    grouping_aes=[:color, :strokecolor],
     special_aes=Dict(
         :fill => :color,
         :color => :strokecolor,
@@ -73,3 +77,44 @@ geom_histogram = geom_template("geom_histogram", ["x"], :Hist;
     @test plot_images_equal(t, m)
 
   end
+
+"""
+    geom_freqpoly(aes(...), ...)
+    geom_freqpoly(plot::GGPlot, aes(...), ...)
+
+Show the counts of a histogram as a line. This makes it easier to compare groups.
+
+# Required Aesthetics
+
+- `x`
+
+# Optional Aesthetics (see [`aes`](@ref))
+
+- `color` / `colour`
+
+# Optional Arguments
+
+- `bins`, `binwidth`, `center`, `boundary`, `closed`, `normalization`: see [`geom_histogram`](@ref)
+- `color` / `colour`, `linewidth`, `linestyle` / `linetype`, `alpha`
+
+# Examples
+
+```julia
+penguins = penguins_data();
+ggplot(penguins, @aes(x = bill_length_mm, color = species)) + geom_freqpoly(binwidth = 2)
+```
+"""
+geom_freqpoly = geom_template("geom_freqpoly", ["x"], :Lines;
+    post_function=stat_freqpoly, grouping_aes=[:color, :colour])
+
+@testitem "histogram groups" setup=[TidierPlotsSetup] begin
+    p = ggplot(penguins, @aes(x = bill_length_mm, fill = species))
+    for position in ("stack", "dodge", "fill", "identity")
+        @test plot_will_render(p + geom_histogram(position=position, binwidth=2))
+    end
+    @test plot_will_render(p + geom_histogram(bins=[30, 40, 45, 60], normalization=:density))
+    @test plot_will_render(p + geom_histogram() + facet_wrap(:sex))
+    @test plot_will_render(ggplot(penguins, @aes(x = bill_length_mm, color = species)) + geom_freqpoly(bins=20))
+    # groups are stacked in the same plot, so the total height does not depend on the groups
+    @test !plot_images_equal(p + geom_histogram(), p + geom_histogram(position="fill"))
+end

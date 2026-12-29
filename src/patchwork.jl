@@ -14,7 +14,8 @@ function combine_plots(catfunc::Function, args::Union{GGPlot,GGPlotGrid}...)
         Makie.SpecApi.GridLayout(
             catfunc(
                 all_axes...
-            )
+            );
+            axis_links(all_axes)...
         )
     )
 end
@@ -120,9 +121,10 @@ function add_gridspec(args::Union{GGPlot,GGPlotGrid,GGPlotGridSpec}...)
     return GGPlotGrid(
         all_plots,
         Makie.SpecApi.GridLayout(
-            layout,
+            layout;
             colsizes=[Relative(w / total_width) for w in widths],
-            rowsizes=[Relative(h / total_height) for h in heights]
+            rowsizes=[Relative(h / total_height) for h in heights],
+            axis_links(last.(layout))...
         )
     )
 end

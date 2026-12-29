@@ -1,3 +1,34 @@
+# an error bar as three line segments: the range, and the two ends
+function _errorbar_segments(at, lo, hi, width)
+    p, q = Float64[], Float64[]
+    for (a, l, h) in zip(at, lo, hi)
+        append!(p, (a, a, a - width / 2, a + width / 2, a - width / 2, a + width / 2))
+        append!(q, (l, h, l, l, h, h))
+    end
+    return p, q
+end
+
+function _stat_errorbar(args_dict, plot_data, at, lo, hi)
+    ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
+    width = pop!(args_dict, :width)
+    plot_data, width = dodged(plot_data, at, args_dict, ticks, width)
+    p, q = _errorbar_segments(plot_data[!, at], plot_data[!, lo], plot_data[!, hi], width)
+    out = repeat(select(plot_data, Not(intersect([:x, :y, at, lo, hi], propertynames(plot_data)))), inner=6)
+    return p, q, out
+end
+
+function stat_errorbar(aes_dict, args_dict, required_aes, plot_data)
+    p, q, out = _stat_errorbar(args_dict, plot_data, :x, :ymin, :ymax)
+    out.x, out.y = p, q
+    return (aes_dict, args_dict, ["x", "y"], out)
+end
+
+function stat_errorbarh(aes_dict, args_dict, required_aes, plot_data)
+    p, q, out = _stat_errorbar(args_dict, plot_data, :y, :xmin, :xmax)
+    out.x, out.y = q, p
+    return (aes_dict, args_dict, ["x", "y"], out)
+end
+
 """
     geom_errorbar(aes(...), ...)
     geom_errorbar(plot::GGPlot, aes(...), ...)
@@ -25,7 +56,8 @@ Represents data as a vertical interval.
 - `color` / `colour`
 - `direction=:y`
 - `linewidth`
-- `whiskerwidth` / `width`
+- `width`: length of the ends, in data units
+- `whiskerwidth`: length of the ends in pixels
 
 # Examples
 
@@ -39,22 +71,27 @@ df = DataFrame(
 )
 
 ggplot(df, @aes(x = trt, ymin = lower, ymax = upper)) +
-    geom_errorbar(width=20, linewidth=2)
+    geom_errorbar(width=0.2, linewidth=2)
 ```
 """
 function geom_errorbar(args...; kwargs...)
     aes_dict, args_dict = extract_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbar"
+    if haskey(args_dict, "width")
+        # the width is in data units, which Rangebars does not support
+        return build_geom(aes_dict, args_dict, ["x", "ymin", "ymax"], :LineSegments;
+            post_function=stat_errorbar, grouping_aes=[:color, :colour])
+    end
 
     return build_geom(aes_dict, args_dict,
         ["x", "ymin", "ymax"], # required aesthetics
         :Rangebars; # function for visual layer
-        special_aes = Dict("width" => "whiskerwidth"))
+        special_aes = Dict(:fill => :color))
 end
 
 function geom_errorbar(plot::GGPlot, args...; kwargs...)
-    return plot + geom_errorbar(args..., kwargs...)
+    return plot + geom_errorbar(args...; kwargs...)
 end
 
 
@@ -85,7 +122,8 @@ Represents data as a horizontal interval.
 - `color` / `colour`
 - `direction=:x`
 - `linewidth`
-- `whiskerwidth` / `width`
+- `width`: length of the ends, in data units
+- `whiskerwidth`: length of the ends in pixels
 
 # Examples
 
@@ -106,17 +144,22 @@ function geom_errorbarh(args...; kwargs...)
     aes_dict, args_dict = extract_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbarh"
+    if haskey(args_dict, "width")
+        # the width is in data units, which Rangebars does not support
+        return build_geom(aes_dict, args_dict, ["y", "xmin", "xmax"], :LineSegments;
+            post_function=stat_errorbarh, grouping_aes=[:color, :colour])
+    end
     args_dict["errorbar_direction"] = :x
 
     return build_geom(aes_dict, args_dict,
         ["y", "xmin", "xmax"], # required aesthetics
         :Rangebars; # function for visual layer
-        special_aes = Dict("width" => "whiskerwidth"))
+        special_aes = Dict(:fill => :color))
 
 end
 
 function geom_errorbarh(plot::GGPlot, args...; kwargs...)
-    return plot + geom_errorbarh(args..., kwargs...)
+    return plot + geom_errorbarh(args...; kwargs...)
 end
 
 @testitem "geom_errorbar" setup=[TidierPlotsSetup] begin
@@ -196,3 +239,15 @@ end
     @test plot_images_equal(t4, m2)
 
   end
+
+@testitem "geom_errorbar options after a plot" setup=[TidierPlotsSetup] begin
+    df = DataFrame(t=[1, 2], lo=[1.0, 2], hi=[2.0, 4])
+    p = ggplot(df)
+    @test geom_errorbar(p, aes(x=:t, ymin=:lo, ymax=:hi); linewidth=5).geoms[1].args["linewidth"] == 5
+    @test geom_errorbarh(p, aes(y=:t, xmin=:lo, xmax=:hi); linewidth=5).geoms[1].args["linewidth"] == 5
+    # ends in data units
+    ends = only(TidierPlots.as_GridLayout(geom_errorbarh(p, aes(y=:t, xmin=:lo, xmax=:hi); width=0.5)).content[1][2].plots)
+    @test ends.type == :LineSegments
+    @test ends.args[1][1:6] == [1, 2, 1, 1, 2, 2]
+    @test ends.args[2][1:6] == [1, 1, 0.75, 1.25, 0.75, 1.25]
+end

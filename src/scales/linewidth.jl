@@ -5,7 +5,7 @@ function make_linewidth_lookup_continuous(args_dict::Dict)
     r = get(args_dict, :range, [1, 5])
 
     function linewidth_lookup_continuous(input)
-        return r[1] .+ (r[2] - r[1]) .* (input ./ maximum(input))
+        return r[1] .+ (r[2] - r[1]) .* rescale(input, get(args_dict, :limits, nothing))
     end
     return linewidth_lookup_continuous
 end

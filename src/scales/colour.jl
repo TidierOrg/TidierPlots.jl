@@ -18,6 +18,23 @@ function make_color_lookup_manual(args_dict::Dict)
     return color_lookup_manual
 end
 
+# a palette can be named, given as a ColorScheme, or given as a list of colors
+to_colorscheme(::Any) = nothing
+to_colorscheme(p::Symbol) = ColorSchemes.colorschemes[p]
+to_colorscheme(p::AbstractString) = ColorSchemes.colorschemes[Symbol(p)]
+to_colorscheme(p::ColorScheme) = p
+to_colorscheme(p::AbstractVector{<:Union{AbstractString,Symbol,Colorant}}) = ColorScheme(to_colors(p))
+
+to_colors(v) = [x isa Colorant ? RGB(x) : RGB(parse(Colors.RGBA, x)) for x in v]
+
+# positions of the values between the limits, from 0 to 1. A single value has no range to be
+# compared to, so it is placed relative to zero
+function rescale(input, limits=nothing)
+    lo, hi = isnothing(limits) ? extrema(input) : limits
+    lo == hi && return input ./ (hi == 0 ? one(hi) : hi)
+    return (input .- lo) ./ (hi - lo)
+end
+
 function make_color_lookup_discrete(args_dict::Dict)
     palette = haskey(args_dict, :palette) ? args_dict[:palette] :
               haskey(args_dict, :values) ? args_dict[:values][1] : nothing
@@ -26,20 +43,21 @@ function make_color_lookup_discrete(args_dict::Dict)
         throw(ArgumentError("Invalid palette specification in discrete color scale."))
     end
 
-    scheme = palette isa Symbol ? ColorSchemes.colorschemes[palette] :
-             palette isa String ? ColorSchemes.colorschemes[Symbol(palette)] :
-             palette isa ColorScheme ? palette : nothing
+    scheme = to_colorscheme(palette)
 
     if isnothing(scheme)
         throw(ArgumentError("Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
     end
 
-    function color_lookup_discrete(input::Any)
-        return scheme[levelcode.(CategoricalArray(input))]
+    # with `spread`, the levels are spaced evenly over the whole palette
+    function pick(cats)
+        codes, n = levelcode.(cats), length(levels(cats))
+        get(args_dict, :spread, false) || return scheme[mod1.(codes, length(scheme))]
+        return get(scheme, n == 1 ? fill(0.5, length(codes)) : (codes .- 1) ./ (n - 1))
     end
-    function color_lookup_discrete(input::CategoricalArray)
-        return scheme[levelcode.(input)]
-    end
+
+    color_lookup_discrete(input::Any) = pick(CategoricalArray(input))
+    color_lookup_discrete(input::CategoricalArray) = pick(input)
     function color_lookup_discrete(input::Integer)
         return scheme[input]
     end
@@ -58,16 +76,21 @@ function make_color_lookup_continuous(args_dict::Dict)
         throw(ArgumentError("Invalid palette specification in continuous color scale."))
     end
 
-    scheme = palette isa Symbol ? ColorSchemes.colorschemes[palette] :
-             palette isa String ? ColorSchemes.colorschemes[Symbol(palette)] :
-             palette isa ColorScheme ? palette : nothing
+    scheme = to_colorscheme(palette)
 
     if isnothing(scheme)
         throw(ArgumentError("Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
     end
 
     function color_lookup_continuous(input)
-        return get(scheme, input ./ maximum(input))
+        limits = get(args_dict, :limits, nothing)
+        if haskey(args_dict, :midpoint) # diverging: the middle color sits at the midpoint
+            mid = args_dict[:midpoint]
+            lo, hi = isnothing(limits) ? extrema(input) : limits
+            reach = max(abs(hi - mid), abs(lo - mid))
+            return get(scheme, 0.5 .+ (input .- mid) ./ (reach == 0 ? 1 : 2reach))
+        end
+        return get(scheme, rescale(input, limits))
     end
     return color_lookup_continuous
 end
@@ -80,9 +103,7 @@ function make_color_lookup_binned(args_dict::Dict)
         throw(ArgumentError("Invalid palette specification in binned color scale."))
     end
 
-    scheme = palette isa Symbol ? ColorSchemes.colorschemes[palette] :
-             palette isa String ? ColorSchemes.colorschemes[Symbol(palette)] :
-             palette isa ColorScheme ? palette : nothing
+    scheme = to_colorscheme(palette)
 
     if isnothing(scheme)
         palette_type = typeof(palette)
@@ -110,9 +131,10 @@ function color_scale_to_ggoptions(args_dict::Dict)
              make_color_lookup_binned(args_dict)
 
     palette = Dict()
+    args_dict[:lookup] = lookup # colorbars are drawn with the same colors as the data
 
-    args_dict[:guide] = args_dict[:type] in ["manual", "discrete"] ?
-                        :legend : :colorbar
+    args_dict[:guide] = haskey(args_dict, :guide) ? Symbol(args_dict[:guide]) :
+                        args_dict[:type] in ["manual", "discrete"] ? :legend : :colorbar
 
     if args_dict[:scale] == "color"
         palette[:color] = lookup
@@ -125,7 +147,7 @@ function color_scale_to_ggoptions(args_dict::Dict)
     return AxisOptions(
         Dict(),
         palette,
-        Dict(:color => args_dict) # pass the full args dict for use by legend
+        Dict(Symbol(args_dict[:scale]) => args_dict) # pass the full args dict for use by legend
     )
 end
 
@@ -225,7 +247,7 @@ scale_fill_continuous = color_scale_template(
     color_scale_to_ggoptions,
     "continuous")
 
-scale_colour_binned = color_scale_template(
+scale_fill_binned = color_scale_template(
     "fill",
     color_scale_to_ggoptions,
     "binned")

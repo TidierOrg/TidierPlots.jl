@@ -27,7 +27,7 @@ By default, multiple bars at the same position are stacked on top of each other.
 
 ## Optional Arguments
 
-- `position`: "stack" (default) or "dodge"
+- `position`: "stack" (default), "dodge", "fill" or "identity"
 - `color` / `colour`
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`
@@ -56,6 +56,19 @@ You can create a horizontal bar chart by specifying `y` instead of `x`:
 ```@example geom_bar
 ggplot(penguins, @aes(y = species)) +
     geom_bar()
+```
+
+Use `after_stat` to show the share of each bar instead of the number of rows, and `stat = "count"` to label the bars:
+
+```@example geom_bar
+ggplot(penguins, @aes(x = species, y = after_stat(100 * prop))) +
+    geom_bar() + labs(y = "%")
+```
+
+```@example geom_bar
+ggplot(penguins, @aes(x = species)) +
+    geom_bar() +
+    geom_text(@aes(label = after_stat(count)), stat = "count", align = (:center, :bottom))
 ```
 
 Use the `fill` aesthetic to create stacked bar charts that show the breakdown of a second categorical variable:

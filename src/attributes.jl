@@ -29,7 +29,18 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_linerange" => LineElement,
   "geom_pointrange" => MarkerElement,
   "geom_polygon" => MarkerElement,
-  "geom_rect" => MarkerElement
+  "geom_rect" => MarkerElement,
+  "geom_abline" => LineElement,
+  "geom_rug" => LineElement,
+  "geom_qq_line" => LineElement,
+  "stat_ecdf" => LineElement,
+  "geom_freqpoly" => LineElement,
+  "geom_crossbar" => MarkerElement,
+  "geom_count" => MarkerElement,
+  "geom_jitter" => MarkerElement,
+  "geom_quasirandom" => MarkerElement,
+  "geom_qq" => MarkerElement,
+  "geom_bin_2d" => MarkerElement
 );
 
 const _legend_geom_symbols = Dict{String,Dict}(
@@ -47,8 +58,8 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_boxplot" => Dict(:marker => :rect, :markersize => 12),
   "geom_contour" => Dict(:linestyle => nothing),
   "geom_tile" => Dict(:marker => :rect, :markersize => 12),
-  "geom_text" => Dict(:marker => :x, :markersize => 12),
-  "geom_label" => Dict(:marker => :x, :markersize => 12),
+  "geom_text" => Dict(:marker => :circle, :markersize => 12),
+  "geom_label" => Dict(:marker => :rect, :markersize => 12),
   "geom_density" => Dict(:marker => :rect, :markersize => 12),
   "geom_hline" => Dict(:linestyle => nothing),
   "geom_vline" => Dict(:linestyle => nothing),
@@ -64,7 +75,18 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_linerange" => Dict(:linestyle => nothing),
   "geom_pointrange" => Dict(:marker => :circle, :markersize => 12),
   "geom_polygon" => Dict(:marker => :rect, :markersize => 12),
-  "geom_rect" => Dict(:marker => :rect, :markersize => 12)
+  "geom_rect" => Dict(:marker => :rect, :markersize => 12),
+  "geom_abline" => Dict(:linestyle => nothing),
+  "geom_rug" => Dict(:linestyle => nothing),
+  "geom_qq_line" => Dict(:linestyle => nothing),
+  "stat_ecdf" => Dict(:linestyle => nothing),
+  "geom_freqpoly" => Dict(:linestyle => nothing),
+  "geom_crossbar" => Dict(:marker => :rect, :markersize => 12),
+  "geom_count" => Dict(:marker => :circle, :markersize => 12),
+  "geom_jitter" => Dict(:marker => :circle, :markersize => 12),
+  "geom_quasirandom" => Dict(:marker => :circle, :markersize => 12),
+  "geom_qq" => Dict(:marker => :circle, :markersize => 12),
+  "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12)
 );
 
 const _ggplot_to_makie = Dict{Symbol,Symbol}(
@@ -82,6 +104,12 @@ const _ggplot_to_makie = Dict{Symbol,Symbol}(
 );
 
 
+# many options are a single number, or one for every point
+const _Numbers = Union{Real,AbstractVector{<:Real}}
+const _Sizes = Union{Real,Tuple{<:Real,<:Real},AbstractVector}
+const _Colormap = Union{Symbol,AbstractVector,Tuple,ColorScheme,Makie.PlotUtils.ColorGradient}
+
+# use a Union for options that accept more than one type
 const _makie_expected_type = Dict{String,Type}(
   # Generic Attributes
   "depth_shift" => Float32,
@@ -96,8 +124,8 @@ const _makie_expected_type = Dict{String,Type}(
   # Color Attributes
   "alpha" => Real,
   "color" => Any,
-  "colormap" => Symbol,
-  "colorrange" => Tuple{<:Real,<:Real},
+  "colormap" => _Colormap,
+  "colorrange" => Union{Tuple{<:Real,<:Real},AbstractVector{<:Real}},
   "colorscale" => Function,
   "highclip" => Any,
   "lowclip" => Any,
@@ -105,17 +133,17 @@ const _makie_expected_type = Dict{String,Type}(
 
   # Line Attributes
   "linestyle" => Symbol,
-  "linewidth" => Real,
+  "linewidth" => _Numbers,
   "step" => Symbol,
 
   # Stroke Attributes
   "strokecolor" => Symbol,
-  "strokewidth" => Real,
+  "strokewidth" => _Numbers,
   "strokearound" => Bool,
 
   # Marker Attributes
   "marker" => Any,
-  "markersize" => Real,
+  "markersize" => _Sizes,
   "markerspace" => Symbol,
   "glowwidth" => Real,
   "glowcolor" => Symbol,
@@ -131,7 +159,7 @@ const _makie_expected_type = Dict{String,Type}(
   # Text Attributes
   "align" => Any,
   "font" => Any,
-  "fontsize" => Real,
+  "fontsize" => _Numbers,
   "justification" => Any,
   "text" => Any,
   "word_wrap_width" => Real,
@@ -140,7 +168,7 @@ const _makie_expected_type = Dict{String,Type}(
   "direction" => Symbol,
   "flip" => Bool,
   "orientation" => Symbol,
-  "rotation" => Real,
+  "rotation" => _Numbers,
 
   # BoxPlot/Violin Specific
   "weights" => Any,
@@ -149,7 +177,7 @@ const _makie_expected_type = Dict{String,Type}(
   "notchwidth" => Real,
   "show_median" => Bool,
   "range" => Real,
-  "whiskerwidth" => Real,
+  "whiskerwidth" => Union{Real,Symbol},
   "show_outliers" => Bool,
 
   # Density Specific
@@ -159,11 +187,11 @@ const _makie_expected_type = Dict{String,Type}(
   "interpolate" => Bool,
 
   # Contour and 2D density Specific
-  "levels" => Real,
+  "levels" => _Numbers,
 
   # Hist Specific
   "normalization" => Symbol,
-  "bins" => Integer,
+  "bins" => Any,
 
   # HLines and VLines Specific
   "xmin" => Real,
@@ -188,7 +216,11 @@ const _internal_geom_options = Symbol[
   :jitter_height, :jitter_width, 
   :lower,
   :method,
-  :position,
+  :nudge_x, :nudge_y,
+  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :quasirandom_width, :seed,
+  :facet_cols, :visual, :stat_options, :axis_options, :makie_options,
+  :data_range, :data_resolution, :merge_groups, :default_fill, :value_axis, :optional, :stack_rows,
+  :intercept, :slope, :sample, :se, :level, :span,
   :upper,
   :x, :x1, :x2,
   :xend,

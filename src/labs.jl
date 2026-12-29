@@ -5,13 +5,15 @@ function labs(args...; kwargs...)
         "title" => :title,
         "x" => :xlabel,
         "y" => :ylabel,
-        "subtitle" => :subtitle
+        "subtitle" => :subtitle,
+        "caption" => :caption
     )
 
     return AxisOptions(
         Dict(ggplot_to_makie[k] => v for (k, v) in args_dict if k in keys(ggplot_to_makie)),
         Dict(),
-        Dict(Symbol(k) => Dict(:name => v) for (k, v) in args_dict if !(k in keys(ggplot_to_makie)))
+        Dict((k == "colour" ? :color : Symbol(k)) => Dict{Symbol,Any}(:name => v)
+             for (k, v) in args_dict if !(k in keys(ggplot_to_makie)))
     )
 end
 

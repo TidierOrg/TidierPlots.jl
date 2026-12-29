@@ -1,3 +1,15 @@
+# number the rows at each position, so that rows without a group are stacked
+function stat_stack_rows(aes_dict, args_dict, required_aes, plot_data)
+    if pop!(args_dict, :stack_rows, false)
+        at = required_aes[1] == "x" ? :x : :y
+        if length(unique(plot_data[!, at])) < nrow(plot_data)
+            seen = Dict{Any,Int}()
+            plot_data.stack = [seen[v] = get(seen, v, 0) + 1 for v in plot_data[!, at]]
+        end
+    end
+    return (aes_dict, args_dict, required_aes, plot_data)
+end
+
 function handle_position(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{Any,Any}, required_aes::Vector{String}, plot_data::DataFrame)
     # handles defaults and grouping for geom_bar/col
@@ -19,7 +31,7 @@ function handle_position(aes_dict::Dict{Symbol,Pair},
                 aes_dict[:dodge] = aes_dict[:fill]
                 split_var = aes_dict[:dodge][1]
             end
-        elseif args_dict["position"] != "none"
+        elseif !(args_dict["position"] in ("none", "identity"))
             if haskey(aes_dict, :group)
                 aes_dict[:stack] = aes_dict[:group]
                 split_var = aes_dict[:stack][1]
@@ -52,6 +64,7 @@ function handle_position(aes_dict::Dict{Symbol,Pair},
 
     # for geom_bar, we need to summarize counts
     if args_dict["geom_name"] == "geom_bar"
+        weight = pop!(aes_dict, :weight, nothing)
         if haskey(aes_dict, :x) && !haskey(aes_dict, :y)
             grouping_var = aes_dict[:x][1]
             aes_dict[:y] = :count => identity
@@ -65,22 +78,25 @@ function handle_position(aes_dict::Dict{Symbol,Pair},
             throw(ArgumentError("geom_bar requires either an x or y aesthetic, but not both."))
         end
 
-        if !isnothing(split_var)
-            plot_data = @chain plot_data begin
-                groupby([grouping_var; split_var])
-                @summarize(count = n())
-                @ungroup
-            end
-        else
-            plot_data = @chain plot_data begin
-                sort(grouping_var)
-                groupby(grouping_var)
-                @summarize(count = n())
-                @ungroup
-            end
+        # one bar for every combination of the variables that are used, including facets
+        used = vcat([v[1] for (k, v) in aes_dict if v[1] != :count], get(args_dict, "facet_cols", Symbol[]))
+        groups = unique(Symbol.(vcat(grouping_var, split_var === nothing ? [] : split_var, used)))
+        counts = isnothing(weight) ? (nrow => :count) : (weight[1] => (w -> sum(weight[2](w))) => :count)
+        plot_data = combine(groupby(plot_data, groups; sort=true), counts)
+    elseif !isnothing(split_var) || haskey(aes_dict, :y)
+        # values at the same position are added together when there is nothing to stack them by
+        position = get(args_dict, "position", "stack")
+        if isnothing(split_var) && position in ("stack", "fill") && haskey(aes_dict, :x)
+            args_dict["stack_rows"] = true
         end
     end
-
+    if get(args_dict, "position", "") in ("none", "identity")
+        delete!(aes_dict, :stack)
+    end
+    # ggplot2 gives the width of a whole bar, without a gap
+    if haskey(args_dict, "width") && !haskey(args_dict, "gap")
+        args_dict["gap"] = 0
+    end
     return (aes_dict, args_dict, required_aes, plot_data)
 end
 
@@ -117,7 +133,7 @@ grouping variable to `dodge` within the aesthetic.
 
 # Optional Arguments
 
-- `position`: "stack" (default) or "dodge"
+- `position`: "stack" (default), "dodge", "fill" or "identity"
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`
 - `direction`: `:y` (default) or :x
@@ -151,6 +167,7 @@ ggplot(df) +
 ```
 """
 geom_col = geom_template("geom_col", ["x", "y"], :BarPlot;      pre_function=handle_position,
+    post_function=stat_stack_rows,
     special_aes=Dict(
         :fill => :color,
         :color => :strokecolor,
@@ -217,7 +234,7 @@ grouping variable to `dodge` within the aesthetic.
 
 # Optional Arguments
 
-- `position`: "stack" (default) or "dodge"
+- `position`: "stack" (default), "dodge", "fill" or "identity"
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`
 - `direction`: `:y` (default) or :x

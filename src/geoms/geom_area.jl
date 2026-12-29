@@ -24,6 +24,7 @@ Displays a filled area from 0 to y.
 
 - `color` / `colour`
 - `fill`
+- `position`: "stack" (default), "fill" or "identity"
 - `alpha`
 
 # Examples
@@ -59,6 +60,7 @@ end
 
 geom_area = geom_template("geom_area", ["x", "y"], :Band;
     pre_function = handle_area,
+    post_function = stat_align,
     special_aes = Dict(:fill => :color),
     grouping_aes = [:color, :colour, :fill])
 
@@ -74,4 +76,22 @@ geom_area = geom_template("geom_area", ["x", "y"], :Band;
     # Test alternative syntax
     t2 = geom_area(ggplot(df_area), @aes(x = x, y = y))
     @test plot_will_render(t2)
+end
+
+@testitem "stacked areas" setup = [TidierPlotsSetup] begin
+    df = DataFrame(x=[1.0, 3, 1, 2, 3], lower=0.0, upper=[2.0, 4, 1, 1, 2],
+        color=["a", "a", "b", "b", "b"], group=["a", "a", "b", "b", "b"])
+    args = Dict{Symbol,Any}()
+    out = TidierPlots.stat_align(Dict(), args, ["x", "lower", "upper"], df)[4]
+    # "a" is on top of "b", and has a value where only "b" has data
+    @test out[out.group.=="b", :upper] == [1, 1, 2]
+    @test out[out.group.=="a", :x] == [1, 2, 3]
+    @test out[out.group.=="a", :lower] == [1, 1, 2]
+    @test out[out.group.=="a", :upper] == [3, 4, 6]
+    args[:position] = "fill"
+    out = TidierPlots.stat_align(Dict(), args, ["x", "lower", "upper"], df)[4]
+    @test out[out.group.=="a", :upper] ≈ [1, 1, 1]
+    p = ggplot(df, aes(x=:x, y=:upper, fill=:color))
+    @test plot_will_render(p + geom_area())
+    @test !plot_images_equal(p + geom_area(), p + geom_area(position="identity", alpha=0.5))
 end

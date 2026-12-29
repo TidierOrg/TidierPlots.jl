@@ -1,21 +1,22 @@
+# the names used by ggplot2, as Makie markers. Hollow shapes are drawn as characters
+const _shape_names = Dict{String,Any}(
+    "circle" => :circle, "triangle" => :utriangle, "square" => :rect, "diamond" => :diamond,
+    "plus" => :cross, "cross" => :xcross, "asterisk" => '✱', "square cross" => '⊠',
+    "circle open" => '○', "triangle open" => '△', "square open" => '□', "diamond open" => '◇',
+    "triangle down filled" => :dtriangle)
+
+to_marker(x) = x
+to_marker(x::AbstractString) = get(_shape_names, x, Symbol(x))
+
+const _default_shapes = [:circle, :cross, :utriangle, :rect, :pentagon, :hexagon]
+
 """
 Internal function. Converts args_dict to AxisOptions.
 """
 function shape_scale_to_ggoptions(args_dict::Dict)
     palette = Dict{Symbol,Function}()
 
-    shape_list = [
-        :circle,
-        :cross,
-        :utriangle,
-        :rect,
-        :pentagon,
-        :hexagon
-    ]
-
-    if length(args_dict[:values]) > 0
-        shape_list = args_dict[:values]
-    end
+    shape_list = length(args_dict[:values]) > 0 ? to_marker.(args_dict[:values]) : _default_shapes
 
     function shape_lookup_discrete(input)
         if length(unique(input)) > length(unique(shape_list))
@@ -47,3 +48,13 @@ scale_shape_discrete = color_scale_template(
     shape_scale_to_ggoptions,
     "discrete"
 )
+
+@testitem "shape scale" setup=[TidierPlotsSetup] begin
+    s = scale_shape(values=["circle", "triangle"])
+    @test s.palette[:marker](["a", "b", "a"]) == [:circle, :utriangle, :circle]
+    @test_throws ArgumentError s.palette[:marker](["a", "b", "c"])
+    # a mapped shape does not need an explicit scale
+    p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, shape = species)) + geom_point()
+    @test plot_will_render(p)
+    @test plot_will_render(p + geom_point(shape="square open"))
+end

@@ -43,8 +43,8 @@ function facet_grid(args...; kwargs...)
     end
 
     return FacetOptions(
-        Symbol(get(d, :rows, nothing)),
-        Symbol(get(d, :cols, nothing)),
+        haskey(d, :rows) && !isnothing(d[:rows]) ? Symbol(d[:rows]) : nothing,
+        haskey(d, :cols) && !isnothing(d[:cols]) ? Symbol(d[:cols]) : nothing,
         nothing,
         nothing,
         nothing,
@@ -338,4 +338,30 @@ end
 
     bl = facet_grid(rows = :x, cols = :y, switch = "both")
     @test bl.labels == :bottomleft
+end
+
+@testitem "facets of drawn plots" setup=[TidierPlotsSetup] begin
+    axes_of(p) = [c for c in (f = draw_ggplot(p, (400, 300)); Makie.update_state_before_display!(f.figure); f.figure.content) if c isa Makie.Axis]
+    xlims(p) = unique(round(minimum(a.finallimits[])[1]; digits=3) for a in axes_of(p))
+    p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = sex)) + geom_point()
+
+    # fixed scales are shared, also when there is a title and a legend, or the plot is in a grid
+    @test length(xlims(p + facet_wrap(:species) + labs(title="A"))) == 1
+    @test length(xlims(p + facet_wrap(:species, scales="free"))) == 3
+    @test length(xlims(p + facet_wrap(:species, scales="free_x"))) == 3
+    combined = (p + facet_wrap(:species)) + (p + facet_wrap(:species))
+    @test length(xlims(combined)) == 1
+
+    # one variable, numbers, and layers without the facet variable
+    @test length(axes_of(p + facet_grid(rows=:sex))) == 2
+    @test length(axes_of(p + facet_grid(cols=:species))) == 3
+    @test length(axes_of(p + facet_grid(rows=:sex, cols=:species))) == 6
+    numbers = DataFrame(x=1:4, y=1:4, year=[2020, 2019, 2020, 2021])
+    q = ggplot(numbers, aes(x=:x, y=:y)) + geom_point() + facet_wrap(:year)
+    @test TidierPlots.facet_names(q) == ["2019", "2020", "2021"]
+    background = p + geom_point(select(penguins, Not(:species)), color="gray") + facet_wrap(:species)
+    @test all(length(a.scene.plots) >= 2 for a in axes_of(background))
+    @test plot_will_render(p + geom_hline(yintercept=17) + facet_wrap(:species))
+    @test plot_will_render(ggplot(penguins, @aes(x = species, fill = species)) + geom_bar() + facet_wrap(:island))
+    @test_throws ArgumentError draw_ggplot(p + facet_wrap(:nope))
 end

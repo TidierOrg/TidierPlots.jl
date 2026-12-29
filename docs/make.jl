@@ -30,6 +30,8 @@ makedocs(
             "geom_text / geom_label" => "geoms/geom_text.md",
             "geom_tile" => "geoms/geom_tile.md",
             "geom_violin" => "geoms/geom_violin.md",
+            "More distributions" => "geoms/geom_distributions.md",
+            "Positions and coordinates" => "geoms/positions_coords.md",
         ],
         "Reference" => "reference.md",
     ];

@@ -45,15 +45,15 @@ TidierPlots.jl currently supports the top-level function `ggplot()`, plus:
 
 Geoms:
 
-- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`
-- Points: `geom_point`, `geom_jitter`
+- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`, `geom_freqpoly`
+- Points: `geom_point`, `geom_jitter`, `geom_count`
 - Lines: `geom_path`, `geom_line`, `geom_step`, `geom_smooth`
-- Reference lines: `geom_hline`, `geom_vline`, `geom_segment`
-- Errors and ranges: `geom_errorbar`, `geom_errorbarh`, `geom_linerange`, `geom_pointrange`
+- Reference lines: `geom_hline`, `geom_vline`, `geom_abline`, `geom_segment`
+- Errors and ranges: `geom_errorbar`, `geom_errorbarh`, `geom_linerange`, `geom_pointrange`, `geom_crossbar`
 - Areas: `geom_area`, `geom_ribbon`
-- Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`
+- Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`, `geom_qq`, `geom_qq_line`, `geom_rug`, `stat_ecdf`
 - Contours: `geom_contour`, `geom_contour_filled`, `geom_density_2d`, `geom_density_2d_filled`
-- Shapes: `geom_tile`, `geom_rect`, `geom_polygon`
+- Shapes: `geom_tile`, `geom_bin_2d`, `geom_rect`, `geom_polygon`
 - Text: `geom_text`, `geom_label`
 
 Makie Themes:
@@ -69,7 +69,13 @@ Scales:
 - `scale_[x|y]_[continuous|log[ |2|10]|logit|pseudolog10|sqrt|reverse]`
 - `scale_color_manual()` - set `values = c(c1, c2, c3, ...)`, accepts anything that can be parsed as a color by Colors.jl (named colors, hex values, etc.)
 - `scale_color_[discrete|continuous|binned]()` - set `palette =` a [ColorSchemes.jl palette](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/) as a string or symbol. Also accepts ColorScheme objects directly.
-- `scale_alpha`, `scale_size`, `scale_shape`, `scale_linewidth`
+- `scale_[color|fill]_[gradient|gradient2|gradientn|brewer|distiller|viridis_c|viridis_d]()`
+- `scale_alpha`, `scale_size`, `scale_shape`, `scale_linewidth`, `scale_linetype`
+
+Positions and coordinates:
+
+- `position_[dodge|jitter|nudge|stack|fill|identity]()`
+- `coord_cartesian`, `coord_fixed`, `coord_flip`, `coord_polar`
 
 Additional Elements:
 

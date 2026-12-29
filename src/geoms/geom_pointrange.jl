@@ -46,12 +46,15 @@ function geom_pointrange(args...; kwargs...)
     args_dict["geom_name"] = "geom_pointrange"
 
     # Return two geoms: rangebars for the lines, scatter for the points
+    only(names) = Dict{Any,Any}(k => v for (k, v) in args_dict if !(k in names))
+    drop(names) = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if !(k in names))
+    line_args = only(["size", "markersize", "shape", "marker", "stroke", "strokewidth", "strokecolor"])
     return [
-        build_geom(aes_dict, args_dict,
+        build_geom(drop([:size, :shape]), line_args,
             ["x", "ymin", "ymax"],
             :Rangebars;
             grouping_aes = [:color, :colour]),
-        build_geom(aes_dict, args_dict,
+        build_geom(drop([:linetype, :linewidth]), only(["linewidth", "linetype", "linestyle"]),
             ["x", "y"],
             :Scatter;
             grouping_aes = [:color, :colour])
@@ -78,4 +81,10 @@ end
     # Test alternative syntax
     t2 = geom_pointrange(ggplot(df_pointrange), @aes(x = x, y = y, ymin = ymin, ymax = ymax))
     @test plot_will_render(t2)
+end
+
+@testitem "geom_pointrange options" setup = [TidierPlotsSetup] begin
+    df = DataFrame(x=["a", "b"], y=[2.0, 3], lo=[1.0, 2], hi=[3.0, 5], g=["u", "v"])
+    p = ggplot(df, aes(x=:x, y=:y, ymin=:lo, ymax=:hi, shape=:g))
+    @test plot_will_render(p + geom_pointrange(size=20, linewidth=3, linetype="dashed"))
 end

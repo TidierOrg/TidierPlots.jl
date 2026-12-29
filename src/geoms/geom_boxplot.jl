@@ -1,7 +1,17 @@
 function boxplot_groups(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{Any,Any}, required_aes::Vector{String}, plot_data::DataFrame)
 
-    factor_aes = [aes for (aes, v) in aes_dict if eltype(plot_data[!, v[1]]) <: Union{AbstractString,AbstractChar,CategoricalValue}]
+    if haskey(args_dict, "width") && !haskey(args_dict, "gap")
+        args_dict["gap"] = 0
+    end
+    # ggplot2 names
+    haskey(args_dict, "coef") && (args_dict["range"] = pop!(args_dict, "coef"))
+    haskey(args_dict, "outliers") && (args_dict["show_outliers"] = pop!(args_dict, "outliers"))
+    if !haskey(aes_dict, :x) && haskey(aes_dict, :y)
+        aes_dict[:x] = aes_dict[:y][1] => (v -> fill("", length(v)))
+    end
+
+    factor_aes = [aes for (aes, v) in aes_dict if _is_discrete(plot_data[!, v[1]])]
 
     main_factor_aes = :x
 
@@ -11,7 +21,9 @@ function boxplot_groups(aes_dict::Dict{Symbol,Pair},
         main_factor_aes = :y
     end
 
+    # several aesthetics can use the same variable
     dodge_aes = [aes for aes in factor_aes if aes_dict[aes][1] != aes_dict[main_factor_aes][1]]
+    dodge_aes = unique(aes -> aes_dict[aes][1], dodge_aes)
 
     if length(dodge_aes) > 1
         throw(ArgumentError("Too many categorical aes specified, can't select dodge automatically"))

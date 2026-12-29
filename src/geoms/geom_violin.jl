@@ -1,6 +1,6 @@
 """
-    geom_(aes(...), ...)
-    geom_(plot::GGPlot, aes(...), ...)
+    geom_violin(aes(...), ...)
+    geom_violin(plot::GGPlot, aes(...), ...)
 
 Represents data as a violin plot.
 
@@ -29,6 +29,7 @@ Represents data as a violin plot.
 - `nothchwidth=0.5`
 - `show_median=true`
 - `dodge_gap=0.03`
+- `trim=false`: end the violins at the largest and smallest values
 
 # Examples
 
@@ -45,13 +46,35 @@ ggplot(penguins, @aes(x=species, y=bill_length_mm, fill=sex, dodge=sex)) +
     geom_violin()
 ```
 """
+function violin_groups(aes_dict::Dict{Symbol,Pair},
+    args_dict::Dict, required_aes::Vector{String}, plot_data::DataFrame)
+    if get(args_dict, "position", "dodge") == "dodge" && !haskey(aes_dict, :dodge) && haskey(aes_dict, :x)
+        for a in (:fill, :color, :colour)
+            haskey(aes_dict, a) || continue
+            col = aes_dict[a][1]
+            if col != aes_dict[:x][1] && _is_discrete(plot_data[!, col])
+                aes_dict[:dodge] = col => identity
+                break
+            end
+        end
+    end
+    if haskey(args_dict, "width") && !haskey(args_dict, "gap")
+        args_dict["gap"] = 0
+    end
+    if haskey(args_dict, "trim") # ggplot2's name for ending the violin at the data
+        pop!(args_dict, "trim") && (args_dict["datalimits"] = extrema)
+    end
+    return (aes_dict, args_dict, required_aes, plot_data)
+end
+
 geom_violin = geom_template("geom_violin", ["x", "y"], :Violin;
+    pre_function=violin_groups,
     special_aes=Dict(
         :fill => :color,
         :color => :strokecolor,
         :colour => :strokecolor
     ),
-    grouping_aes=[:strokecolor, :color]
+    grouping_aes=[:strokecolor, :color, :dodge]
 )
 
 @testitem "geom_violin" setup = [TidierPlotsSetup] begin
@@ -76,3 +99,10 @@ geom_violin = geom_template("geom_violin", ["x", "y"], :Violin;
 
     @test plot_images_equal(t, m)
   end
+
+@testitem "violins are drawn side by side" setup = [TidierPlotsSetup] begin
+    p = ggplot(penguins, @aes(x = species, y = bill_length_mm, fill = sex))
+    @test plot_images_equal(p + geom_violin(), p + geom_violin(@aes(dodge = sex)))
+    @test !plot_images_equal(p + geom_violin(), p + geom_violin(position="identity"))
+    @test plot_will_render(p + geom_violin(trim=true, width=0.8))
+end

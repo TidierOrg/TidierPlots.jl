@@ -1,71 +1,203 @@
+# which color scales apply to a column of colors, from weakest to strongest. Geoms that are
+# filled use Makie's `color` for `fill` and `strokecolor` for `color`. A color scale also applies
+# to `fill` when nothing is mapped to `color`
+function color_scale_keys(col::Symbol, raw_aes, special_aes::Dict, geom_name)
+    has_color = haskey(raw_aes, :color)
+    from_fill = haskey(raw_aes, :fill) && (get(special_aes, :fill, :fill) == col ||
+                                           (col == :color && geom_name in ("geom_point", "geom_jitter")))
+    from_fill && return has_color ? [:fill] : [:color, :fill]
+    has_color && return unique([:color, col])
+    geom_name == "geom_bin_2d" && return [:color, :fill]
+    return [col]
+end
+
+# colors, line styles and markers can be given as text
+function convert_argument(value, arg, makie_attr, geom_name)
+    makie_attr == :linestyle && return to_linestyle(value)
+    makie_attr == :marker && return to_marker(value)
+    if makie_attr in _color_aes || endswith(string(makie_attr), "color")
+        return value isa Union{AbstractString,Symbol} ? try_convert(Colors.RGBA, value, arg, geom_name) : value
+    end
+    return try_convert(get(_makie_expected_type, arg, Any), value, arg, geom_name)
+end
+
+# run a statistic separately in every facet, then bring back the columns it did not return,
+# such as colors, if they have a single value in the group
+function run_post_function(f, aes_dict, args_dict, required_aes, aes_df)
+    f === do_nothing && return (aes_dict, args_dict, required_aes, aes_df)
+    out = DataFrame[]
+    # what has to be the same in every facet: the range of the data, and the levels of text
+    aes_df = copy(aes_df)
+    ranges, steps = Dict{Symbol,Any}(), Dict{Symbol,Any}()
+    for col in intersect([:x, :y], propertynames(aes_df))
+        v = aes_df[!, col]
+        nonmissingtype(eltype(v)) <: Number && (ranges[col] = extrema(v))
+        steps[col] = _is_discrete(v) ? 1.0 : nonmissingtype(eltype(v)) <: Number ? resolution(v) : 1.0
+    end
+    for col in setdiff(propertynames(aes_df), [:group, :facet, :text])
+        v = aes_df[!, col]
+        nonmissingtype(eltype(v)) <: AbstractString && !(v isa CategoricalArray) && (aes_df[!, col] = CategoricalArray(v))
+    end
+    args_dict = merge(args_dict, Dict{Symbol,Any}(:data_range => ranges, :data_resolution => steps))
+    parts = hasproperty(aes_df, :facet) ? [DataFrame(g) for g in groupby(aes_df, :facet)] : [aes_df]
+    result_aes, result_args, result_required = aes_dict, args_dict, required_aes
+    for part in parts
+        a, r, req, df = f(copy(aes_dict), copy(args_dict), copy(required_aes), part)
+        result_aes, result_args, result_required = a, r, req
+        if hasproperty(part, :facet) && !hasproperty(df, :facet)
+            df.facet = fill(first(part.facet), nrow(df))
+        end
+        if hasproperty(df, :group)
+            for col in setdiff(propertynames(part), propertynames(df), Symbol.(req), _x_positions, _y_positions, [:weight])
+                values = Dict{Any,Any}()
+                constant = true
+                for (g, v) in zip(part.group, part[!, col])
+                    isequal(get!(values, g, v), v) || (constant = false; break)
+                end
+                if constant && all(g -> haskey(values, g), df.group)
+                    df[!, col] = [values[g] for g in df.group]
+                    if part[!, col] isa CategoricalArray
+                        df[!, col] = CategoricalArray(df[!, col]; levels=levels(part[!, col]))
+                    end
+                end
+            end
+        end
+        push!(out, df)
+    end
+    return result_aes, result_args, result_required, reduce(vcat, out)
+end
+
+# a statistic that works on one group at a time
+function by_group(f)
+    return function (aes_dict, args_dict, required_aes, plot_data)
+        out = DataFrame[]
+        a, r, req = aes_dict, args_dict, required_aes
+        for g in groupby(plot_data, :group)
+            a, r, req, df = f(copy(aes_dict), copy(args_dict), copy(required_aes), DataFrame(g))
+            push!(out, df)
+        end
+        return a, r, req, reduce(vcat, out)
+    end
+end
+
+# the links between the axes of layouts. Makie only keeps the ones of the outermost layout, so they
+# have to be passed on when layouts are nested
+axis_links(layouts) = (;
+    xaxislinks=Vector{Makie.BlockSpec}[g for l in layouts for g in l.xaxislinks],
+    yaxislinks=Vector{Makie.BlockSpec}[g for l in layouts for g in l.yaxislinks])
+
+# replace a limit that is `nothing` by the end of the data, if Makie can't do it
+function close_limits(limits, data)
+    (limits isa Tuple && length(limits) == 2 && !isempty(data)) || return limits
+    a, b = limits
+    lo, hi = extrema(data)
+    pad = 0.05 * (hi - lo)
+    isnothing(b) && !isnothing(a) && a >= 10 && hi > a && return (a, hi + pad)
+    isnothing(a) && !isnothing(b) && b <= 0 && lo < b && return (lo - pad, b)
+    return limits
+end
+
+facet_columns(f::FacetOptions) = isnothing(f.wrap) ?
+                                 Symbol[c for c in (f.rows, f.cols) if !isnothing(c)] : [f.wrap]
+
+_facet_label(x) = x isa AbstractFloat && isinteger(x) ? string(Int(x)) : string(x)
+_facet_levels(v) = v isa CategoricalArray ? _facet_label.(levels(v)) : _facet_label.(sort(unique(v)))
+
+function facet_values(df::DataFrame, f::FacetOptions)
+    isnothing(f.wrap) || return _facet_label.(df[!, f.wrap])
+    side(col) = isnothing(col) ? fill("", nrow(df)) : _facet_label.(df[!, col])
+    return collect(zip(side(f.rows), side(f.cols)))
+end
+
+# every facet, in the order they are drawn
+function facet_names(plot::GGPlot)
+    f = plot.facet_options
+    cols = facet_columns(f)
+    sources = [d for d in vcat([g.data for g in plot.geoms], [plot.data]) if !isnothing(d) && nrow(d) > 0]
+    levels_of(col) = unique(reduce(vcat, [_facet_levels(d[!, col]) for d in sources if hasproperty(d, col)]; init=String[]))
+    for col in cols
+        any(d -> hasproperty(d, col), sources) ||
+            throw(ArgumentError("Facet variable $col was not found in the data."))
+    end
+    isnothing(f.wrap) || return levels_of(f.wrap)
+    rows = isnothing(f.rows) ? [""] : levels_of(f.rows)
+    columns = isnothing(f.cols) ? [""] : levels_of(f.cols)
+    return [(r, c) for r in rows for c in columns]
+end
+
 function as_GridLayout(plot::GGPlot)
-    plot_list = Dict{Tuple,Vector{Makie.PlotSpec}}()
-    facet_boxes = Dict()
-    facet_labels = Dict()
+    layers = Dict{Tuple,Vector{LayerSpec}}()
     axis_options = Dict{Symbol,Any}()
+    guides = Guides()
 
-    colorbar_kwargs = Dict()
-    colorbar_lowlim = Inf
-    colorbar_highlim = -Inf
-    colorbar = false
+    opt = copy(plot.axis_options.opt)
+    coord = pop!(opt, :coord, CoordOptions())
+    legend_position = Symbol(pop!(opt, :legend_position, :right))
+    caption = pop!(opt, :caption, "")
+    limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
+    ranges = Any[Float64[], Float64[]]
 
-    legend = DataFrame(
-        labels=String[],
-        colors=Any[],
-        options=Any[],
-        element=Any[],
-        title=String[])
+    facets = plot.facet_options
+    facet_positions, facet_labels, facet_boxes = Dict{Any,Tuple}(), Dict(), Dict()
+    if !isnothing(facets)
+        names_in_order = facet_names(plot)
+        facet_positions, facet_labels, facet_boxes =
+            position_facets(names_in_order, facets.nrow, facets.ncol, facets.labels)
+        # a grid with only rows or only columns has labels on one side
+        if isnothing(facets.wrap)
+            unused = vcat(isnothing(facets.rows) ? [Makie.Left(), Makie.Right()] : [],
+                isnothing(facets.cols) ? [Makie.Top(), Makie.Bottom()] : [])
+            for d in (facet_labels, facet_boxes)
+                filter!(p -> !(p.first[3] in unused), d)
+            end
+        end
+        for name in names_in_order
+            layers[facet_positions[name]] = LayerSpec[]
+        end
+    end
 
-    legend_title = " "
+    for (layer, geom) in enumerate(plot.geoms)
+        geom_name = geom.args["geom_name"]
+        verbose[] && println("Preparing geom: $geom_name.")
 
-    # Track legend options across all geoms for final rendering
-    final_legend_options = copy(plot.axis_options.legend_options)
-
-    ymin = Inf
-    xmin = Inf
-    xmax = -Inf
-    ymax = -Inf
-
-    for geom in plot.geoms
-        verbose[] && println("Preparing geom: $(geom.args["geom_name"]).")
         # use the dataframe from the geom if present, else ggplot one
-        plot_data = isnothing(geom.data) ?
-                    plot.data :
-                    geom.data
+        plot_data = isnothing(geom.data) ? plot.data : geom.data
 
         # inherit any aes specified in ggplot, unless inherit_aes is false
         aes_dict = get(geom.args, "inherit_aes", true) ?
-                   merge(plot.default_aes, geom.aes) :
-                   geom.aes
+                   merge(plot.default_aes, geom.aes) : copy(geom.aes)
+        aes_dict = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict)
+
+        raw_aes = Dict{Symbol,Pair}((k == :colour ? :color : k) => v for (k, v) in aes_dict)
+
+        # drawing never changes the geom, so that a plot can be drawn more than once
+        args_dict = resolve_position!(copy(geom.args))
+        facet_cols = isnothing(facets) ? Symbol[] : facet_columns(facets)
+        in_data = [c for c in facet_cols if hasproperty(plot_data, c)]
+        args_dict["facet_cols"] = in_data
 
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
-            geom.pre_function(aes_dict, geom.args, geom.required_aes, plot_data)
+            geom.pre_function(aes_dict, args_dict, copy(geom.required_aes), plot_data)
 
-        verbose[] && println("Using data:")
-        verbose[] && @glimpse(plot_data)
-
-        verbose[] && println("Using aes input:")
-        verbose[] && println(aes_dict)
-
-        # make a master list of all possible accepted optional aesthetics and args
-        ggplot_to_makie_geom = merge(_ggplot_to_makie, geom.special_aes)
-
-        verbose[] && println("Makie translations used:")
-        verbose[] && println(ggplot_to_makie_geom)
-
-        aes_dict_makie = Dict{Symbol,Union{Symbol,Pair}}()
-
-        # the name of the aes is translated to the makie term if needed
-        for (aes_symbol, column_name) in aes_dict
-            gg_aes = Symbol(aes_symbol)
-            aes = get(ggplot_to_makie_geom, gg_aes, gg_aes)
-            push!(aes_dict_makie, aes => column_name)
-        end
+        # some geoms can be drawn in more than one way
+        visual = get(args_dict, "visual", geom.visual)
 
         # makie does not show strokes by default
-        if haskey(aes_dict_makie, :strokecolor) &&
-           !haskey(args_dict, "strokewidth")
+        ggplot_to_makie_geom = merge(_ggplot_to_makie, geom.special_aes)
+        aes_dict_makie = Dict{Symbol,Union{Symbol,Pair}}()
+        for (aes_symbol, column_name) in aes_dict
+            gg_aes = Symbol(aes_symbol)
+            aes_dict_makie[get(ggplot_to_makie_geom, gg_aes, gg_aes)] = column_name
+        end
+        if haskey(aes_dict_makie, :strokecolor) && !haskey(args_dict, "strokewidth") &&
+           !haskey(args_dict, "stroke")
+            args_dict["strokewidth"] = 1
+        end
+
+        # an outline that is given as a constant is visible, too
+        if any(haskey(args_dict, string(k)) && get(ggplot_to_makie_geom, k, k) == :strokecolor
+               for k in (:color, :colour)) && !haskey(args_dict, "strokewidth") && !haskey(args_dict, "stroke")
             args_dict["strokewidth"] = 1
         end
 
@@ -73,292 +205,205 @@ function as_GridLayout(plot::GGPlot)
         verbose[] && println(aes_dict_makie)
 
         # build a new dataframe with column names equal to the required aesthetics
-        # this dataframe will take data from plot_data according to the rules outlined in the aes object
-        aes_df_list = DataFrame[]
-
-        for (aes, rule) in aes_dict_makie
-            # aes is a symbol, the target column name
-            # rule is a pair, the source columns and function to apply
-            push!(aes_df_list, select(plot_data, rule[1] => rule[2] => aes))
+        # aes is a symbol, the target column name
+        # rule is a pair, the source columns and function to apply
+        aes_df_list = DataFrame[select(plot_data, rule[1] => rule[2] => aes) for (aes, rule) in aes_dict_makie]
+        if !isnothing(facets) && in_data == facet_cols
+            push!(aes_df_list, DataFrame(facet=facet_values(plot_data, facets)))
         end
-
-        if !isnothing(plot.facet_options)
-            if !isnothing(plot.facet_options.wrap)
-                # facet_wrap
-                push!(aes_df_list,
-                    DataFrame(facet=plot_data[!, plot.facet_options.wrap]))
-            else
-                # facet_grid
-                rows = isnothing(plot.facet_options.rows) ?
-                       repeat([nothing], nrow(plot_data)) :
-                       plot_data[!, plot.facet_options.rows]
-                cols = isnothing(plot.facet_options.cols) ?
-                       repeat([nothing], nrow(plot_data)) :
-                       plot_data[!, plot.facet_options.cols]
-                push!(aes_df_list,
-                    DataFrame(facet=[(r, c) for (r, c) in zip(rows, cols)]))
-            end
-        end
-
+        isempty(aes_df_list) && continue
         aes_df = hcat(aes_df_list...)
 
-        # if there are no grouping aesthetics and no manually specified group, everything is part of the same group. Otherwise, make a grouping column out of the grouping aesthetics if one doesn't already exist
-        grouping_aes = intersect(
-            geom.grouping_aes,
-            Symbol.(names(aes_df))
-        )
-
-        if !("group" in names(aes_df))
-            if length(grouping_aes) == 0
-                aes_df.group .= 1
-            else
-                aes_df.group = string.([aes_df[!, col] for col in grouping_aes]...)
-            end
+        # a layer without the facet variables is repeated in every facet that it matches
+        if !isnothing(facets) && in_data != facet_cols
+            own = facet_values(plot_data, FacetOptions(
+                facets.rows in in_data ? facets.rows : nothing, facets.cols in in_data ? facets.cols : nothing,
+                nothing, nothing, nothing, false, false, :none))
+            aes_df = reduce(vcat, map(facet_names(plot)) do name
+                rows = isnothing(facets.wrap) ?
+                       [(r == "" || r == name[1]) && (c == "" || c == name[2]) for (r, c) in own] : trues(nrow(aes_df))
+                part = aes_df[rows, :]
+                part.facet = fill(name, nrow(part))
+                part
+            end)
         end
+
+        # if there are no grouping aesthetics and no manually specified group, everything is part of the same group.
+        # Otherwise, make a grouping column out of the grouping aesthetics if one doesn't already exist
+        if !("group" in names(aes_df))
+            grouping_aes = [a for a in intersect(vcat(geom.grouping_aes, isempty(geom.grouping_aes) ? [] : [:linestyle]),
+                                propertynames(aes_df)) if _is_discrete(aes_df[!, a])]
+            aes_df.group = isempty(grouping_aes) ? fill(1, nrow(aes_df)) :
+                           [join(string.(Tuple(row)), "\x1f") for row in eachrow(aes_df[!, grouping_aes])]
+        end
+
+        args_dict_makie = Dict{Symbol,Any}()
+        supported_kwargs = accepted_options_by_type(visual)
+
+        # nothing to draw
+        nrow(aes_df) == 0 && continue
+
+        # after all edits have been made, apply the post_function. It can use options that
+        # are not passed to Makie
+        stat_args = Dict{Symbol,Any}(Symbol(k) => v for (k, v) in args_dict)
+        aes_dict, stat_args, required_aes, aes_df =
+            run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
+        merge!(axis_options, get(stat_args, :axis_options, Dict{Symbol,Any}()))
+        visual = get(stat_args, :visual, visual)
+        supported_kwargs = accepted_options_by_type(visual)
+        # bars of different groups are stacked, so they have to be in the same plot
+        get(stat_args, :merge_groups, false) && (aes_df.group = fill(1, nrow(aes_df)))
+        nrow(aes_df) == 0 && continue
+        for (arg, value) in stat_args
+            arg in _internal_geom_options && continue
+            arg in get(stat_args, :stat_options, Symbol[]) && continue
+            makie_attr = get(ggplot_to_makie_geom, arg, arg)
+            makie_attr in supported_kwargs || throw(ArgumentError("Unsupported argument: $makie_attr"))
+            args_dict_makie[makie_attr] = convert_argument(value, string(arg), makie_attr, geom_name)
+        end
+
+        merge!(args_dict_makie, get(stat_args, :makie_options, Dict{Symbol,Any}()))
+
+        aes_df = apply_position!(aes_df, Dict{Any,Any}(string(k) => v for (k, v) in stat_args), visual, axis_options)
 
         verbose[] && println("Built aes df:")
         verbose[] && @glimpse(aes_df)
 
-        args_dict_makie = Dict{Symbol,Any}()
-
-        supported_kwargs = accepted_options_by_type(geom.visual)
-
-        for (arg, value) in args_dict
-            if !(Symbol(arg) in _internal_geom_options)
-                ex_type = get(_makie_expected_type, arg, Any)
-                converted_value = try_convert(ex_type, value, arg, geom.args["geom_name"])
-                makie_attr = get(ggplot_to_makie_geom, Symbol(arg), Symbol(arg))
-                if isnothing(supported_kwargs) || Symbol(makie_attr) in supported_kwargs
-                    args_dict_makie[Symbol(makie_attr)] = converted_value
-                else
-                    throw(ArgumentError("Unsupported argument: $makie_attr"))
-                end
-            end
+        # scales: the ones that were added to the plot, or defaults based on the type of data
+        palette = copy(plot.axis_options.palette)
+        guide_options = Dict{Symbol,Any}()
+        titles = Dict(get(ggplot_to_makie_geom, k, k) => string(first(v)) for (k, v) in raw_aes)
+        if haskey(raw_aes, :fill) && geom_name in ("geom_point", "geom_jitter")
+            haskey(raw_aes, :color) && (titles[:strokecolor] = titles[:color])
+            titles[:color] = string(first(raw_aes[:fill]))
         end
-
-        # after all edits have been made, apply the post_function
-
-        aes_dict, args_dict_makie, required_aes, aes_df =
-            geom.post_function(aes_dict,
-                args_dict_makie,
-                required_aes,
-                aes_df)
-
-        # default palettes
-
-        plot_palette = copy(plot.axis_options.palette)
-        plot_legend_options = copy(plot.axis_options.legend_options)
-
-        for palette_aes in intersect([:strokecolor, :color], Symbol.(names(aes_df)))
-            if !haskey(plot_palette, palette_aes)
-                if eltype(aes_df[!, palette_aes]) <: Number
-                    plot_palette[palette_aes] = _default_continuous_palette
-                else
-                    plot_palette[palette_aes] = _default_discrete_palette
-                end
+        geom_name == "geom_bin_2d" && !haskey(raw_aes, :fill) && (titles[:color] = "count")
+        for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :linewidth, :alpha]), propertynames(aes_df))
+            keys = col in _color_aes ? color_scale_keys(col, raw_aes, geom.special_aes, geom_name) :
+                   col == :marker ? [:shape, col] : col == :linestyle ? [:linetype, col] :
+                   col == :markersize ? [:size, col] : [col]
+            numeric = nonmissingtype(eltype(aes_df[!, col])) <: Number
+            options = Dict{Symbol,Any}(:name => get(titles, col, string(col)))
+            if col in _color_aes
+                found = [k for k in keys if haskey(plot.axis_options.palette, k)]
+                palette[col] = isempty(found) ?
+                               (numeric ? _default_continuous_palette : _default_discrete_palette) :
+                               plot.axis_options.palette[last(found)]
+                merge!(options, numeric ?
+                                Dict{Symbol,Any}(:type => "continuous", :guide => :colorbar, :palette => :viridis) :
+                                Dict{Symbol,Any}(:type => "discrete", :guide => :legend))
+            elseif col == :markersize && geom_name == "geom_count"
+                options[:name] = "n"
+                haskey(palette, col) ||
+                    (palette[col] = size_scale_to_ggoptions(Dict{Symbol,Any}(:range => [5, 25], :area => true)).palette[:markersize])
+            elseif col == :marker && !haskey(palette, col)
+                palette[col] = shape_scale_to_ggoptions(Dict{Symbol,Any}(:values => [])).palette[:marker]
+            elseif col == :linestyle && !haskey(palette, col)
+                palette[col] = linetype_scale_to_ggoptions(Dict{Symbol,Any}(:values => [])).palette[:linestyle]
             end
-            # Set up default legend_options if not already specified
-            if !haskey(plot_legend_options, palette_aes)
-                # Get the original column name from aes_dict for the legend title
-                aes_key = palette_aes == :color ?
-                    (haskey(aes_dict, :color) ? :color : (haskey(aes_dict, :colour) ? :colour : nothing)) :
-                    (haskey(aes_dict, palette_aes) ? palette_aes : nothing)
-                col_name = if !isnothing(aes_key) && haskey(aes_dict, aes_key)
-                    string(first(aes_dict[aes_key]))  # Get column name from the Pair
-                else
-                    string(palette_aes)
-                end
-
-                if eltype(aes_df[!, palette_aes]) <: Number
-                    plot_legend_options[palette_aes] = Dict(
-                        :type => "continuous",
-                        :guide => :colorbar,
-                        :name => col_name,
-                        :palette => :viridis
-                    )
-                else
-                    plot_legend_options[palette_aes] = Dict(
-                        :type => "discrete",
-                        :guide => :legend,
-                        :name => col_name
-                    )
-                end
-            elseif !haskey(plot_legend_options[palette_aes], :name)
-                # legend_options exists but no name - add the column name
-                aes_key = palette_aes == :color ?
-                    (haskey(aes_dict, :color) ? :color : (haskey(aes_dict, :colour) ? :colour : nothing)) :
-                    (haskey(aes_dict, palette_aes) ? palette_aes : nothing)
-                if !isnothing(aes_key) && haskey(aes_dict, aes_key)
-                    plot_legend_options[palette_aes][:name] = string(first(aes_dict[aes_key]))
-                end
+            for k in keys
+                merge!(options, get(plot.axis_options.legend_options, k, Dict{Symbol,Any}()))
             end
+            # legends of points with a fill and an outline can also be set by their names in Makie
+            if keys == [:fill] && haskey(plot.axis_options.legend_options, :strokecolor)
+                merge!(options, get(plot.axis_options.legend_options, col, Dict{Symbol,Any}()))
+            end
+            haskey(palette, col) && (guide_options[col] = options)
         end
-
-        # Create local axis options with updated palette and legend_options
-        plot_axis_options = AxisOptions(
-            plot.axis_options.opt,
-            plot_palette,
-            plot_legend_options
-        )
+        delete!(palette, :fill)
 
         # handle axis ticks when the input variable is a string
-
         for a in required_aes
-            if eltype(aes_df[!, Symbol(a)]) <: AbstractString
-                plot_palette[Symbol(a)] = CategoricalArray
-
-                axis_options[Symbol(a * "ticks")] = (
-                    unique(levelcode.(CategoricalArray(aes_df[!, Symbol(a)]))),
-                    unique(aes_df[!, Symbol(a)])
-                )
-            elseif eltype(aes_df[!, Symbol(a)]) <: CategoricalValue
-                axis_options[Symbol(a * "ticks")] = (
-                    unique(levelcode.(aes_df[!, Symbol(a)])),
-                    unique(string.(aes_df[!, Symbol(a)])))
+            values = aes_df[!, Symbol(a)]
+            if nonmissingtype(eltype(values)) <: Union{AbstractString,CategoricalValue}
+                cats = values isa CategoricalArray ? values : CategoricalArray(values)
+                values isa CategoricalArray || (palette[Symbol(a)] = CategoricalArray)
+                axis_options[Symbol(string(first(string(a))) * "ticks")] = (collect(1:length(levels(cats))), string.(levels(cats)))
             end
         end
 
         # convert all aes columns to the format expected by makie
+        drawn = convert_aes_df_types(aes_df, palette)
 
-        # if there is no alpha column, set everything to 1.0
-
-        if !("alpha" in names(aes_df)) && :color in supported_kwargs
-            aes_df.alpha .= 1.0
+        for (col, options) in guide_options
+            add_guide!(guides, options, geom_name, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie)
         end
 
-        # if there is no color column, set everything to black
-
-        if !("color" in names(aes_df)) && :color in supported_kwargs
-            if !haskey(args_dict_makie, :color)
-                aes_df.color .= RGB(0, 0, 0)
-            else
-                aes_df.color .= args_dict_makie[:color]
-                plot_palette[:color] = identity
-            end
-        end
-
-        typed_aes_df = convert_aes_df_types(aes_df, plot_palette)
-        labels_aes_df = get_unique_labels(aes_df, plot_palette)
-
-        # alpha values need to be tupled with color
-
+        # colors that are not mapped are black, unless they are given as an argument
         if :color in supported_kwargs
-            typed_aes_df.color .= [(c, a) for (c, a) in zip(
-                typed_aes_df.color, typed_aes_df.alpha
-            )]
-            select!(typed_aes_df, Not(:alpha))
+            hasproperty(drawn, :color) ||
+                (drawn.color = fill(get(args_dict_makie, :color, get(stat_args, :default_fill, RGB(0, 0, 0))), nrow(drawn)))
+            alpha = hasproperty(drawn, :alpha) ? drawn.alpha : fill(1.0, nrow(drawn))
+            # alpha values need to be tupled with color
+            drawn.color = Any[c isa Tuple ? c : (c, a) for (c, a) in zip(drawn.color, alpha)]
+            hasproperty(drawn, :alpha) && select!(drawn, Not(:alpha))
         end
 
-        verbose[] && println("Typed DataFrame:")
-        verbose[] && @glimpse typed_aes_df
-
-        # keep track of the global max and min on each axis
-        if "x" in names(typed_aes_df) && eltype(typed_aes_df.x) <: Number
-            xmin = min(xmin, minimum(typed_aes_df.x))
-            xmax = max(xmax, maximum(typed_aes_df.x))
+        # the lines of a box plot all have the color of its outline
+        if visual == :BoxPlot && haskey(args_dict_makie, :strokecolor)
+            for k in (:whiskercolor, :mediancolor, :outliercolor)
+                get!(args_dict_makie, k, args_dict_makie[:strokecolor])
+            end
         end
 
-        if "y" in names(typed_aes_df) && eltype(typed_aes_df.y) <: Number
-            ymin = min(ymin, minimum(typed_aes_df.y))
-            ymax = max(ymax, maximum(typed_aes_df.y))
+        # the number of groups is the same in every facet, even if some are missing
+        for (a, n) in ((:dodge, :n_dodge),)
+            hasproperty(drawn, a) && n in supported_kwargs && get!(args_dict_makie, n, maximum(drawn[!, a]))
         end
+        # the first group is at the top of a stack
+        visual == :BarPlot && hasproperty(drawn, :stack) && (drawn.stack = maximum(drawn.stack) + 1 .- drawn.stack)
 
-        # if there are no facet options just plot everything in 1,1
-        # if there are, make a column that indicates which facet each point belongs to
-        if isnothing(plot.facet_options)
-            typed_aes_df.facet .= [(1, 1)] # everything goes in the same "facet"
-        else
-            facet_names = unique(typed_aes_df.facet)
-            facet_positions, facet_labels, facet_boxes =
-                position_facets(facet_names,
-                    plot.facet_options.nrow,
-                    plot.facet_options.ncol,
-                    plot.facet_options.labels)
-            typed_aes_df.facet = [facet_positions[k] for k in typed_aes_df.facet]
-        end
+        hasproperty(drawn, :facet) && (drawn.facet = Any[facet_positions[k] for k in drawn.facet])
+        hasproperty(drawn, :facet) || (drawn.facet = Any[(1, 1) for _ in 1:nrow(drawn)])
 
-        for (key, group_aes_df) in pairs(groupby(typed_aes_df, [:group, :facet]))
-            required_aes_data = []
-
+        for (key, group_df) in pairs(groupby(drawn, [:group, :facet]))
+            required_aes_data = Any[]
             for a in required_aes
-                data = group_aes_df[!, Symbol(a)]
-                if !(Symbol(a) in _verbatim_aes)
-                    if eltype(data) <: CategoricalValue
-                        labels = levels(data)
-                        data = levelcode.(data)
-                    end
+                data = group_df[!, Symbol(a)]
+                if !(Symbol(a) in _verbatim_aes) && eltype(data) <: CategoricalValue
+                    data = levelcode.(data)
                 end
-                push!(required_aes_data, data)
+                push!(required_aes_data, collect(data))
             end
 
-            optional_aes_data = Dict()
-
-            for a in names(group_aes_df)
-                if String(a) in required_aes
-                    continue
-                end
-
-                if Symbol(a) in _internal_geom_options
-                    continue
-                end
-
-                data = group_aes_df[!, Symbol(a)]
-
+            optional_aes_data = Dict{Symbol,Any}()
+            for a in propertynames(group_df)
+                (string(a) in required_aes || a in _internal_geom_options) && continue
+                a in supported_kwargs || continue
+                data = group_df[!, a]
                 # for text and labels - strings for these are not categories
-                if (Symbol(a) in _verbatim_aes)
-                    data = string.(data)
-                end
-
+                a in _verbatim_aes && (data = string.(data))
                 # for geom_density and geom_line
-                if length(unique(group_aes_df[!, Symbol(a)])) == 1
+                if !(a in (:dodge, :stack)) && length(unique(data)) == 1
                     data = first(data)
+                else
+                    data = collect(data)
                 end
-
-                push!(optional_aes_data, Symbol(a) => data)
-
-                colorbar_highlim,
-                colorbar_lowlim,
-                colorbar_kwargs,
-                colorbar,
-                legend = update_legend(
-                    legend,
-                    plot_axis_options,
-                    geom.args["geom_name"],
-                    a,
-                    labels_aes_df,
-                    colorbar_highlim,
-                    colorbar_lowlim,
-                    colorbar_kwargs,
-                    colorbar
-                )
+                optional_aes_data[a] = data
             end
 
-            args = Tuple([geom.visual, required_aes_data...])
-            kwargs = merge(args_dict_makie, optional_aes_data)
+            spec = LayerSpec(visual, required_aes_data, merge(args_dict_makie, optional_aes_data))
+            push!(get!(layers, key.facet, LayerSpec[]), spec)
 
-            verbose[] && println("Makie call args:")
-            verbose[] && println(args)
-
-            verbose[] && println("Makie call kwargs:")
-            verbose[] && println(kwargs)
-
-            # push completed PlotSpec (type, args, and kwargs) to the list of plots in the appropriate facet
-            facet_position = key[2]
-            if haskey(plot_list, facet_position) # add to list if exists
-                plot_list[facet_position] = vcat(
-                    plot_list[facet_position],
-                    Makie.PlotSpec(args...; kwargs...))
-            else
-                plot_list[facet_position] = [Makie.PlotSpec(args...; kwargs...)]
+            if required_aes == ["points"]
+                for i in 1:2, r in required_aes_data[1]
+                    append!(ranges[i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) : (r[i],))
+                end
+            end
+            for (i, prefix) in enumerate("xy"), a in required_aes
+                startswith(a, prefix) && a != "z" || continue
+                v = required_aes_data[findfirst(==(a), required_aes)]
+                eltype(v) <: Number || continue
+                append!(ranges[i], filter(isfinite, v))
+                # stacked bars are as high as their sum
+                visual == :BarPlot && i == 2 && append!(ranges[i],
+                    [sum(v[required_aes_data[1] .== x]) for x in unique(required_aes_data[1])])
             end
         end
-
-        # Merge this geom's legend options into final_legend_options
-        merge!(final_legend_options, plot_legend_options)
     end
 
     # rename and correct types on all axis options
-    for (arg, value) in plot.axis_options.opt
+    for (arg, value) in opt
         if !(Symbol(arg) in _internal_geom_options)
             ex_type = get(_makie_expected_type, arg, Any)
             converted_value = try_convert(ex_type, value, arg, "ggplot")
@@ -367,84 +412,92 @@ function as_GridLayout(plot::GGPlot)
         end
     end
 
-    if !haskey(axis_options, :limits) && !isnothing(plot.facet_options)
-        expand_x = (xmax - xmin) * 0.05
-        expand_y = (ymax - ymin) * 0.05
-
-        if any(isinf.([xmax, xmin, ymax, ymin]))
-            axis_options[:limits] = (nothing, nothing)
-        elseif !plot.facet_options.free_x && plot.facet_options.free_y
-            expandx = (xmax - xmin) * 0.05
-            axis_options[:limits] = ((xmin - expand_x, xmax + expand_x), nothing)
-        elseif plot.facet_options.free_x && !plot.facet_options.free_y
-            axis_options[:limits] = (nothing, (ymin - expand_y, ymax + expand_y))
-        elseif !plot.facet_options.free_x && !plot.facet_options.free_y
-            axis_options[:limits] = ((xmin - expand_x, xmax + expand_x), (ymin - expand_y, ymax + expand_y))
-        end
+    for (i, zoom) in enumerate((coord.xlim, coord.ylim))
+        isnothing(zoom) || (limits[i] = zoom)
+    end
+    if any(!isnothing, limits)
+        old = get(axis_options, :limits, (nothing, nothing))
+        axis_options[:limits] = Tuple(isnothing(l) ? old[i] : l for (i, l) in enumerate(limits))
     end
 
-    verbose[] && println("Legend dataframe:")
-    verbose[] && println(unique(legend))
-
-    # if we don't need a legend or colorbar
-    if nrow(legend) == 0 && !colorbar
-        return Makie.SpecApi.GridLayout(
-            [k => Makie.SpecApi.Axis(plots=v; axis_options...) for
-             (k, v) in plot_list]...,
-            facet_labels...,
-            facet_boxes...
-        )
+    # Makie uses 0 and 10 until it has seen the data, which can be on the wrong side of a limit
+    if haskey(axis_options, :limits)
+        axis_options[:limits] = Tuple(close_limits(l, r) for (l, r) in zip(axis_options[:limits], ranges))
     end
 
-    if nrow(legend) != 0
-
-        labels_list = []
-        elems_list = []
-        titles_list = []
-
-        for t in unique(legend.title)
-
-            labels = String[]
-            elems = Any[]
-
-            sublegend = subset(
-                subset(legend, :title => ByRow(x -> x == t)),
-                :labels => ByRow(x -> x != "__tidierplots_default__")
-            )
-
-            title = first(sublegend.title)
-
-            for l in eachrow(sublegend)
-                push!(elems, l.element(color=l.colors; l.options...))
-                push!(labels, string(l.labels))
-            end
-
-            push!(labels_list, labels)
-            push!(elems_list, elems)
-            push!(titles_list, title)
-
+    if coord.flip
+        for v in values(layers)
+            v .= flip_layer.(v)
         end
+        flip_options!(axis_options)
+    end
+    if !isnothing(coord.ratio)
+        width(v) = isempty(v) ? 1.0 : max(maximum(v) - minimum(v), eps())
+        axis_options[:aspect] = coord.ratio == 1 ? DataAspect() :
+                                AxisAspect(width(ranges[1]) / (width(ranges[2]) * coord.ratio))
+    end
 
-        l = (1, 2) => Makie.SpecApi.GridLayout(
-            Makie.SpecApi.Legend([e for e in elems_list],
-                [l for l in labels_list],
-                [t for t in titles_list]))
+    isempty(layers) && (layers[(1, 1)] = LayerSpec[])
+    legend = legend_position == :none ? nothing : guides_layout(guides, legend_position)
+
+    # titles are written once, above the facets or a legend at the top
+    title_text = [(k, pop!(axis_options, k)) for k in (:title, :subtitle)
+                  if haskey(axis_options, k) && (!isnothing(facets) || (!isnothing(legend) && legend_position == :top) || coord.kind == :polar)]
+    theme_axis = haskey(plot.theme, :Axis) ? plot.theme.Axis : Makie.Attributes()
+    look(k, default) = haskey(axis_options, k) ? axis_options[k] :
+                       haskey(theme_axis, k) ? Makie.to_value(theme_axis[k]) : default
+
+    positions = sort(collect(keys(layers)))
+    if coord.kind == :polar
+        all_layers = reduce(vcat, (layers[p] for p in positions))
+        span = drawn_ranges(all_layers, axis_options)
+        axes = [polar_axis(layers[p], coord, axis_options, span, look) for p in positions]
     else
-        title = haskey(final_legend_options, :color) ?
-            get(final_legend_options[:color], :name, " ") : " "
-        l = (1, 2) => Makie.SpecApi.GridLayout(
-            Makie.SpecApi.Colorbar(; colorbar_kwargs...,
-                limits=(colorbar_lowlim, colorbar_highlim), label=title))
+        axes = [Makie.SpecApi.Axis(plots=Makie.PlotSpec[_makie(l) for l in layers[p]]; axis_options...) for p in positions]
     end
 
-    return Makie.SpecApi.GridLayout(
-        (1, 1) => Makie.SpecApi.GridLayout(
-            [k => Makie.SpecApi.Axis(plots=v; axis_options...) for
-             (k, v) in plot_list]...,
-            facet_labels...,
-            facet_boxes...
-        ),
-        l)
+    content = Any[p => axis for (p, axis) in zip(positions, axes)]
+    append!(content, collect(facet_labels))
+    append!(content, collect(facet_boxes))
+    links = (;)
+    if !isnothing(facets) && coord.kind != :polar
+        free_x, free_y = coord.flip ? (facets.free_y, facets.free_x) : (facets.free_x, facets.free_y)
+        free_x || (links = (; links..., xaxislinks=axes))
+        free_y || (links = (; links..., yaxislinks=axes))
+    end
+    panels = Makie.SpecApi.GridLayout([content...]; links...)
+
+    isnothing(legend) && isempty(title_text) && caption == "" && return panels
+
+    # rows of the page: titles, top legend, panels, bottom legend, caption
+    row, column = 1, legend_position == :left && !isnothing(legend) ? 2 : 1
+    page = Any[]
+    for (k, text) in title_text
+        align = look(:titlealign, :center)
+        push!(page, (row, column) => Makie.SpecApi.Label(; text=text, tellwidth=false, halign=align, justification=align,
+            fontsize=look(k == :title ? :titlesize : :subtitlesize, 16), color=look(k == :title ? :titlecolor : :subtitlecolor, :black),
+            font=look(k == :title ? :titlefont : :subtitlefont, k == :title ? :bold : :regular)))
+        row += 1
+    end
+    if !isnothing(legend) && legend_position == :top
+        push!(page, (row, column) => legend)
+        row += 1
+    end
+    main = row
+    push!(page, (row, column) => panels)
+    if !isnothing(legend) && legend_position == :bottom
+        row += 1
+        push!(page, (row, column) => legend)
+    end
+    if caption != ""
+        row += 1
+        push!(page, (row, column) => Makie.SpecApi.Label(; text=caption, tellwidth=false, halign=:right, justification=:right,
+            fontsize=0.8 * look(:xlabelsize, 14), color=look(:subtitlecolor, :black)))
+    end
+    if !isnothing(legend) && legend_position in (:left, :right)
+        push!(page, (main, legend_position == :left ? 1 : 2) => legend)
+    end
+    return Makie.SpecApi.GridLayout([page...]; links...)
 end
 
 
@@ -453,11 +506,7 @@ function draw_ggplot(plot::GGPlot)
 end
 
 function draw_ggplot(plot::GGPlot, size::Tuple)
-    Makie.plot(
-        Makie.SpecApi.GridLayout(
-            as_GridLayout(plot)
-        ), figure=(; size=size)
-    )
+    Makie.plot(as_GridLayout(plot), figure=(; size=size))
 end
 
 function draw_ggplot(plot_grid::GGPlotGrid)

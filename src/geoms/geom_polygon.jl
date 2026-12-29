@@ -73,8 +73,8 @@ end
 
 geom_polygon = geom_template("geom_polygon", ["x", "y"], :Poly;
     pre_function = handle_polygon,
-    special_aes = Dict(:fill => :color),
-    grouping_aes = [:color, :colour, :fill, :group])
+    special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
+    grouping_aes = [:color, :strokecolor, :group])
 
 @testitem "geom_polygon" setup = [TidierPlotsSetup] begin
     df_polygon = DataFrame(

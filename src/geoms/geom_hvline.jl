@@ -63,6 +63,8 @@ function geom_hline(args...; kwargs...)
         end
         args_dict["data"] = DataFrame(Numeric = yint_values)
         aes_dict[:yintercept] = :Numeric => identity
+        # the line has its own data, so the aesthetics of the plot do not apply to it
+        args_dict["inherit_aes"] = false
     end
 
     return build_geom(aes_dict, args_dict,
@@ -185,6 +187,8 @@ function geom_vline(args...; kwargs...)
         end
         args_dict["data"] = DataFrame(Numeric = xint_values)
         aes_dict[:xintercept] = :Numeric => identity
+        # the line has its own data, so the aesthetics of the plot do not apply to it
+        args_dict["inherit_aes"] = false
     end
 
     return build_geom(aes_dict, args_dict,

@@ -13,14 +13,15 @@ end
 function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,FacetOptions,Attributes}...)::GGPlot
 
     themes = [i for i in y if i isa Attributes]
-    theme = length(themes) == 0 ? Makie.theme_ggplot2() : themes[end]
+    theme = length(themes) == 0 ? x.theme : themes[end]
 
     facet = [i for i in y if i isa FacetOptions]
-    facet_options = length(facet) == 0 ? nothing : facet[end]
+    facet_options = length(facet) == 0 ? x.facet_options : facet[end]
 
-    opt = x.axis_options.opt
-    palette = x.axis_options.palette
-    legend_options = x.axis_options.legend_options
+    # copies, so that adding to a plot does not change the original
+    opt = copy(x.axis_options.opt)
+    palette = copy(x.axis_options.palette)
+    legend_options = copy(x.axis_options.legend_options)
 
     for item in [i for i in y if typeof(i) <:
                  Union{Geom,Vector{Geom},AxisOptions}]

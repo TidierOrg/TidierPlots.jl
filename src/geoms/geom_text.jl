@@ -14,7 +14,7 @@ Plot text on a graph.
 
 - `x`
 - `y`
-- `text`
+- `text` / `label`
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -28,7 +28,7 @@ Plot text on a graph.
 - `font`
 - `justification`
 - `rotation`
-- `fontsize`
+- `fontsize` / `size`
 - `strokewidth`
 - `strokecolor`
 - `glowwidth` / `glow`
@@ -53,8 +53,22 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
     lims(x = (0, 3), y = (0, 3))
 ```
 """
-geom_text = geom_template("geom_text", ["x", "y"], :Text)
+geom_text = geom_template("geom_text", ["x", "y"], :Text;
+    special_aes=Dict(:label => :text, :size => :fontsize))
 
+
+# every label has its own box
+function handle_label(aes_dict, args_dict, required_aes, plot_data)
+    plot_data = copy(plot_data)
+    plot_data.__label = 1:nrow(plot_data)
+    aes_dict[:group] = :__label => identity
+    # makie has separate settings for the text, the box, and the outline of the box
+    if haskey(args_dict, "alpha")
+        get!(args_dict, "text_alpha", args_dict["alpha"])
+        get!(args_dict, "stroke_alpha", args_dict["alpha"])
+    end
+    return (aes_dict, args_dict, required_aes, plot_data)
+end
 
 """
     geom_label(aes(...), ...)
@@ -62,21 +76,20 @@ geom_text = geom_template("geom_text", ["x", "y"], :Text)
 
 Plot text on a graph.
 
-!!! warning "ggplot2 deviation"
-    Currently this method is the same as [`geom_text`](@ref), and does not put the text in
-    a rectangle like in `ggplot2`.
+The text is drawn on a box, which can be changed with `fill`, `padding`, `cornerradius`,
+`strokecolor` and `strokewidth`.
 
 # Arguments
 
 - `plot::GGPlot` (optional): a plot object to add this geom to
 - `aes(...)`: the names of the columns in the DataFrame that will be used in the mapping
-- `...`: options that are not mapped to a column (passed to Makie.Text)
+- `...`: options that are not mapped to a column (passed to Makie.TextLabel)
 
 # Required Aesthetics
 
 - `x`
 - `y`
-- `text`
+- `text` / `label`
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -90,7 +103,7 @@ Plot text on a graph.
 - `font`
 - `justification`
 - `rotation`
-- `fontsize`
+- `fontsize` / `size`
 - `strokewidth`
 - `strokecolor`
 - `glowwidth` / `glow`
@@ -115,7 +128,16 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
     lims(x = (0, 3), y = (0, 3))
 ```
 """
-geom_label = geom_template("geom_label", ["x", "y"], :Text)
+geom_label = geom_template("geom_label", ["x", "y"], :TextLabel;
+    pre_function=handle_label,
+    special_aes=Dict(
+        :label => :text, :size => :fontsize,
+        :color => :text_color, :colour => :text_color,
+        :fill => :background_color,
+        :align => :text_align, :rotation => :text_rotation,
+        :glow => :text_glowwidth, :glowwidth => :text_glowwidth,
+        :glowcolor => :text_glowcolor, :glowcolour => :text_glowcolor
+    ))
 
 @testitem "geom_text" setup = [TidierPlotsSetup] begin
     t = ggplot(penguins) +
@@ -138,3 +160,12 @@ geom_label = geom_template("geom_label", ["x", "y"], :Text)
     @test plot_images_equal(t, m)
 
   end
+
+@testitem "geom_label" setup = [TidierPlotsSetup] begin
+    df = DataFrame(x=[1, 1, 2, 2], y=[1, 2, 1, 2], t=["A", "B", "C", "D"])
+    p = ggplot(df, aes(x=:x, y=:y, label=:t))
+    @test plot_images_equal(p + geom_text(), ggplot(df, aes(x=:x, y=:y, text=:t)) + geom_text())
+    @test plot_will_render(p + geom_label(aes(color=:t), size=24))
+    @test plot_will_render(p + geom_label(aes(fill=:t), color="white", strokewidth=0, alpha=0.8, align=(:left, :center)))
+    @test plot_will_render(p + geom_label(aes(fill=:y)) + coord_flip())
+end

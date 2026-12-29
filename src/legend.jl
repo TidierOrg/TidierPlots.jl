@@ -9,156 +9,141 @@ function guides(args...; kwargs...)
     )
 end
 
+# one key of a legend: how `value` of an aesthetic looks in one geom
+struct LegendEntry
+    title::String
+    label::String
+    order::Any
+    layer::Int
+    element::Any
+    options::Dict{Symbol,Any}
+end
+
+# legends and colorbars collected from every geom while a plot is drawn
+struct Guides
+    entries::Vector{LegendEntry}
+    colorbars::Dict{String,Dict{Symbol,Any}}
+end
+
+Guides() = Guides(LegendEntry[], Dict{String,Dict{Symbol,Any}}())
+
+# whole numbers are written without decimals
+_legend_label(x) = string(x)
+function _legend_label(x::AbstractFloat)
+    x = isinteger(x) ? x : round(x; sigdigits=4)
+    return isinteger(x) && abs(x) < 1e15 ? string(Int(x)) : string(x)
+end
+
+const _color_aes = [:color, :strokecolor, :text_color, :background_color]
+
 """
-    update_legend(legend, plot_axis_options, geom_name, a, labels_aes_df, 
-                  colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar)
+    add_guide!(guides, options, geom_name, layer, a, original, drawn, constants)
 
-Updates the legend or colorbar for a given aesthetic attribute.
+Add the legend keys or the colorbar for one aesthetic of one geom.
 
-Determines whether to display a colorbar or legend based on the legend options for the aesthetic.
-Handles special cases for different aesthetic types (markersize, alpha, linewidth, marker, color)
-and adds appropriate entries to the legend DataFrame. Automatically selects between colorbar and 
-legend based on scale type (continuous/binned → colorbar, discrete/manual → legend).
-
-Returns a tuple of updated (colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar, legend).
+`options` are the `legend_options` for the aesthetic `a` (a Makie name). `original` holds the
+values in the data and `drawn` what they were turned into by the scale. `constants` are the
+arguments of the geom, so that a legend for size can use the color of the points it describes.
 """
-function update_legend(legend,
-    plot_axis_options,
-    geom_name,
-    a,
-    labels_aes_df,
-    colorbar_highlim,
-    colorbar_lowlim,
-    colorbar_kwargs,
-    colorbar)
+function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original, drawn, constants)
+    haskey(_legend_geom_elements, geom_name) || return guides
+    haskey(_legend_geom_symbols, geom_name) || return guides
 
-    palette_function = get(plot_axis_options.palette, Symbol(a), nothing)
+    guide = Symbol(get(options, :guide, :auto))
+    guide == :auto &&
+        (guide = get(options, :type, "") in ("continuous", "binned") ? :colorbar : :legend)
+    title = string(get(options, :name, a))
 
-    isnothing(palette_function) && return (colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar, legend)
-    !haskey(_legend_geom_symbols,
-        geom_name) && return (colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar, legend)
-    !haskey(_legend_geom_elements,
-        geom_name) && return (colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar, legend)
-
-    labels_for_this_aes = subset(labels_aes_df,
-        :col_name => ByRow(x -> x == a))
-
-    if haskey(plot_axis_options.legend_options, Symbol(a))
-        l_type = get(plot_axis_options.legend_options[Symbol(a)], :type, "na")
-        legend_title = get(plot_axis_options.legend_options[Symbol(a)], :name, a)
-        draw_colorbar = get(plot_axis_options.legend_options[Symbol(a)], :guide, :auto)
-        if draw_colorbar == :auto
-            if l_type in ["continuous", "binned"]
-                draw_colorbar = :colorbar
-            elseif l_type in ["discrete", "manual"]
-                draw_colorbar = :legend
-            end
+    if guide == :colorbar && a in _color_aes
+        lo, hi = extrema(skipmissing(original))
+        haskey(options, :limits) && !isnothing(options[:limits]) && ((lo, hi) = options[:limits])
+        bar = get(guides.colorbars, title, nothing)
+        if !isnothing(bar)
+            lo, hi = min(lo, bar[:limits][1]), max(hi, bar[:limits][2])
         end
-    else
-        draw_colorbar = :none
-        legend_title = a
-    end
-
-    if draw_colorbar == :colorbar
-        colorbar_kwargs[:colormap] =
-            plot_axis_options.legend_options[Symbol(a)][:type] == "continuous" ? Symbol(plot_axis_options.legend_options[Symbol(a)][:palette]) :
-            cgrad(Symbol(plot_axis_options.legend_options[Symbol(a)][:palette]), 5, categorical=true)
-
-        colorbar_lowlim = min(
-            minimum(labels_for_this_aes.original_value), colorbar_lowlim)
-
-        colorbar_highlim = max(
-            maximum(labels_for_this_aes.original_value), colorbar_highlim)
-
-        colorbar = true
-    elseif draw_colorbar == :legend
-        if Symbol(a) == :markersize
-            o = labels_for_this_aes.original_value
-            n = labels_for_this_aes.new_value
-
-            ro = quantile(o, [0, 0.25, 0.5, 0.75, 1])
-            rn = quantile(n, [0, 0.25, 0.5, 0.75, 1])
-
-            append!(legend,
-                sort(DataFrame(
-                        labels=ro,
-                        colors=RGB(0, 0, 0),
-                        options=[Dict(:marker => :circle, :markersize => n) for n in rn],
-                        element=MarkerElement,
-                        title=legend_title
-                    ),
-                    :labels), promote=true
-            )
-        elseif Symbol(a) == :alpha
-            o = labels_for_this_aes.original_value
-            n = labels_for_this_aes.new_value
-
-            ro = quantile(o, [0, 0.25, 0.5, 0.75, 1])
-            rn = quantile(n, [0, 0.25, 0.5, 0.75, 1])
-
-            append!(legend,
-                sort(DataFrame(
-                        labels=ro,
-                        colors=RGB(0, 0, 0),
-                        options=[Dict(:marker => :circle, :markersize => 12, :alpha => n) for n in rn],
-                        element=MarkerElement,
-                        title=legend_title
-                    ),
-                    :labels), promote=true
-                )
-        elseif Symbol(a) == :linewidth
-            o = labels_for_this_aes.original_value
-            n = labels_for_this_aes.new_value
-
-            ro = quantile(o, [0, 0.25, 0.5, 0.75, 1])
-            rn = quantile(n, [0, 0.25, 0.5, 0.75, 1])
-
-            append!(legend,
-                sort(DataFrame(
-                        labels=ro,
-                        colors=RGB(0, 0, 0),
-                        options=[Dict(:linewidth => n) for n in rn],
-                        element=LineElement,
-                        title=legend_title
-                    ),
-                    :labels), promote=true
-            )
-        elseif Symbol(a) == :marker
-            append!(legend,
-                sort(DataFrame(
-                        labels=labels_for_this_aes.original_value,
-                        colors=RGB(0, 0, 0),
-                        options=[Dict(:marker => n, :markersize => 12) for n in labels_for_this_aes.new_value],
-                        element=MarkerElement,
-                        title=legend_title
-                    ),
-                    :labels), promote=true
-            )
+        lo == hi && (hi = lo + (lo == 0 ? 1 : abs(lo) * 0.1))
+        colormap = if get(options, :type, "") == "binned"
+            cgrad(to_colorscheme(options[:palette]), 5, categorical=true)
         else
-            append!(legend,
-                sort(DataFrame(
-                        labels=labels_for_this_aes.original_value,
-                        colors=labels_for_this_aes.new_value,
-                        options=get(
-                            _legend_geom_symbols,
-                            geom_name,
-                            Dict(:marker => :circle, :markersize => 12)
-                        ),
-                        element=get(
-                            _legend_geom_elements,
-                            geom_name,
-                            MarkerElement
-                        ),
-                        title=legend_title
-                    ),
-                    :labels), promote=true
-            )
+            lookup = get(options, :lookup, _default_continuous_palette)
+            RGB.(lookup(collect(range(lo, hi; length=64))))
+        end
+        guides.colorbars[title] = Dict{Symbol,Any}(:colormap => colormap, :limits => (lo, hi))
+    elseif guide == :legend
+        element = _legend_geom_elements[geom_name]
+        base = Dict{Symbol,Any}(_legend_geom_symbols[geom_name])
+        base[:color] = RGB(0, 0, 0)
+        for k in (:color, :marker, :linestyle)
+            haskey(constants, k) && !(constants[k] isa AbstractVector) && (base[k] = constants[k])
+        end
+
+        if a in (:markersize, :alpha, :linewidth) && nonmissingtype(eltype(original)) <: Number
+            q = [0, 0.25, 0.5, 0.75, 1]
+            labels, values = quantile(original, q), quantile(drawn, q)
+        else
+            first_seen = unique(i -> original[i], eachindex(original))
+            labels, values = original[first_seen], drawn[first_seen]
+        end
+        for (label, value) in zip(labels, values)
+            options = copy(base)
+            # outlines have no swatch of their own
+            options[a in _color_aes ? :color : a] = value
+            push!(guides.entries, LegendEntry(title, _legend_label(label), label, layer, element, options))
         end
     end
+    return guides
+end
 
-    return (
-        colorbar_highlim, colorbar_lowlim, colorbar_kwargs, colorbar, unique(legend)
-    )
+# titles in the order they were found, each with its labels and the elements drawn for them
+function legend_groups(guides::Guides)
+    groups = []
+    for title in unique(e.title for e in guides.entries)
+        entries = [e for e in guides.entries if e.title == title]
+        order = Dict(e.label => e.order for e in entries)
+        labels = collect(keys(order))
+        sort!(labels; by=l -> order[l] isa Number ? (0, Float64(order[l]), l) :
+                              order[l] isa CategoricalValue ? (1, Float64(levelcode(order[l])), l) : (2, 0.0, l))
+        elements = map(labels) do label
+            # aesthetics of the same geom share one key, and different geoms are drawn together
+            found = []
+            for layer in unique(e.layer for e in entries if e.label == label)
+                es = [e for e in entries if e.label == label && e.layer == layer]
+                options = copy(first(es).options)
+                defaults = _legend_geom_symbols
+                for e in es[2:end], (k, v) in e.options
+                    k == :color && v == RGB(0, 0, 0) && continue
+                    k in (:marker, :markersize, :linestyle) && v in (:circle, 12, nothing) && continue
+                    options[k] = v
+                end
+                push!(found, first(es).element(; options...))
+            end
+            unique!(e -> (typeof(e), string(e.attributes)), found)
+            length(found) == 1 ? only(found) : [found...]
+        end
+        push!(groups, (title, labels, elements))
+    end
+    return groups
+end
+
+# the legends and colorbars as one layout, or `nothing` if there are none
+function guides_layout(guides::Guides, position::Symbol)
+    horizontal = position in (:top, :bottom)
+    parts = []
+    groups = legend_groups(guides)
+    if !isempty(groups)
+        look = horizontal ? (; orientation=:horizontal, titleposition=:left, tellheight=true, tellwidth=false) : (;)
+        push!(parts, Makie.SpecApi.Legend(
+            [g[3] for g in groups], [g[2] for g in groups], [g[1] for g in groups]; look...))
+    end
+    for title in sort(collect(keys(guides.colorbars)))
+        look = horizontal ? (; vertical=false, flipaxis=false, tellwidth=false, width=200) : (;)
+        push!(parts, Makie.SpecApi.Colorbar(; guides.colorbars[title]..., label=title, look...))
+    end
+    isempty(parts) && return nothing
+    # long legends leave no room for a colorbar below them
+    side_by_side = horizontal || (length(parts) > 1 && sum(length(g[2]) + 1 for g in groups; init=0) > 7)
+    return Makie.SpecApi.GridLayout(
+        [(side_by_side ? (1, i) : (i, 1)) => part for (i, part) in enumerate(parts)])
 end
 
 @testitem "legend operations" setup=[TidierPlotsSetup] begin
@@ -206,4 +191,45 @@ end
 
     @test plot_images_equal(p1, p2)
 
+end
+
+@testitem "legends describe the data" setup=[TidierPlotsSetup] begin
+    grid(p) = TidierPlots.as_GridLayout(p)
+    legend(p) = grid(p).content[2][2].content[1][2].kwargs[:entrygroups]
+    titles(p) = [g[1] for g in legend(p)]
+    labels(p) = [[e.label[] for e in g[2]] for g in legend(p)]
+    base = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm))
+
+    # color and shape from the same column make one legend, named after the column
+    p = base + geom_point(@aes(color = species, shape = species))
+    @test titles(p) == ["species"]
+    @test labels(p) == [["Adelie", "Chinstrap", "Gentoo"]]
+
+    # a layer with a fixed color does not add to the legend, or break the scale
+    p2 = p + geom_smooth(method="lm", color="black") + scale_color_manual(values=["red", "green", "blue"])
+    @test labels(p2) == [["Adelie", "Chinstrap", "Gentoo"]]
+    @test plot_will_render(p2)
+    @test plot_will_render(base + geom_point(@aes(color = body_mass_g)) + geom_line() + scale_color_viridis_c())
+
+    # fill has its own scale and legend
+    bars = ggplot(penguins, @aes(x = species, fill = sex)) + geom_bar()
+    @test titles(bars) == ["sex"]
+    @test titles(bars + scale_fill_manual(values=["red", "blue"], name="Sex")) == ["Sex"]
+    @test titles(bars + labs(fill="Sex")) == ["Sex"]
+    @test !plot_images_equal(bars, bars + scale_fill_manual(values=["white", "black"]))
+    @test plot_images_equal(bars + guides(fill="none"), bars + guides(color="none"))
+
+    # a legend and a colorbar can be shown together
+    both = grid(base + geom_point(@aes(color = body_mass_g, shape = species)))
+    @test length(both.content[2][2].content) == 2
+
+    for side in ("top", "bottom", "left", "none")
+        @test plot_will_render(p + TidierPlots.theme(legend_position=side))
+    end
+    @test length(grid(p + TidierPlots.theme(legend_position="none")).content) == 1
+end
+
+
+@testitem "labels of numbers in legends" begin
+    @test TidierPlots._legend_label.([2, 2.0, 2.25, 4726.25]) == ["2", "2", "2.25", "4726"]
 end

@@ -35,6 +35,11 @@ using KernelDensity
 # for size scales
 using Statistics
 
+# for confidence bands, quantile plots and jitter
+using Distributions: Normal, TDist
+using LinearAlgebra: I, norm, pinv, tr
+using Random
+
 # for tests
 using TestItems
 
@@ -45,6 +50,7 @@ include("aes.jl")
 include("attributes.jl")
 include("broadcasting.jl")
 include("convert.jl")
+include("coords.jl")
 include("draw.jl")
 include("extract_aes.jl")
 include("facets.jl")
@@ -55,13 +61,17 @@ include("labs.jl")
 include("label_functions.jl")
 include("legend.jl")
 include("patchwork.jl")
+include("positions.jl")
 include("themes.jl")
 include("show.jl")
+include("stats.jl")
 include("util.jl")
 
 include("scales/alpha.jl")
 include("scales/colour.jl")
 include("scales/custom.jl")
+include("scales/gradient.jl")
+include("scales/linetype.jl")
 include("scales/linewidth.jl")
 include("scales/numeric.jl")
 include("scales/shape.jl")
@@ -91,6 +101,13 @@ include("geoms/geom_linerange.jl")
 include("geoms/geom_pointrange.jl")
 include("geoms/geom_polygon.jl")
 include("geoms/geom_rect.jl")
+include("geoms/geom_abline.jl")
+include("geoms/geom_rug.jl")
+include("geoms/geom_crossbar.jl")
+include("geoms/geom_count.jl")
+include("geoms/geom_qq.jl")
+include("geoms/geom_ecdf.jl")
+include("geoms/geom_bin_2d.jl")
 # theming
 
 @reexport using Makie: theme_black, theme_dark, theme_ggplot2, theme_light, theme_minimal
@@ -139,6 +156,22 @@ export geom_linerange
 export geom_pointrange
 export geom_polygon
 export geom_rect
+export geom_abline
+export geom_rug
+export geom_crossbar
+export geom_count
+export geom_qq, geom_qq_line
+export geom_freqpoly
+export geom_bin_2d, geom_bin2d
+export stat_ecdf
+
+# positions
+
+export position_dodge, position_fill, position_identity, position_jitter, position_nudge, position_stack
+
+# coordinate systems
+
+export coord_cartesian, coord_equal, coord_fixed, coord_flip, coord_polar
 
 # facetting
 
@@ -158,7 +191,9 @@ export scale_color_continuous, scale_color_discrete, scale_color_manual, scale_c
 export scale_fill_continuous, scale_fill_discrete, scale_fill_manual, scale_fill_binned
 export scale_alpha, scale_alpha_continuous
 export scale_size
-export scale_shape
+export scale_shape, scale_shape_discrete
+export scale_linetype, scale_linetype_manual
+export scale_custom
 export scale_linewidth
 
 # example data

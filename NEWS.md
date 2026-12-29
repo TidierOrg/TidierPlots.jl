@@ -20,6 +20,10 @@ Positions, coordinates, and scales
 - `scale_x_continuous` and `scale_y_continuous` have `breaks`, `n_breaks`, `limits`, `expand` and `position`
 - `labs(caption = ...)` and `theme(legend_position = ...)` ("top", "bottom", "left", "right" or "none")
 
+Aesthetics
+
+- Positional aesthetics can be calculated, as in `@aes(x / 10, y)` (#140)
+
 Bug fixes
 
 - `scale_fill_*` and constant colors such as `fill = "#336699"` work in all geoms, and `scale_fill_binned` exists

@@ -29,6 +29,7 @@ Bug fixes
 - `geom_hline` and `geom_vline` work when the plot has other aesthetics; `geom_rect` is drawn; violins are placed side by side
 - `coord_*` and scales accept limits with one open end, such as `ylim = (3000, nothing)`
 - Axes of `Date` and `DateTime` columns show dates (#211), and any number of layers, groups and statistics can use them (#179). Widths are in days
+- `geom_tile` with `z` has a colorbar, and follows continuous fill scales. Facets share the same colors (#210)
 - RDatasets, which was not used, is no longer a dependency. It kept CSV.jl at an old version that does not load on Julia 1.13
 - Adding to a plot no longer changes the original plot, or removes its facets or theme
 

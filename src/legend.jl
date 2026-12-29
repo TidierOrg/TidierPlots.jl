@@ -94,6 +94,41 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
     return guides
 end
 
+"""
+Internal function. Adds a colorbar for the `z` values of a heatmap, and sets the colors of the heatmap
+to match it. All facets share the same range of colors. The colors can be set with the `colormap` of
+the geom, or with a continuous fill or color scale.
+"""
+function add_heatmap_guide!(guides::Guides, args::Dict, legend_options::Dict, title, geom_name, layer, z)
+    values = filter(isfinite, collect(skipmissing(z)))
+    isempty(values) && return guides
+
+    options = Dict{Symbol,Any}(:name => title, :type => "continuous", :guide => :colorbar)
+    for k in (:color, :fill, :z)
+        found = get(legend_options, k, Dict{Symbol,Any}())
+        get(found, :type, "continuous") in ("continuous", "binned") && merge!(options, found)
+    end
+    # there are no keys for the values of a heatmap
+    Symbol(options[:guide]) in (:auto, :legend) && (options[:guide] = :colorbar)
+
+    limits = something(get(args, :colorrange, nothing), get(options, :limits, nothing), extrema(values))
+    options[:limits] = Tuple(limits)
+    if haskey(args, :colormap) || !haskey(options, :lookup)
+        colors = ColorScheme(RGB.(Makie.to_colormap(get(args, :colormap, :viridis))))
+        options[:lookup] = v -> get(colors, rescale(v))
+        options[:type] = "continuous"
+    else
+        args[:colormap] = options[:type] == "binned" ? cgrad(to_colorscheme(options[:palette]), 5, categorical=true) :
+                          RGB.(options[:lookup](collect(range(limits...; length=256))))
+    end
+    first(limits) < last(limits) && (args[:colorrange] = Tuple(limits))
+
+    add_guide!(guides, options, geom_name, layer, :color, values, values, args)
+    bar = get(guides.colorbars, string(options[:name]), nothing)
+    !isnothing(bar) && haskey(args, :colorscale) && (bar[:scale] = args[:colorscale])
+    return guides
+end
+
 # titles in the order they were found, each with its labels and the elements drawn for them
 function legend_groups(guides::Guides)
     groups = []

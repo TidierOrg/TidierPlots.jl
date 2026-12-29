@@ -314,6 +314,10 @@ function as_GridLayout(plot::GGPlot)
             end
             haskey(palette, col) && (guide_options[col] = options)
         end
+        if visual == :Heatmap && hasproperty(aes_df, :z) && nonmissingtype(eltype(aes_df.z)) <: Number
+            add_heatmap_guide!(guides, args_dict_makie, plot.axis_options.legend_options,
+                haskey(raw_aes, :z) ? string(first(raw_aes[:z])) : "z", geom_name, layer, aes_df.z)
+        end
         delete!(palette, :fill)
 
         # handle axis ticks when the input variable is a string

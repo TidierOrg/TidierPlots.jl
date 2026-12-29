@@ -28,6 +28,7 @@ Bug fixes
 - `facet_grid` works with only `rows` or only `cols`; facets can be numbers; layers without the facet variable are repeated in every facet
 - `geom_hline` and `geom_vline` work when the plot has other aesthetics; `geom_rect` is drawn; violins are placed side by side
 - `coord_*` and scales accept limits with one open end, such as `ylim = (3000, nothing)`
+- Axes of `Date` and `DateTime` columns show dates (#211), and any number of layers, groups and statistics can use them (#179). Widths are in days
 - RDatasets, which was not used, is no longer a dependency. It kept CSV.jl at an old version that does not load on Julia 1.13
 - Adding to a plot no longer changes the original plot, or removes its facets or theme
 

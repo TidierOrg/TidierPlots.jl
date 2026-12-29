@@ -136,6 +136,7 @@ function as_GridLayout(plot::GGPlot)
     caption = pop!(opt, :caption, "")
     limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
     ranges = Any[Float64[], Float64[]]
+    date_axes = Dict{Symbol,Bool}() # axes that show dates, and whether these are all whole days
 
     facets = plot.facet_options
     facet_positions, facet_labels, facet_boxes = Dict{Any,Tuple}(), Dict(), Dict()
@@ -227,6 +228,9 @@ function as_GridLayout(plot::GGPlot)
                 part
             end)
         end
+
+        # dates are numbers from here on, and the axis turns them back into dates
+        mergewith!(&, date_axes, dates_to_numbers!(aes_df))
 
         # if there are no grouping aesthetics and no manually specified group, everything is part of the same group.
         # Otherwise, make a grouping column out of the grouping aesthetics if one doesn't already exist
@@ -419,6 +423,12 @@ function as_GridLayout(plot::GGPlot)
         old = get(axis_options, :limits, (nothing, nothing))
         axis_options[:limits] = Tuple(isnothing(l) ? old[i] : l for (i, l) in enumerate(limits))
     end
+
+    for (axis, whole_days) in date_axes
+        ticks = Symbol(axis, "ticks")
+        axis_options[ticks] = to_date_ticks(get(axis_options, ticks, nothing), whole_days)
+    end
+    haskey(axis_options, :limits) && (axis_options[:limits] = date_limits(axis_options[:limits]))
 
     # Makie uses 0 and 10 until it has seen the data, which can be on the wrong side of a limit
     if haskey(axis_options, :limits)

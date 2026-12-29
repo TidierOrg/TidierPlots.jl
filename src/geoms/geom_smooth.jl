@@ -115,11 +115,13 @@ function stat_loess(
     group = first(plot_data[!, :group])
     span = Float64(get(args_dict, :span, 0.75))
 
-    model = Loess.loess(x, y; span=span, degree=2)
+    # the squares of values far from zero, such as dates, are not precise enough unless they are centered
+    middle = sum(x) / length(x)
+    model = Loess.loess(x .- middle, y; span=span, degree=2)
     se = get(args_dict, :se, false)
     points = se ? 80 : 200
     x̂ = collect(range(extrema(x)..., length=points))
-    ŷ = Loess.predict(model, x̂)
+    ŷ = Loess.predict(model, clamp.(x̂ .- middle, extrema(x .- middle)...))
 
     return_data = DataFrame(
         "x" => x̂,
@@ -151,10 +153,12 @@ function stat_linear(
         return mat
     end
 
-    lin_model = GLM.lm(add_intercept_column(x), y)
+    # values far from zero, such as dates, look like a second intercept unless they are centered
+    middle = sum(x) / length(x)
+    lin_model = GLM.lm(add_intercept_column(x .- middle), y)
     x̂ = range(extrema(x)..., length=100)
     pred = DataFrame(
-        GLM.predict(lin_model, add_intercept_column(x̂); interval=:confidence, level=get(args_dict, :level, 0.95))
+        GLM.predict(lin_model, add_intercept_column(x̂ .- middle); interval=:confidence, level=get(args_dict, :level, 0.95))
     )
 
     return_data = DataFrame(
@@ -272,6 +276,18 @@ end
     end
 end
 
+
+@testitem "smooths far from zero" setup = [TidierPlotsSetup] begin
+    # the fit does not depend on where x starts, as for dates
+    x = collect(0.0:9)
+    y = [3.0, 1, 4, 1, 5, 9, 2, 6, 5, 3]
+    for stat in (TidierPlots.stat_loess, TidierPlots.stat_linear)
+        fit(shift) = stat(Dict(), Dict{Symbol,Any}(:se => true), ["x", "y"], DataFrame(x=x .+ shift, y=y, group=1))[4]
+        for col in (:y, :lower, :upper)
+            @test fit(0)[!, col] ≈ fit(737425)[!, col] rtol = 1e-6
+        end
+    end
+end
 
 @testitem "bands with a fixed fill" setup = [TidierPlotsSetup] begin
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) +

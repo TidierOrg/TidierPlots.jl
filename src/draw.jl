@@ -248,7 +248,7 @@ function as_GridLayout(plot::GGPlot)
         end
 
         # dates are numbers from here on, and the axis turns them back into dates
-        mergewith!(&, date_axes, dates_to_numbers!(aes_df))
+        mergewith!(&, date_axes, dates_to_numbers!(aes_df), pop!(args_dict, "date_axes", Dict{Symbol,Bool}()))
 
         # if there are no grouping aesthetics and no manually specified group, everything is part of the same group.
         # Otherwise, make a grouping column out of the grouping aesthetics if one doesn't already exist

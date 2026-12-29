@@ -34,6 +34,23 @@ function dates_to_numbers!(df::DataFrame)
     return found
 end
 
+# for geoms that combine their columns into points before the aesthetics are evaluated. Returns data in
+# which the positions are numbers, and remembers which axes show dates
+function dates_in_points!(aes_dict, args_dict, plot_data)
+    positions = [k for k in keys(aes_dict) if k in vcat(_date_positions...)]
+    evaluated = DataFrame([k => map(last(aes_dict[k]), plot_data[!, first(aes_dict[k])]) for k in positions])
+    found = dates_to_numbers!(evaluated)
+    isempty(found) && return plot_data
+    args_dict["date_axes"] = found
+    plot_data = copy(plot_data)
+    for k in positions
+        name = Symbol("__", k)
+        plot_data[!, name] = evaluated[!, k]
+        aes_dict[k] = name => identity
+    end
+    return plot_data
+end
+
 """
 Internal function. Finds ticks for an axis of dates. Uses `breaks` if they are given, and about `n`
 evenly spaced ticks otherwise, which are at least a day apart if `whole_days` is true.
@@ -130,6 +147,18 @@ date_limits(l::Union{Tuple,AbstractVector}) = Tuple(date_limits(date_number(x)) 
 
     s = DataFrame(a=[d], b=[d + Day(3)], y=[1], z=[2])
     @test axis(ggplot(s, aes(x=:a, xend=:b, y=:y, yend=:z)) + geom_segment()).kwargs[:xticks] isa DateTicks
+end
+
+@testitem "polygons and rectangles with dates" setup=[TidierPlotsSetup] begin
+    d = Date(2020, 1, 1)
+    df = DataFrame(a=[d, d + Day(10)], b=[d + Day(5), d + Day(20)], lo=[0, 0], hi=[1, 2], g=["u", "v"])
+    rect = ggplot(df, aes(xmin=:a, xmax=:b, ymin=:lo, ymax=:hi, fill=:g)) + geom_rect()
+    axis = TidierPlots.as_GridLayout(rect).content[1][2].content[1][2]
+    @test axis.kwargs[:xticks] isa TidierPlots.DateTicks
+    @test axis.plots[1].args[1][2][1] - axis.plots[1].args[1][1][1] == 5
+    @test plot_will_render(rect + geom_vline(xintercept=d + Day(7)))
+    triangle = DataFrame(x=d .+ Day.([0, 10, 5]), y=[0, 0, 1])
+    @test plot_will_render(ggplot(triangle, aes(x=:x, y=:y)) + geom_polygon())
 end
 
 # issue 179, and layers that calculate something

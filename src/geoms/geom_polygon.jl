@@ -47,6 +47,8 @@ ggplot(df, @aes(x = x, y = y, group = group)) + geom_polygon()
 function handle_polygon(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
+    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
+
     # Makie.Poly expects Point2f vectors, need to convert x, y to points
     x_col = aes_dict[:x][1]
     y_col = aes_dict[:y][1]

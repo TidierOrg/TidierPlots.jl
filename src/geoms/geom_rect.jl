@@ -46,6 +46,7 @@ function handle_rect(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
     # Convert xmin, xmax, ymin, ymax to polygon vertices
+    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
     xmin_col = aes_dict[:xmin][1]
     xmax_col = aes_dict[:xmax][1]
     ymin_col = aes_dict[:ymin][1]

@@ -91,7 +91,7 @@ function geom_errorbar(args...; kwargs...)
 end
 
 function geom_errorbar(plot::GGPlot, args...; kwargs...)
-    return plot + geom_errorbar(args..., kwargs...)
+    return plot + geom_errorbar(args...; kwargs...)
 end
 
 
@@ -159,7 +159,7 @@ function geom_errorbarh(args...; kwargs...)
 end
 
 function geom_errorbarh(plot::GGPlot, args...; kwargs...)
-    return plot + geom_errorbarh(args..., kwargs...)
+    return plot + geom_errorbarh(args...; kwargs...)
 end
 
 @testitem "geom_errorbar" setup=[TidierPlotsSetup] begin
@@ -239,3 +239,15 @@ end
     @test plot_images_equal(t4, m2)
 
   end
+
+@testitem "geom_errorbar options after a plot" setup=[TidierPlotsSetup] begin
+    df = DataFrame(t=[1, 2], lo=[1.0, 2], hi=[2.0, 4])
+    p = ggplot(df)
+    @test geom_errorbar(p, aes(x=:t, ymin=:lo, ymax=:hi); linewidth=5).geoms[1].args["linewidth"] == 5
+    @test geom_errorbarh(p, aes(y=:t, xmin=:lo, xmax=:hi); linewidth=5).geoms[1].args["linewidth"] == 5
+    # ends in data units
+    ends = only(TidierPlots.as_GridLayout(geom_errorbarh(p, aes(y=:t, xmin=:lo, xmax=:hi); width=0.5)).content[1][2].plots)
+    @test ends.type == :LineSegments
+    @test ends.args[1][1:6] == [1, 2, 1, 1, 2, 2]
+    @test ends.args[2][1:6] == [1, 1, 0.75, 1.25, 0.75, 1.25]
+end

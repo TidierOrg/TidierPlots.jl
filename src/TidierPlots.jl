@@ -46,6 +46,7 @@ using TestItems
 include("structs.jl")
 
 include("addplots.jl")
+include("after_stat.jl")
 include("aes.jl")
 include("attributes.jl")
 include("broadcasting.jl")
@@ -118,7 +119,7 @@ export theme
 
 export draw_ggplot, ggplot, ggsave
 export TidierPlots_set
-export @aes, @es, aes
+export @aes, @es, aes, after_stat
 export geom_template
 export plot_layout
 

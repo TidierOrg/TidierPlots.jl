@@ -46,16 +46,20 @@ macro aes(exprs...)
     for expr in tidy_exprs
         # calculations need a name to be parsed, even if they are positional
         positional = Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
+        after = Meta.isexpr(expr, :(=)) && Meta.isexpr(expr.args[2], :call, 2) && expr.args[2].args[1] == :after_stat
+        after && (expr = Expr(:(=), expr.args[1], expr.args[2].args[2]))
         aes = TidierData.parse_tidy(positional ? Expr(:(=), :positional, expr) : expr)
 
         if aes isa QuoteNode # positional aes with no transformations
             push!(aes_args, aes.value => identity)
         elseif aes.args[2] isa QuoteNode
-            push!(aes_kw, aes.args[3].value => aes.args[2].value => identity)
+            mapping = aes.args[2].value => identity
+            push!(aes_kw, aes.args[3].value => (after ? after_stat(mapping) : mapping))
         else
             tf = eval(aes)
             calculation = tf[1] => tf[2][1]
-            positional ? push!(aes_args, calculation) : push!(aes_kw, tf[2][2] => calculation)
+            positional ? push!(aes_args, calculation) :
+            push!(aes_kw, tf[2][2] => (after ? after_stat(calculation) : calculation))
         end
     end
 

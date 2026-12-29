@@ -10,6 +10,14 @@ function stat_stack_rows(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, required_aes, plot_data)
 end
 
+# the share of each row in the rows with the same values of `by`
+function add_proportions(counts::DataFrame, by)
+    hasproperty(counts, :prop) && return counts
+    share(n) = n ./ sum(n)
+    isempty(by) && return transform(counts, :count => share => :prop)
+    return transform(groupby(counts, by), :count => share => :prop)
+end
+
 function handle_position(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{Any,Any}, required_aes::Vector{String}, plot_data::DataFrame)
     # handles defaults and grouping for geom_bar/col
@@ -83,6 +91,8 @@ function handle_position(aes_dict::Dict{Symbol,Pair},
         groups = unique(Symbol.(vcat(grouping_var, split_var === nothing ? [] : split_var, used)))
         counts = isnothing(weight) ? (nrow => :count) : (weight[1] => (w -> sum(weight[2](w))) => :count)
         plot_data = combine(groupby(plot_data, groups; sort=true), counts)
+        plot_data = add_proportions(plot_data, setdiff(groups, [Symbol(grouping_var)]))
+        args_dict["computed"] = [:count, :prop]
     elseif !isnothing(split_var) || haskey(aes_dict, :y)
         # values at the same position are added together when there is nothing to stack them by
         position = get(args_dict, "position", "stack")

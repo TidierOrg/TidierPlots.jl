@@ -172,6 +172,10 @@ function as_GridLayout(plot::GGPlot)
 
         raw_aes = Dict{Symbol,Pair}((k == :colour ? :color : k) => v for (k, v) in aes_dict)
 
+        # these are added when the statistic of the geom has been calculated
+        stat_aes = filter(p -> is_after_stat(p.second), aes_dict)
+        filter!(p -> !is_after_stat(p.second), aes_dict)
+
         # drawing never changes the geom, so that a plot can be drawn more than once
         args_dict = resolve_position!(copy(geom.args))
         facet_cols = isnothing(facets) ? Symbol[] : facet_columns(facets)
@@ -181,6 +185,14 @@ function as_GridLayout(plot::GGPlot)
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
             geom.pre_function(aes_dict, args_dict, copy(geom.required_aes), plot_data)
+
+        # some statistics are calculated before the aesthetics are evaluated
+        computed = pop!(args_dict, "computed", Symbol[])
+        for (k, v) in collect(stat_aes)
+            issubset(source_columns(v), computed) || continue
+            aes_dict[k] = v
+            delete!(stat_aes, k)
+        end
 
         # some geoms can be drawn in more than one way
         visual = get(args_dict, "visual", geom.visual)
@@ -253,6 +265,7 @@ function as_GridLayout(plot::GGPlot)
         stat_args = Dict{Symbol,Any}(Symbol(k) => v for (k, v) in args_dict)
         aes_dict, stat_args, required_aes, aes_df =
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
+        apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)
         merge!(axis_options, get(stat_args, :axis_options, Dict{Symbol,Any}()))
         visual = get(stat_args, :visual, visual)
         supported_kwargs = accepted_options_by_type(visual)

@@ -73,8 +73,10 @@ function bin_groups(args_dict, plot_data, range)
         y = normalization == :none ? counts :
             normalization == :density ? counts ./ widths :
             normalization == :probability ? counts ./ total : counts ./ total ./ widths
+        density = counts ./ total ./ widths
         push!(out, DataFrame(
             x=edges[1:end-1] .+ widths ./ 2, y=y, width=widths,
+            count=counts, density=density, ncount=counts ./ maximum(counts), ndensity=density ./ maximum(density),
             code=code, group=fill(plot_data.group[first(rows)], length(widths))))
     end
     return reduce(vcat, out), edges
@@ -107,7 +109,11 @@ function stat_freqpoly(aes_dict, args_dict, required_aes, plot_data)
     # lines start and end at zero
     first_x, last_x = edges[1] - (edges[2] - edges[1]) / 2, edges[end] + (edges[end] - edges[end-1]) / 2
     out = combine(groupby(out, :group)) do g
-        DataFrame(x=vcat(first_x, g.x, last_x), y=vcat(0.0, g.y, 0.0))
+        ends = DataFrame(x=vcat(first_x, g.x, last_x))
+        for col in (:y, :count, :density, :ncount, :ndensity)
+            ends[!, col] = vcat(0.0, g[!, col], 0.0)
+        end
+        ends
     end
     return (aes_dict, args_dict, ["x", "y"], out)
 end
@@ -152,6 +158,7 @@ end
 # number of rows at each location
 function stat_sum(aes_dict, args_dict, required_aes, plot_data)
     out = combine(groupby(plot_data, propertynames(plot_data)), nrow => :markersize)
+    out.n = out.markersize
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
@@ -237,7 +244,7 @@ function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     cells = sort(collect(keys(counts)))
     out = DataFrame(
         points=[Rect2f(e[i], f[j], e[i+1] - e[i], f[j+1] - f[j]) for (i, j) in cells],
-        color=[counts[k] for k in cells], group=1)
+        color=[counts[k] for k in cells], count=[counts[k] for k in cells], group=1)
     return (aes_dict, args_dict, ["points"], out)
 end
 

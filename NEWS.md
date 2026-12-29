@@ -23,6 +23,7 @@ Positions, coordinates, and scales
 Aesthetics
 
 - Positional aesthetics can be calculated, as in `@aes(x / 10, y)` (#140)
+- `after_stat` maps an aesthetic to a value that is calculated by the geom, as in `@aes(y = after_stat(density))` (#194)
 
 Bug fixes
 

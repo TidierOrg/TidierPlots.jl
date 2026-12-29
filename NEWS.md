@@ -24,6 +24,7 @@ Aesthetics
 
 - Positional aesthetics can be calculated, as in `@aes(x / 10, y)` (#140)
 - `after_stat` maps an aesthetic to a value that is calculated by the geom, as in `@aes(y = after_stat(density))` (#194)
+- `stat = "count"` counts rows in geoms such as `geom_text`, to label the bars of `geom_bar` (#110)
 
 Bug fixes
 

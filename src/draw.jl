@@ -182,6 +182,8 @@ function as_GridLayout(plot::GGPlot)
         in_data = [c for c in facet_cols if hasproperty(plot_data, c)]
         args_dict["facet_cols"] = in_data
 
+        aes_dict, args_dict, plot_data = handle_stat(aes_dict, args_dict, plot_data)
+
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
             geom.pre_function(aes_dict, args_dict, copy(geom.required_aes), plot_data)

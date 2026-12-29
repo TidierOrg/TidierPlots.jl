@@ -35,6 +35,7 @@ Plot text on a graph.
 - `glowcolor` / `glowcolour`
 - `word_wrap_width`
 - `alpha`
+- `stat`: with "count", the rows at each `x` or `y` are counted as in `geom_bar`. Use the results with [`after_stat`](@ref)
 
 # Examples
 
@@ -110,6 +111,7 @@ The text is drawn on a box, which can be changed with `fill`, `padding`, `corner
 - `glowcolor` / `glowcolour`
 - `word_wrap_width`
 - `alpha`
+- `stat`: with "count", the rows at each `x` or `y` are counted as in `geom_bar`. Use the results with [`after_stat`](@ref)
 
 # Examples
 
@@ -168,4 +170,35 @@ geom_label = geom_template("geom_label", ["x", "y"], :TextLabel;
     @test plot_will_render(p + geom_label(aes(color=:t), size=24))
     @test plot_will_render(p + geom_label(aes(fill=:t), color="white", strokewidth=0, alpha=0.8, align=(:left, :center)))
     @test plot_will_render(p + geom_label(aes(fill=:y)) + coord_flip())
+end
+
+# issue 110
+@testitem "labels of counts" setup=[TidierPlotsSetup] begin
+    first_axis(x) = x isa Makie.BlockSpec ? x : first_axis(x.content[1][2])
+    text(p) = only(q for q in first_axis(TidierPlots.as_GridLayout(p)).plots if q.type == :Text)
+    df = DataFrame(x=["a", "a", "a", "b"], g=["u", "u", "v", "v"], n=[1, 2, 3, 4])
+    p = ggplot(df, aes(x=:x)) + geom_bar()
+    q = text(p + geom_text(aes(label=after_stat(:count)), stat="count"))
+    @test q.args[1] == [1, 2]
+    @test q.args[2] == [3, 1]
+    @test q.kwargs[:text] == ["3", "1"]
+    @test text(p + geom_text(@aes(label = after_stat(prop)), stat="count")).kwargs[:text] == ["0.75", "0.25"]
+    # the place of the label can be changed
+    @test text(p + geom_text(@aes(y = after_stat(count / 2), label = after_stat(count)), stat="count")).args[2] == [1.5, 0.5]
+    @test text(p + geom_text(aes(weight=:n, label=after_stat(:count)), stat="count")).kwargs[:text] == ["6", "4"]
+    # horizontal bars
+    q = text(ggplot(df, aes(y=:x)) + geom_bar() + geom_text(aes(label=after_stat(:count)), stat="count"))
+    @test q.args[1] == [3, 1]
+    @test q.args[2] == [1, 2]
+
+    dodge = ggplot(penguins, @aes(x = species, fill = sex)) + geom_bar(position="dodge") +
+            geom_text(@aes(label = after_stat(count), group = sex), stat="count", position="dodge", align=(:center, :bottom))
+    @test plot_will_render(dodge)
+    @test plot_will_render(p + geom_label(aes(label=after_stat(:count)), stat="count") + facet_wrap(:g))
+    # a bar for each count is the same as geom_bar
+    @test plot_images_equal(p, ggplot(df, aes(x=:x)) + geom_col(stat="count"))
+
+    @test_throws ArgumentError draw_ggplot(p + geom_text(aes(y=:n, label=after_stat(:count)), stat="count"))
+    @test_throws "geom_col" draw_ggplot(ggplot(df, aes(x=:x)) + geom_bar(stat="identity"))
+    @test_throws ArgumentError draw_ggplot(ggplot(df, aes(x=:n)) + geom_density(stat="count"))
 end

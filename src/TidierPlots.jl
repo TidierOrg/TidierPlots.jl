@@ -96,6 +96,7 @@ include("geoms/geom_tile.jl")
 include("geoms/geom_violin.jl")
 include("geoms/geom_density_2d.jl")
 include("geoms/geom_jitter.jl")
+include("geoms/geom_quasirandom.jl")
 include("geoms/geom_segment.jl")
 include("geoms/geom_area.jl")
 include("geoms/geom_ribbon.jl")
@@ -151,6 +152,7 @@ export geom_density_2d_filled
 export geom_density2d
 export geom_density2d_filled
 export geom_jitter
+export geom_quasirandom
 export geom_segment
 export geom_area
 export geom_ribbon
@@ -169,7 +171,7 @@ export stat_ecdf
 
 # positions
 
-export position_dodge, position_fill, position_identity, position_jitter, position_nudge, position_stack
+export position_dodge, position_fill, position_identity, position_jitter, position_nudge, position_quasirandom, position_stack
 
 # coordinate systems
 

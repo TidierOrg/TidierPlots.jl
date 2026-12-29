@@ -2,6 +2,15 @@
 
 More ways to show how values are distributed. See also `geom_histogram`, `geom_density` and `geom_boxplot`.
 
+## geom_quasirandom
+
+```@example geom_distributions
+using TidierPlots, DataFrames
+penguins = penguins_data();
+
+ggplot(penguins, @aes(x = species, y = bill_length_mm, color = species)) + geom_quasirandom()
+```
+
 ## geom_freqpoly
 
 ```@example geom_distributions

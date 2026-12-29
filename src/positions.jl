@@ -62,6 +62,14 @@ Do not move anything.
 """
 position_identity() = PositionSpec("identity", Dict{String,Any}())
 
+"""
+    position_quasirandom(; width = nothing, dodge_width = nothing)
+
+Spread points within each category, following their density. See [`geom_quasirandom`](@ref).
+"""
+position_quasirandom(; width=nothing, dodge_width=nothing) =
+    PositionSpec("quasirandom", _drop_nothing("quasirandom_width" => width, "dodge_width" => dodge_width))
+
 _drop_nothing(ps::Pair...) = Dict{String,Any}(k => v for (k, v) in ps if !isnothing(v))
 
 # a position object becomes its name plus ordinary arguments, so geoms only see strings
@@ -108,6 +116,21 @@ function position_groups(df::DataFrame)
     return [join(string.(Tuple(row)), "\x1f") for row in eachrow(df[!, cols])]
 end
 
+# numbers between 0 and 1 that are evenly spread for every n
+van_der_corput(n::Integer) = sum(d / 2.0^i for (i, d) in enumerate(digits(n; base=2)))
+
+"""
+Internal function. How far to move points with the values `v`, from -1 to 1.
+"""
+function quasirandom_offsets(v)
+    n = length(v)
+    n == 1 && return [0.0]
+    lo, hi = extrema(v)
+    density = lo == hi ? ones(n) : max.(KernelDensity.pdf(KernelDensity.kde(Float64.(v)), Float64.(v)), 0)
+    rank = invperm(sortperm(v))
+    return (2 .* van_der_corput.(rank) .- 1) .* density ./ maximum(density)
+end
+
 function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::Dict)
     position = get(args_dict, "position", "identity")
     has_facet = hasproperty(df, :facet)
@@ -142,6 +165,23 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
             amount = get(args_dict, key, 0.4 * resolution(df[!, col]))
             df[!, col] = df[!, col] .+ (2 .* rand(rng, nrow(df)) .- 1) .* amount
         end
+    elseif position == "quasirandom"
+        at, along = _is_discrete(df.y) && !_is_discrete(df.x) ? (:y, :x) : (:x, :y)
+        discrete_to_position!(df, along, ticks)
+        discrete_to_position!(df, at, ticks)
+        amount = get(args_dict, "quasirandom_width", 0.4 * resolution(df[!, at]))
+        groups = fill(1, nrow(df))
+        if haskey(args_dict, "dodge_width") && at == :x
+            groups = position_groups(df)
+            df = apply_position!(df, merge(args_dict, Dict("position" => "dodge")), visual, ticks)
+        end
+        cells = DataFrame(at=df[!, at], group=groups, facet=has_facet ? df.facet : fill(1, nrow(df)))
+        moved = Float64.(df[!, at])
+        for rows in groupby(cells, [:at, :group, :facet])
+            i = parentindices(rows)[1]
+            moved[i] .+= amount .* quasirandom_offsets(df[i, along])
+        end
+        df[!, at] = moved
     elseif position == "fill" && visual == :BarPlot && hasproperty(df, :y)
         keys = has_facet ? [:x, :facet] : [:x]
         df = transform(groupby(df, keys), :y => (y -> sum(y) == 0 ? float.(y) : y ./ sum(y)) => :y)

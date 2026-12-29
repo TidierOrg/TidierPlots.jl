@@ -38,6 +38,7 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_crossbar" => MarkerElement,
   "geom_count" => MarkerElement,
   "geom_jitter" => MarkerElement,
+  "geom_quasirandom" => MarkerElement,
   "geom_qq" => MarkerElement,
   "geom_bin_2d" => MarkerElement
 );
@@ -83,6 +84,7 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_crossbar" => Dict(:marker => :rect, :markersize => 12),
   "geom_count" => Dict(:marker => :circle, :markersize => 12),
   "geom_jitter" => Dict(:marker => :circle, :markersize => 12),
+  "geom_quasirandom" => Dict(:marker => :circle, :markersize => 12),
   "geom_qq" => Dict(:marker => :circle, :markersize => 12),
   "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12)
 );
@@ -215,7 +217,7 @@ const _internal_geom_options = Symbol[
   :lower,
   :method,
   :nudge_x, :nudge_y,
-  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :seed,
+  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :quasirandom_width, :seed,
   :facet_cols, :visual, :stat_options, :axis_options, :makie_options,
   :data_range, :data_resolution, :merge_groups, :default_fill, :value_axis, :optional, :stack_rows,
   :intercept, :slope, :sample, :se, :level, :span,

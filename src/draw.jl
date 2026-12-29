@@ -1,10 +1,13 @@
+# geoms with points that can have a fill and an outline
+const _point_geoms = ("geom_point", "geom_jitter", "geom_quasirandom")
+
 # which color scales apply to a column of colors, from weakest to strongest. Geoms that are
 # filled use Makie's `color` for `fill` and `strokecolor` for `color`. A color scale also applies
 # to `fill` when nothing is mapped to `color`
 function color_scale_keys(col::Symbol, raw_aes, special_aes::Dict, geom_name)
     has_color = haskey(raw_aes, :color)
     from_fill = haskey(raw_aes, :fill) && (get(special_aes, :fill, :fill) == col ||
-                                           (col == :color && geom_name in ("geom_point", "geom_jitter")))
+                                           (col == :color && geom_name in _point_geoms))
     from_fill && return has_color ? [:fill] : [:color, :fill]
     has_color && return unique([:color, col])
     geom_name == "geom_bin_2d" && return [:color, :fill]
@@ -293,7 +296,7 @@ function as_GridLayout(plot::GGPlot)
         palette = copy(plot.axis_options.palette)
         guide_options = Dict{Symbol,Any}()
         titles = Dict(get(ggplot_to_makie_geom, k, k) => string(first(v)) for (k, v) in raw_aes)
-        if haskey(raw_aes, :fill) && geom_name in ("geom_point", "geom_jitter")
+        if haskey(raw_aes, :fill) && geom_name in _point_geoms
             haskey(raw_aes, :color) && (titles[:strokecolor] = titles[:color])
             titles[:color] = string(first(raw_aes[:fill]))
         end

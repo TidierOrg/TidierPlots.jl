@@ -5,6 +5,7 @@
 New geoms
 
 - `geom_abline`, `geom_rug`, `geom_crossbar`, `geom_count`, `geom_qq`, `geom_qq_line`, `geom_freqpoly`, `geom_bin_2d` (`geom_bin2d`) and `stat_ecdf`
+- `geom_quasirandom` and `position_quasirandom` spread points by their density (#202)
 - `geom_tile` accepts `fill` (any type of data, with fill scales, outlines, `width` and `height`)
 - `geom_label` draws a box around the text; `geom_text` and `geom_label` accept `label` and `size`
 - `geom_smooth` has `se`, `level` and `span`, and a confidence band for loess

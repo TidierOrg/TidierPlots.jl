@@ -403,7 +403,7 @@ end
     # there is no shape for a missing value, unless one is chosen
     shapes = p + geom_point(@aes(shape = g))
     @test drawn(shapes).args[1] == [1, 3]
-    @test drawn(shapes + scale_shape(na_value="cross")).kwargs[:marker][2] == :xcross
+    @test drawn(shapes + scale_shape(na_value="cross")).kwargs[:marker][2] == TidierPlots._shape_numbers[4]
 end
 
 # issue 244

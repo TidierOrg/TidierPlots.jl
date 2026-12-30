@@ -38,7 +38,7 @@ using KernelDensity
 using Statistics
 
 # for confidence bands, quantile plots and jitter
-using Distributions: FDist, Normal, TDist
+using Distributions: Distributions, FDist, Normal, TDist
 using LinearAlgebra: I, Symmetric, cholesky, dot, norm, pinv, rank, tr
 using Random
 
@@ -82,6 +82,7 @@ include("text.jl")
 include("util.jl")
 include("weights.jl")
 
+include("shapes.jl")
 include("scales/aesthetic.jl")
 include("scales/alpha.jl")
 include("scales/colour.jl")

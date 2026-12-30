@@ -105,7 +105,7 @@ end
 
     # shapes
     shapes = p + geom_point(@aes(shape = g))
-    @test only(drawn(shapes + scale_shape(solid=false))).kwargs[:marker][1] == '○'
+    @test only(drawn(shapes + scale_shape(solid=false))).kwargs[:marker][1] == TidierPlots._shape_numbers[1]
     binned = p + geom_point(@aes(shape = z)) + scale_shape_binned(breaks=[30, 60])
     @test only(drawn(binned)).kwargs[:marker] == [:circle, :circle, :cross, :utriangle, :utriangle]
     @test plot_will_render(binned)

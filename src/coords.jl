@@ -89,6 +89,21 @@ end
 
 _makie(l::LayerSpec) = Makie.PlotSpec(l.visual, l.args...; l.kwargs...)
 
+# Makie can't change the width within a line, so every part is a line of its own
+function split_widths(l::LayerSpec)
+    width = get(l.kwargs, :linewidth, nothing)
+    l.visual == :Lines && width isa AbstractVector || return l
+    x, y = l.args[1], l.args[2]
+    n = length(x)
+    length(width) == n && n > 1 || return l
+    each(v) = [v[j] for i in 1:n-1 for j in (i, i + 1)]
+    k = Dict{Symbol,Any}(a => a == :color && v isa AbstractVector && length(v) == n ? each(v) : v
+                         for (a, v) in l.kwargs if a in accepted_options_by_type(:LineSegments))
+    k[:linewidth] = [width[i] for i in 1:n-1 for _ in 1:2]
+    get!(k, :linecap, :round)
+    return LayerSpec(:LineSegments, Any[each(x), each(y)], k)
+end
+
 _swap(p::Point2) = Point2(p[2], p[1])
 _swap(r::Rect2) = Rect2(r.origin[2], r.origin[1], r.widths[2], r.widths[1])
 _swap(p::Makie.Polygon) = Makie.Polygon(_swap(p.exterior), [_swap(r) for r in p.interiors])

@@ -574,6 +574,10 @@ function as_GridLayout(plot::GGPlot)
             if haskey(stat_args, :arrow) || haskey(stat_args, :curve)
                 specs = [add_arrows(l, get(stat_args, :arrow, nothing), get(stat_args, :curve, nothing)) for l in specs]
             end
+            specs = split_widths.(specs)
+            if haskey(stat_args, :outside)
+                specs = [LayerSpec(:OutsideRug, l.args, merge(l.kwargs, Dict{Symbol,Any}(:side => stat_args[:outside]))) for l in specs]
+            end
             sideways && (specs = flip_layer.(specs))
             append!(get!(layers, key.facet, LayerSpec[]), specs)
 

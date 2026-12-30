@@ -4,6 +4,7 @@
 function argument_axes(l::LayerSpec)
     v, n = l.visual, length(l.args)
     v == :Annotation && return Int[]
+    v == :OutsideRug && return [first(l.kwargs[:side]) in "tb" ? 1 : 2]
     v in (:VLines, :VSpan) && return fill(1, n)
     v in (:HLines, :HSpan) && return fill(2, n)
     if v in (:Rangebars, :Band)
@@ -107,7 +108,7 @@ Internal function. Draws annotations, and replaces infinite positions. Returns t
 function finish_panels!(layers, data_ranges, axis_options, facets, coord)
     insets = Any[]
     limits = Dict{Any,Any}()
-    any(l -> any(s -> s.visual == :Annotation || has_infinite(s), l), values(layers)) || return limits, insets
+    any(l -> any(s -> s.visual in (:Annotation, :OutsideRug) || has_infinite(s), l), values(layers)) || return limits, insets
     scales = (get(axis_options, :xscale, identity), get(axis_options, :yscale, identity))
     given = get(axis_options, :limits, (nothing, nothing))
     free = isnothing(facets) ? (false, false) : (facets.free_x, facets.free_y)
@@ -117,7 +118,10 @@ function finish_panels!(layers, data_ranges, axis_options, facets, coord)
         ends = Tuple(panel_range(free[i] ? everything(i, p) : [everything(i, nothing); data_ranges[i]], given[i], scales[i]) for i in 1:2)
         drawn = LayerSpec[]
         for l in panel
-            if l.visual != :Annotation
+            if l.visual == :OutsideRug
+                push!(insets, outside_rug(l, p, ends, scales, axis_options, coord))
+                continue
+            elseif l.visual != :Annotation
                 push!(drawn, has_infinite(l) ? replace_infinite(l, ends) : l)
                 continue
             end
@@ -129,6 +133,25 @@ function finish_panels!(layers, data_ranges, axis_options, facets, coord)
         limits[p] = ends
     end
     return limits, insets
+end
+
+# lines next to a panel are drawn in an axis of their own
+function outside_rug(l::LayerSpec, p, ends, scales, axis_options, coord)
+    coord.kind in (:polar, :map) && throw(ArgumentError("geom_rug(outside = true) can't be used with coord_polar or coord_map."))
+    side, len = l.kwargs[:side]
+    i = side in "tb" ? 1 : 2
+    scale, reversed = scales[i], get(axis_options, (:xreversed, :yreversed)[i], false)
+    coord.flip && (side = Dict('b' => 'l', 'l' => 'b', 't' => 'r', 'r' => 't')[side])
+    is_x = side in "tb"
+    lines = Makie.PlotSpec(is_x ? :VLines : :HLines, l.args[1]; (k => v for (k, v) in l.kwargs if k != :side)...)
+    hidden = (Symbol(a, b) => false for a in "xy" for b in ("ticksvisible", "ticklabelsvisible", "gridvisible", "labelvisible", "minorticksvisible", "minorgridvisible"))
+    place = is_x ? (; xscale=scale, xreversed=reversed, limits=(ends[1], (0, 1)), height=400 * len, valign=side == 'b' ? :top : :bottom) :
+            (; yscale=scale, yreversed=reversed, limits=((0, 1), ends[2]), width=400 * len, halign=side == 'l' ? :right : :left)
+    coord.flip && (place = merge(place, (; limits=is_x ? (ends[2], (0, 1)) : ((0, 1), ends[1]))))
+    content = Makie.SpecApi.Axis(; plots=[lines], hidden..., (Symbol(s, "spinevisible") => false for s in ("top", "bottom", "left", "right"))...,
+        backgroundcolor=:transparent, place...)
+    where_ = Dict('b' => Makie.Bottom(), 't' => Makie.Top(), 'l' => Makie.Left(), 'r' => Makie.Right())[side]
+    return (p..., where_) => content
 end
 
 # where an inset is inside of a panel, as fractions of its size

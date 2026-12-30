@@ -185,24 +185,53 @@ function plotting_positions(n)
     return ((1:n) .- a) ./ (n + 1 - 2a)
 end
 
+"""
+Internal function. A function for the quantiles of the distribution of `geom_qq`. `distribution` is a type of distribution (or its name) with
+its parameters in `dparams`, a distribution, or a function.
+"""
+function quantile_function(distribution, dparams)
+    distribution isa Union{AbstractString,Symbol} && (distribution = getproperty(Distributions, Symbol(distribution)))
+    parameters = isnothing(dparams) ? () : dparams isa NamedTuple ? values(dparams) : dparams isa Union{Tuple,AbstractVector} ? Tuple(dparams) : (dparams,)
+    distribution isa Type{<:Distributions.Distribution} && (distribution = distribution(parameters...))
+    distribution isa Distributions.UnivariateDistribution && return p -> quantile(distribution, p)
+    distribution isa Function && return p -> distribution(p, parameters...)
+    throw(ArgumentError("distribution should be a distribution from Distributions.jl or a function, not $distribution"))
+end
+
+function qq_options!(args_dict)
+    f = quantile_function(something(pop!(args_dict, :distribution, nothing), Normal()), pop!(args_dict, :dparams, nothing))
+    return f, something(pop!(args_dict, :line_p, nothing), (0.25, 0.75)), something(pop!(args_dict, :fullrange, nothing), false)
+end
+
 function compute_qq(aes_dict, args_dict, required_aes, plot_data)
+    f, _ = qq_options!(args_dict)
     y = sort(Float64.(plot_data.sample))
-    out = DataFrame(x=quantile.(Normal(), plotting_positions(length(y))), y=y)
+    out = DataFrame(x=f.(plotting_positions(length(y))), y=y)
     out.sample, out.theoretical = copy(out.y), copy(out.x)
     out.group = fill(first(plot_data.group), nrow(out))
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-# a line through the first and third quartiles
+# a line through two quantiles, which are the first and third quartiles by default
 function compute_qq_line(aes_dict, args_dict, required_aes, plot_data)
+    f, at, fullrange = qq_options!(args_dict)
+    length(at) == 2 || throw(ArgumentError("line_p should have two probabilities"))
     y = Float64.(plot_data.sample)
-    q = quantile(y, [0.25, 0.75])
-    z = quantile.(Normal(), [0.25, 0.75])
+    q = quantile(y, collect(at))
+    z = f.(collect(at))
     slope = (q[2] - q[1]) / (z[2] - z[1])
-    ends = quantile.(Normal(), plotting_positions(length(y))[[1, end]])
+    # as wide as the points of the largest group
+    sizes = pop!(args_dict, :group_sizes, length(y))
+    n = fullrange ? maximum(sizes) : length(y)
+    ends = f.(plotting_positions(n)[[1, end]])
     out = DataFrame(x=ends, y=q[1] .+ slope .* (ends .- z[1]), slope=slope, intercept=q[1] - slope * z[1])
     out.group = fill(first(plot_data.group), 2)
     return (aes_dict, args_dict, ["x", "y"], out)
+end
+
+function compute_qq_lines(aes_dict, args_dict, required_aes, plot_data)
+    args_dict[:group_sizes] = combine(groupby(plot_data, :group), nrow => :n).n
+    return by_group(compute_qq_line)(aes_dict, args_dict, required_aes, plot_data)
 end
 
 # number of rows at each location

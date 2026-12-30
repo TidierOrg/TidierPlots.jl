@@ -52,6 +52,7 @@ Geoms
 - New: `annotate`, `annotation_custom` for insets, `annotation_raster`, `annotation_logticks`, `annotation_map` and `annotation_borders`. `-Inf` and `Inf` are the edges of the plot in all geoms (#215)
 - New: `geom_dotplot` (#217)
 - New: `geom_map`, `map_data`, `coord_quickmap`, and `coord_map` with 17 projections or your own function (#219)
+- New: shapes by number (0 to 25) or character, line types by number or as strings such as "1343", `distribution` and `dparams` in `geom_qq` and `geom_qq_line`, and `outside` in `geom_rug` (#239)
 
 ## v1.1.0
 

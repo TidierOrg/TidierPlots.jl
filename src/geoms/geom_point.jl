@@ -56,6 +56,21 @@ function handle_point_color_and_fill(aes_dict::Dict{Symbol,Pair},
         delete!(args_dict, "fill")
     end
 
+    # shapes with an outline and a fill are hollow without one
+    shape = get(args_dict, "shape", nothing)
+    if is_filled_shape(shape) && !has_aes_fill && !has_arg_fill
+        for name in (:color, :colour)
+            haskey(aes_dict, name) && (aes_dict[:strokecolor] = pop!(aes_dict, name))
+            haskey(args_dict, string(name)) && (args_dict["strokecolor"] = pop!(args_dict, string(name)))
+        end
+        has_aes_color || get!(args_dict, "strokecolor", :black)
+        args_dict["color"] = :transparent
+    end
+    if is_filled_shape(shape)
+        has_aes_color || has_arg_color || get!(args_dict, "strokecolor", :black)
+        any(k -> haskey(args_dict, k), ("stroke", "strokewidth")) || (args_dict["strokewidth"] = 1)
+    end
+
     return (aes_dict, args_dict, required_aes, plot_data)
 end
 

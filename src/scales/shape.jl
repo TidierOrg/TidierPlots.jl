@@ -1,26 +1,15 @@
-# the names used by ggplot2, as Makie markers. Hollow shapes are drawn as characters
-const _shape_names = Dict{String,Any}(
-    "circle" => :circle, "triangle" => :utriangle, "square" => :rect, "diamond" => :diamond,
-    "plus" => :cross, "cross" => :xcross, "asterisk" => '✱', "square cross" => '⊠',
-    "circle open" => '○', "triangle open" => '△', "square open" => '□', "diamond open" => '◇',
-    "triangle down filled" => :dtriangle)
-
-to_marker(x) = x
-to_marker(x::AbstractString) = get(_shape_names, x, Symbol(x))
-
-is_shape(x) = !(x isa AbstractString) || haskey(_shape_names, x) || haskey(Makie.default_marker_map(), Symbol(x))
-
 const _default_shapes = [:circle, :cross, :utriangle, :rect, :pentagon, :hexagon]
 
-const _hollow_shapes = ['○', '△', '□', '◇', :cross, :xcross]
+const _hollow_shapes = to_marker.([1, 2, 0, 5, 3, 4])
 
 """
     scale_shape(; solid = true, values, name, breaks, labels, ...)
     scale_shape_binned(; solid = true, breaks, n_breaks = 5, ...)
 
 Choose the shapes of points. `solid = false` uses shapes without a fill. `scale_shape_binned` divides numbers into
-bins that each have a shape. `values` is a list of shapes, which can be names from ggplot2 (such as "circle",
-"triangle", "square", "diamond", "plus", "cross" and "circle open") or markers from Makie. See
+bins that each have a shape. `values` is a list of shapes, which can be numbers from 0 to 25 or
+names from ggplot2 (such as "circle", "triangle", "square", "diamond", "plus", "cross" and "circle open"), single characters, or
+markers from Makie. Shapes 21 to 25 ("circle filled", ...) have an outline with the `color`, and a `fill`. See
 [`scale_shape_manual`](@ref) for the other arguments.
 """
 scale_shape = aesthetic_scale_template("shape", "discrete"; known=[:values, :solid], isvalue=is_shape)

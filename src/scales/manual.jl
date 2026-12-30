@@ -90,7 +90,7 @@ scale_discrete_manual(plot::GGPlot, args...; kwargs...) = plot + scale_discrete_
     @test plot_will_render(p + s)
 
     q = ggplot(df, @aes(x, y))
-    @test drawn(q + geom_point(@aes(shape = g)) + scale_shape_manual(values=["square", "cross", "plus"])).kwargs[:marker] == [:rect, :xcross, :cross]
+    @test drawn(q + geom_point(@aes(shape = g)) + scale_shape_manual(values=["square", "cross", "plus"])).kwargs[:marker] == [:rect, TidierPlots._shape_numbers[4], TidierPlots._shape_numbers[3]]
     @test drawn(q + geom_point(@aes(size = g)) + scale_size_manual(values=Dict("a" => 5, "b" => 20, "c" => 9))).kwargs[:markersize] == [5, 20, 9]
     @test alpha.(drawn(q + geom_point(@aes(alpha = g)) + scale_alpha_manual(values=[0.5, 1, 0.25])).kwargs[:color]) == [0.5, 1, 0.25]
     lines = find_axis(TidierPlots.as_GridLayout(q + geom_segment(@aes(xend = x + 1, yend = y, linewidth = g)) + scale_linewidth_manual(values=[1, 3, 5]))).plots

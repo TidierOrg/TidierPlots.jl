@@ -21,6 +21,7 @@ Scales
 - New: `scale_x_discrete` and `scale_y_discrete` choose, order and label the categories on an axis. All layers share the categories of an axis, missing values are a category, and levels that are not in the data are left out unless `drop = false` (#245)
 - New: `scale_x_date`, `scale_x_datetime` and `scale_x_time`, also for `y`, with breaks such as `date_breaks = "2 weeks"` and labels such as `date_labels = "%b %d"`. Dates can be mapped to colors and sizes, with `scale_color_date` and others, and axes show times of the day (#246)
 - `lims` works for categories and for the other scales, such as `lims(color = ["b", "a"])`, and limits from high to low reverse an axis. New: `xlim`, `ylim`, `expand_limits`, and `expansion(mult, add)` for the `expand` of a scale (#243)
+- `labs` has `tag`, `alt`, `alt_insight` and `dictionary`, and `nothing` removes a title. New: `xlab`, `ylab`, `ggtitle`, `get_labs` and `get_alt_text` (#242)
 
 ## v1.1.0
 

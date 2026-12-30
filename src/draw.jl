@@ -179,6 +179,12 @@ function as_GridLayout(plot::GGPlot)
     coord = pop!(opt, :coord, CoordOptions())
     legend_position = Symbol(pop!(opt, :legend_position, :right))
     caption = pop!(opt, :caption, "")
+    tag = pop!(opt, :tag, "")
+    dictionary = pop!(opt, :dictionary, nothing)
+    delete!(delete!(opt, :alt), :alt_insight) # only for get_alt_text
+    for k in (:xlabel, :ylabel)
+        haskey(opt, k) && (opt[k] = translate_title(dictionary, opt[k]))
+    end
     limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
     ranges = Any[Float64[], Float64[]]
     position_opt = Dict{Symbol,Any}(k => pop!(opt, k) for k in (:x_oob, :y_oob, :x_binned, :y_binned) if haskey(opt, k))
@@ -362,10 +368,10 @@ function as_GridLayout(plot::GGPlot)
         # scales: the ones that were added to the plot, or defaults based on the type of data
         palette = copy(plot.axis_options.palette)
         guide_options = Dict{Symbol,Any}()
-        titles = Dict(get(ggplot_to_makie_geom, k, k) => aes_title(v, k) for (k, v) in raw_aes)
+        titles = Dict(get(ggplot_to_makie_geom, k, k) => translate_title(dictionary, aes_title(v, k)) for (k, v) in raw_aes)
         if haskey(raw_aes, :fill) && geom_name in _point_geoms
             haskey(raw_aes, :color) && (titles[:strokecolor] = titles[:color])
-            titles[:color] = aes_title(raw_aes[:fill], :fill)
+            titles[:color] = translate_title(dictionary, aes_title(raw_aes[:fill], :fill))
         end
         geom_name in _binned_geoms && !haskey(raw_aes, :fill) && (titles[:color] = "count")
         for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :linewidth, :alpha]), propertynames(aes_df))
@@ -621,11 +627,16 @@ function as_GridLayout(plot::GGPlot)
     end
     panels = Makie.SpecApi.GridLayout([content...]; links...)
 
-    isnothing(legend) && isempty(title_text) && caption == "" && return panels
+    isnothing(legend) && isempty(title_text) && caption == "" && tag == "" && return panels
 
     # rows of the page: titles, top legend, panels, bottom legend, caption
     row, column = 1, legend_position == :left && !isnothing(legend) ? 2 : 1
     page = Any[]
+    if tag != ""
+        push!(page, (row, 1) => Makie.SpecApi.Label(; text=tag, tellwidth=false, halign=:left, font=:bold,
+            fontsize=1.2 * look(:titlesize, 16), color=look(:titlecolor, :black)))
+        row += 1
+    end
     for (k, text) in title_text
         align = look(:titlealign, :center)
         push!(page, (row, column) => Makie.SpecApi.Label(; text=text, tellwidth=false, halign=align, justification=align,

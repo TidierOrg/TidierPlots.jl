@@ -193,6 +193,7 @@ function as_GridLayout(plot::GGPlot)
         haskey(opt, k) && (opt[k] = translate_title(dictionary, opt[k]))
     end
     limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
+    plot = evaluate_functions(plot, limits[1], opt)
     ranges = Any[Float64[], Float64[]]
     position_opt = Dict{Symbol,Any}(k => pop!(opt, k) for k in (:x_oob, :y_oob, :x_binned, :y_binned) if haskey(opt, k))
     position_opt[:x_limits], position_opt[:y_limits] = limits
@@ -234,6 +235,8 @@ function as_GridLayout(plot::GGPlot)
             layers[facet_positions[name]] = LayerSpec[]
         end
     end
+
+    domains = shared_domains(plot)
 
     for (layer, geom) in enumerate(plot.geoms)
         geom = with_stat(geom)
@@ -430,6 +433,10 @@ function as_GridLayout(plot::GGPlot)
             found = [k for k in keys if haskey(plot.axis_options.palette, k)]
             for k in keys
                 merge!(options, get(plot.axis_options.legend_options, k, Dict{Symbol,Any}()))
+            end
+            shared = get(domains, col in _color_aes ? (:fill in keys && haskey(raw_aes, :fill) ? :fill : :color) : col == :fontsize ? :markersize : col, nothing)
+            if !isnothing(shared) && numeric != (eltype(narrow(shared)) <: AbstractString)
+                numeric ? (options[:include] = vcat(get(options, :include, []), shared)) : (options[:domain] = String.(shared))
             end
             # the colormap of a layer is used if the plot has no scale
             if col == :color && haskey(stat_args, :colormap) && isempty(found)

@@ -43,6 +43,38 @@ end
 
 narrow(v) = identity.(v)
 
+"""
+Internal function. What the scales of a plot have to know about all of its layers: for each aesthetic that is used by more than one of
+them, the categories, or the range of the numbers.
+"""
+function shared_domains(plot::GGPlot)
+    found = Dict{Symbol,Vector{Any}}()
+    for geom in plot.geoms
+        data = isnothing(geom.data) ? plot.data : geom.data
+        isnothing(data) && continue
+        aes = get(geom.args, "inherit_aes", true) ? merge(plot.default_aes, geom.aes) : geom.aes
+        for (k, mapping) in aes
+            haskey(_scale_names, k) && !(last(mapping) isa Union{AfterStat,AfterScale,FromTheme}) &&
+                all(c -> hasproperty(data, c), source_columns(mapping)) || continue
+            push!(get!(found, _scale_names[k], Any[]), evaluate_aes(mapping, data))
+        end
+    end
+    domains = Dict{Symbol,Vector{Any}}()
+    for (k, columns) in found
+        length(columns) > 1 || continue
+        texts = [v for v in columns if _is_discrete(v)]
+        if isempty(texts)
+            numbers = [date_number(x) for v in columns for x in v if !is_missing(x) && (x isa Dates.TimeType || (x isa Real && isfinite(x)))]
+            isempty(numbers) || (domains[k] = Any[extrema(numbers)...])
+        elseif length(texts) == length(columns)
+            domain = unique(reduce(vcat, [used_levels(v, false) for v in texts]))
+            all(v -> !(v isa CategoricalArray) && nonmissingtype(eltype(v)) <: AbstractString, texts) && sort!(domain)
+            domains[k] = domain
+        end
+    end
+    return domains
+end
+
 function discrete_lookup(options::Dict, pick)
     scale = get(options, :scale, "color")
 
@@ -50,7 +82,9 @@ function discrete_lookup(options::Dict, pick)
         nonmissingtype(eltype(input)) <: Colorant && nonmissingtype(eltype(input)) !== Union{} && return input
         na = missing_value(options)
         cats = as_categories(input)
-        found = union(scale_key.(levels(cats)), scale_key.(get(options, :include, [])))
+        own = scale_key.(levels(cats))
+        # the categories of all layers have a place, so that they look the same in each of them
+        found = union(get(options, :domain, String[]), own, scale_key.(get(options, :include, [])))
         values = get(options, :values, nothing)
         if !isnothing(values) && is_dict(values)
             table = Dict{String,Any}(k => parse_value(scale, v) for (k, v) in to_dict(values))
@@ -60,12 +94,12 @@ function discrete_lookup(options::Dict, pick)
             domain = scale_key.(collect(something(get(options, :limits, nothing), found)))
             picked = pick(length(domain))
             table = Dict{String,Any}(zip(domain, picked))
-            used = isempty(cats) ? String[] : unique(found[c] for c in skipmissing(levelcode.(cats)))
+            used = isempty(cats) ? String[] : unique(own[c] for c in skipmissing(levelcode.(cats)))
             lacking = [k for k in used if k in domain && !haskey(table, k)]
             isempty(lacking) || throw(ArgumentError(
                 "Too many unique values for $scale scale. Choose a different scale or give more values. ($(length(used)) values, $(length(picked)) available)"))
         end
-        by_level = Any[get(table, k, na) for k in found]
+        by_level = Any[get(table, k, na) for k in own]
         return narrow(Any[ismissing(c) ? na : by_level[c] for c in levelcode.(cats)])
     end
     lookup(input::Colorant) = input
@@ -259,4 +293,18 @@ function aesthetic_scale_template(scale, type; known=Symbol[], isvalue=Returns(f
     scale_function(args...; kwargs...) = options(args; kwargs...)
     scale_function(plot::GGPlot, args...; kwargs...) = plot + options(args; kwargs...)
     return scale_function
+end
+
+@testitem "scales are shared by layers" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    colors(p) = [Makie.to_color.(q.kwargs[:color]) for q in find_axis(TidierPlots.as_GridLayout(p)).plots]
+    one(v) = v isa AbstractVector ? v : [v]
+    a, b = DataFrame(x=[1, 2], g=["b", "c"], v=[0.0, 5]), DataFrame(x=[1, 2], g=["a", "b"], v=[5.0, 10])
+    p = ggplot(a, @aes(x, x, color = g)) + geom_point()
+    first_, second = one.(colors(p + geom_point(b, @aes(x, x, color = g))))
+    alone = one(only(colors(ggplot(DataFrame(x=1:3, g=["a", "b", "c"]), @aes(x, x, color = g)) + geom_point())))
+    @test first_ == alone[2:3] && second == alone[1:2]
+    q = ggplot(a, @aes(x, x, color = v)) + geom_point() + geom_point(b, @aes(x, x, color = v))
+    low, high = colors(q)
+    @test low[2] == high[1] && low[1] != high[1]
 end

@@ -134,7 +134,7 @@ const _stat_aliases = Dict("bin2d" => "bin_2d", "binhex" => "bin_hex", "hex" => 
 function stat_name(stat)
     name = replace(string(stat), r"^stat_" => "")
     name = get(_stat_aliases, name, name)
-    name == "identity" || haskey(_stats, name) ||
+    name in ("identity", "function") || haskey(_stats, name) ||
         throw(ArgumentError("There is no stat \"$name\". Use \"identity\", $(join(repr.(sort(collect(keys(_stats)))), ", "))"))
     return name
 end

@@ -79,13 +79,14 @@ function geom_smooth(args...; kwargs...)
 end
 
 # weights of the local regression used by loess at `x0`, one for each observation
-function loess_weights(x, x0, span, degree=2)
+function loess_weights(x, x0, span, degree=2, prior=nothing)
     n = length(x)
     d = abs.(x .- x0)
     q = clamp(floor(Int, n * min(span, 1) + 1e-9), min(degree + 1, n), n)
     h = partialsort(d, q) * max(span, 1)
     h = h == 0 ? eps() : h
     w = map(v -> v < h ? (1 - (v / h)^3)^3 : 0.0, d)
+    isnothing(prior) || (w = w .* prior)
     X = hcat((float.(x .- x0) .^ p for p in 0:degree)...)
     XW = X' .* w'
     return vec(pinv(XW * X)[1:1, :] * XW)
@@ -104,6 +105,22 @@ function loess_interval(x, y, x̂, ŷ, span, level)
     return ŷ .- half, ŷ .+ half
 end
 
+# a loess curve with weights, and its interval
+function loess_fit(x, y, w, x̂, span, level)
+    n = length(x)
+    L = reduce(vcat, (loess_weights(x, v, span, 2, w)' for v in x))
+    R = I - L
+    # errors have a variance of σ² / w
+    D = (sqrt.(w) .* R ./ w') * (R' .* sqrt.(w)')
+    δ1, δ2 = tr(D), sum(abs2, D)
+    σ = sqrt(sum(w .* abs2.(y .- L * y)) / δ1)
+    t = quantile(TDist(δ1^2 / δ2), (1 + level) / 2)
+    rows = [loess_weights(x, v, span, 2, w) for v in x̂]
+    ŷ = [sum(l .* y) for l in rows]
+    half = [t * σ * sqrt(sum(abs2.(l) ./ w)) for l in rows]
+    return ŷ, ŷ .- half, ŷ .+ half
+end
+
 function stat_loess(
     aes_dict,
     args_dict,
@@ -114,6 +131,14 @@ function stat_loess(
     y = Float64.(plot_data[!, :y])
     group = first(plot_data[!, :group])
     span = Float64(get(args_dict, :span, 0.75))
+
+    if hasproperty(plot_data, :weight)
+        w = row_weights(plot_data)
+        x, y, w = x[w.>0], y[w.>0], w[w.>0]
+        x̂ = collect(range(extrema(x)..., length=80))
+        ŷ, lower, upper = loess_fit(x, y, w ./ (sum(w) / length(w)), x̂, span, get(args_dict, :level, 0.95))
+        return (aes_dict, args_dict, required_aes, DataFrame(x=x̂, y=ŷ, lower=lower, upper=upper, group=fill(group, 80)))
+    end
 
     # the squares of values far from zero, such as dates, are not precise enough unless they are centered
     middle = sum(x) / length(x)
@@ -155,7 +180,9 @@ function stat_linear(
 
     # values far from zero, such as dates, look like a second intercept unless they are centered
     middle = sum(x) / length(x)
-    lin_model = GLM.lm(add_intercept_column(x .- middle), y)
+    # the same as weighted least squares
+    w = sqrt.(row_weights(plot_data))
+    lin_model = GLM.lm(add_intercept_column(x .- middle) .* w, y .* w)
     x̂ = range(extrema(x)..., length=100)
     pred = DataFrame(
         GLM.predict(lin_model, add_intercept_column(x̂ .- middle); interval=:confidence, level=get(args_dict, :level, 0.95))

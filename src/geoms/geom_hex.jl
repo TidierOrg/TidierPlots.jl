@@ -38,7 +38,8 @@ function stat_hex(aes_dict, args_dict, required_aes, plot_data)
         cells.color, cells.group = plot_data.color, plot_data.group
         cells = unique(cells)
     else
-        cells = sort!(combine(groupby(cells, :cell), nrow => :count), :cell)
+        cells.weight = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
+        cells = sort!(combine(groupby(cells, :cell), :weight => sum => :count), :cell)
         cells.color, cells.group = copy(cells.count), fill(1, nrow(cells))
     end
     cells.points = [hexagon(c, x0, y0, w, h) for c in cells.cell]

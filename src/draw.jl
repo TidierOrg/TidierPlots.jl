@@ -287,6 +287,7 @@ function as_GridLayout(plot::GGPlot)
 
         # makie does not show strokes by default
         ggplot_to_makie_geom = merge(_ggplot_to_makie, geom.special_aes)
+        warn_unused_aes(geom, geom_name, ggplot_to_makie_geom, visual, required_aes, args_dict)
         aes_dict_makie = Dict{Symbol,Union{Symbol,Pair}}()
         for (aes_symbol, column_name) in aes_dict
             gg_aes = Symbol(aes_symbol)

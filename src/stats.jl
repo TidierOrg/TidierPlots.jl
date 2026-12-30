@@ -99,14 +99,17 @@ function bin_groups(args_dict, plot_data, range)
     normalization = Symbol(something(opts[:normalization], :none))
     normalization in (:none, :pdf, :density, :probability) ||
         throw(ArgumentError("normalization should be :none, :pdf, :density or :probability, not :$normalization"))
-    codes = group_codes(plot_data)
+    codes, weights = group_codes(plot_data), row_weights(plot_data)
     widths = diff(edges)
 
     out = DataFrame[]
     for code in sort(unique(codes))
         rows = findall(==(code), codes)
         index = bin_index(plot_data.x[rows], edges, string(closed))
-        counts = Float64[count(==(i), index) for i in eachindex(widths)]
+        counts = zeros(length(widths))
+        for (i, w) in zip(index, weights[rows])
+            i > 0 && (counts[i] += w)
+        end
         total = sum(counts)
         y = normalization == :none ? counts :
             normalization == :density ? counts ./ widths :
@@ -165,9 +168,10 @@ end
 function stat_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
     lo, hi = args_dict[:data_range][:x]
     pad = pop!(args_dict, :pad, true) ? 0.05 * (hi - lo) : 0
-    x = sort(plot_data.x)
+    order = sortperm(plot_data.x)
+    x, w = plot_data.x[order], cumsum(row_weights(plot_data)[order])
     at = unique(x)
-    y = [searchsortedlast(x, v) / length(x) for v in at]
+    y = [w[searchsortedlast(x, v)] / w[end] for v in at]
     out = DataFrame(x=vcat(lo - pad, at, hi + pad), y=vcat(0.0, y, 1.0))
     out.group = fill(first(plot_data.group), nrow(out))
     get!(args_dict, :step, :post)
@@ -201,7 +205,9 @@ end
 
 # number of rows at each location
 function stat_sum(aes_dict, args_dict, required_aes, plot_data)
-    out = combine(groupby(plot_data, propertynames(plot_data)), nrow => :markersize)
+    plot_data = copy(plot_data)
+    plot_data.__weight = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
+    out = combine(groupby(plot_data, setdiff(propertynames(plot_data), [:weight, :__weight])), :__weight => sum => :markersize)
     out.n = out.markersize
     return (aes_dict, args_dict, ["x", "y"], out)
 end
@@ -281,9 +287,10 @@ function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
         cells.points = [Rect2f(e[i], f[j], e[i+1] - e[i], f[j+1] - f[j]) for (i, j) in zip(cells.i, cells.j)]
         return (aes_dict, args_dict, ["points"], select!(cells, Not([:i, :j])))
     end
-    counts = Dict{Tuple{Int,Int},Int}()
-    for k in zip(ix, iy)
-        counts[k] = get(counts, k, 0) + 1
+    weights = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
+    counts = Dict{Tuple{Int,Int},eltype(weights)}()
+    for (k, w) in zip(zip(ix, iy), weights)
+        counts[k] = get(counts, k, 0) + w
     end
     cells = sort(collect(keys(counts)))
     out = DataFrame(

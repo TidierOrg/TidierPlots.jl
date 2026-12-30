@@ -78,6 +78,7 @@ include("themes.jl")
 include("show.jl")
 include("stats.jl")
 include("util.jl")
+include("weights.jl")
 
 include("scales/aesthetic.jl")
 include("scales/alpha.jl")

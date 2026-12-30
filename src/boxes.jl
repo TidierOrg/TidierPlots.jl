@@ -205,6 +205,7 @@ function stat_boxplot(aes_dict, args_dict, required_aes, plot_data)
         plot_data.width[p.rows] .= p.width * (vary ? sqrt(length(p.rows) / most) : 1)
         plot_data.group[p.rows] .= p.rows[1]
     end
+    hasproperty(plot_data, :weight) && (plot_data.weights = Float64.(plot_data.weight))
     args_dict[:position] = "identity"
     args_dict[:makie_options] = merge(get(args_dict, :makie_options, Dict{Symbol,Any}()), Dict{Symbol,Any}(:gap => 0))
     return (aes_dict, args_dict, ["x", "y"], select!(plot_data, Not(intersect([:dodge], propertynames(plot_data)))))
@@ -212,6 +213,8 @@ end
 
 # all lines of a box have the color of its outline, unless they have their own
 function complete_boxplot!(options)
+    # there is no need for weights that are all the same
+    get(options, :weights, []) isa AbstractVector || delete!(options, :weights)
     line = get(options, :strokecolor, RGB(0, 0, 0))
     for k in (:whiskercolor, :mediancolor, :outliercolor)
         get!(options, k, line)

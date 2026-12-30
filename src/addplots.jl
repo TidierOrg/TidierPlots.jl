@@ -73,8 +73,7 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
 
     result = GGPlot(
         vcat(x.geoms, # if there are geoms or lists of geoms, append them to the ggplot's geoms
-            [i for i in y if i isa Geom],
-            [i for i in y if i isa Vector{Geom}]...),
+            [i isa Geom ? [i] : i for i in y if i isa Union{Geom,Vector{Geom}}]...),
         aes,
         x.data, # the default data is passed on to the final ggplot
         combined_axis_options,
@@ -83,4 +82,9 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
     )
 
     return result
+end
+
+@testitem "layers are drawn in the order they are added" setup=[TidierPlotsSetup] begin
+    p = ggplot(penguins, @aes(x = species, y = body_mass_g)) + geom_violin(draw_quantiles=0.5) + geom_boxplot()
+    @test [g.args["geom_name"] for g in p.geoms] == ["geom_violin", "geom_violin_quantiles", "geom_boxplot"]
 end

@@ -177,3 +177,50 @@ function stat_violin_quantiles(aes_dict, args_dict, required_aes, plot_data)
     delete!(args_dict, :side)
     return (aes_dict, args_dict, ["x", "y"], isempty(out) ? DataFrame(x=Float64[], y=Float64[], group=Int[]) : reduce(vcat, out))
 end
+
+const _boxplot_names = Dict("notch" => "show_notch", "outliers" => "show_outliers", "coef" => "range", "staplewidth" => "whiskerwidth",
+    "outlier_color" => "outliercolor", "outlier_colour" => "outliercolor", "outlier_shape" => "marker", "outlier_size" => "markersize",
+    "outlier_stroke" => "outlierstrokewidth", "median_color" => "mediancolor", "median_colour" => "mediancolor",
+    "median_linewidth" => "medianlinewidth", "median_linetype" => "medianlinestyle", "whisker_color" => "whiskercolor",
+    "whisker_colour" => "whiskercolor", "whisker_linewidth" => "whiskerlinewidth", "whisker_linetype" => "whiskerlinestyle")
+
+function handle_boxplot(aes_dict, args_dict, required_aes, plot_data)
+    for (name, makie_name) in _boxplot_names
+        haskey(args_dict, name) || continue
+        value = pop!(args_dict, name)
+        args_dict[makie_name] = makie_name == "marker" ? to_marker(value) : endswith(makie_name, "linestyle") ? to_linestyle(value) : value
+    end
+    return handle_boxes(aes_dict, args_dict, required_aes, plot_data)
+end
+
+function stat_boxplot(aes_dict, args_dict, required_aes, plot_data)
+    white_boxes!(args_dict, plot_data)
+    places = box_places!(plot_data, aes_dict, args_dict)
+    vary = pop!(args_dict, :varwidth, false)
+    most = maximum(length(p.rows) for p in places)
+    plot_data.width = zeros(nrow(plot_data))
+    plot_data.group = Vector{Any}(plot_data.group)
+    for p in places
+        plot_data.x[p.rows] .= p.center
+        plot_data.width[p.rows] .= p.width * (vary ? sqrt(length(p.rows) / most) : 1)
+        plot_data.group[p.rows] .= p.rows[1]
+    end
+    args_dict[:position] = "identity"
+    args_dict[:makie_options] = merge(get(args_dict, :makie_options, Dict{Symbol,Any}()), Dict{Symbol,Any}(:gap => 0))
+    return (aes_dict, args_dict, ["x", "y"], select!(plot_data, Not(intersect([:dodge], propertynames(plot_data)))))
+end
+
+# all lines of a box have the color of its outline, unless they have their own
+function complete_boxplot!(options)
+    line = get(options, :strokecolor, RGB(0, 0, 0))
+    for k in (:whiskercolor, :mediancolor, :outliercolor)
+        get!(options, k, line)
+    end
+    alpha = pop!(options, :outlier_alpha, nothing)
+    isnothing(alpha) || (options[:outliercolor] = RGBA(RGB(Makie.to_color(options[:outliercolor])), alpha))
+    if haskey(options, :strokewidth)
+        get!(options, :whiskerlinewidth, options[:strokewidth])
+        get!(options, :medianlinewidth, 2 * options[:strokewidth])
+    end
+    return options
+end

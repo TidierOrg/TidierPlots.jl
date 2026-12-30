@@ -33,6 +33,8 @@ Geoms
 - Lines, points and text can be stacked, `position_stack` and `position_fill` have `vjust` and `reverse`, bars have `just`, and histograms have `breaks`, a `y` aesthetic, and bins that are equally wide on a transformed scale (#228)
 - `geom_density` calculates densities as R does, has `position`, `adjust`, `bw`, `kernel`, `n`, `trim` and `bounds`, works along `y`, has `after_stat` variables such as `count`, and is drawn as a line without a fill by default (#229)
 - `geom_violin` ends at the data by default, is white, has `scale`, `trim`, `adjust`, `bw`, `kernel` and `draw_quantiles`, and is horizontal if `y` has the categories (#232)
+- `geom_boxplot` is white, and has `notch`, `varwidth`, `staplewidth`, options for outliers, medians and whiskers, a `colour` aesthetic, and boxes at the values of a continuous `x` or for each `group` (#231)
+- Layers that consist of several parts, such as `geom_crossbar`, are drawn in the order that they are added, instead of last
 
 ## v1.1.0
 

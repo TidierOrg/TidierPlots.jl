@@ -477,13 +477,6 @@ function as_GridLayout(plot::GGPlot)
             hasproperty(drawn, :alpha) && select!(drawn, Not(:alpha))
         end
 
-        # the lines of a box plot all have the color of its outline
-        if visual == :BoxPlot && haskey(args_dict_makie, :strokecolor)
-            for k in (:whiskercolor, :mediancolor, :outliercolor)
-                get!(args_dict_makie, k, args_dict_makie[:strokecolor])
-            end
-        end
-
         # the number of groups is the same in every facet, even if some are missing
         for (a, n) in ((:dodge, :n_dodge),)
             hasproperty(drawn, a) && n in supported_kwargs && get!(args_dict_makie, n, maximum(drawn[!, a]))
@@ -521,6 +514,10 @@ function as_GridLayout(plot::GGPlot)
             end
 
             options = merge(args_dict_makie, optional_aes_data)
+            if visual == :BoxPlot
+                haskey(stat_args, :outlier_alpha) && (options[:outlier_alpha] = stat_args[:outlier_alpha])
+                complete_boxplot!(options)
+            end
             specs = visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
                     visual == :Ribbon ? ribbon_layers(required_aes_data, options) :
                     [LayerSpec(visual, required_aes_data, options)]

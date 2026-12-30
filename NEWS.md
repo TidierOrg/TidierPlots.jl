@@ -1,5 +1,10 @@
 # TidierPlots.jl updates
 
+## v1.2.0
+
+- `geom_sf` draws maps from a column of points, lines or polygons that support GeoInterface.jl (#212)
+- `coord_fixed` with a `ratio` other than 1 takes the limits of the axes into account
+
 ## v1.1.0
 
 New geoms

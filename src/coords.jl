@@ -90,6 +90,7 @@ _makie(l::LayerSpec) = Makie.PlotSpec(l.visual, l.args...; l.kwargs...)
 
 _swap(p::Point2) = Point2(p[2], p[1])
 _swap(r::Rect2) = Rect2(r.origin[2], r.origin[1], r.widths[2], r.widths[1])
+_swap(p::Makie.Polygon) = Makie.Polygon(_swap(p.exterior), [_swap(r) for r in p.interiors])
 _swap(v::AbstractVector) = _swap.(v)
 
 _rename(d, ps...) = (names = Dict(ps...); Dict{Symbol,Any}(get(names, k, k) => v for (k, v) in d))
@@ -204,7 +205,7 @@ function polar_shapes(l::LayerSpec)
             k = Dict{Symbol,Any}(p.first => pick(p.second, i, n) for p in keep(:Poly, l.kwargs))
             (:Poly, outline(rects[i]...)..., k)
         end
-    elseif l.visual == :Poly
+    elseif l.visual == :Poly && !(l.args[1] isa AbstractVector{<:Makie.Polygon})
         # a single polygon. Its edges are curved
         points = l.args[1]
         xs, ys = Float64[], Float64[]

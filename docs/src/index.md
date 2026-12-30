@@ -46,6 +46,7 @@ Geoms:
 - Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`
 - Contours: `geom_contour`, `geom_contour_filled`, `geom_density_2d`, `geom_density_2d_filled`
 - Shapes: `geom_tile`, `geom_rect`, `geom_polygon`
+- Maps: `geom_sf`
 - Text: `geom_text`, `geom_label`
 
 Makie Themes:

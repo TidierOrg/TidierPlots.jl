@@ -26,6 +26,7 @@ makedocs(
             "geom_hline / geom_vline" => "geoms/geom_hvlines.md",
             "geom_line / geom_path / geom_step" => "geoms/geom_lines.md",
             "geom_rainclouds" => "geoms/geom_rainclouds.md",
+            "geom_sf" => "geoms/geom_sf.md",
             "geom_smooth" => "geoms/geom_smooth.md",
             "geom_text / geom_label" => "geoms/geom_text.md",
             "geom_tile" => "geoms/geom_tile.md",

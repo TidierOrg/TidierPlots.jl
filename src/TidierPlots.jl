@@ -29,6 +29,9 @@ using TidierData
 using GLM
 using Loess
 
+# for the geometries of geom_sf
+import GeoInterface
+
 # for geom_contour fits
 using KernelDensity
 
@@ -111,6 +114,8 @@ include("geoms/geom_count.jl")
 include("geoms/geom_qq.jl")
 include("geoms/geom_ecdf.jl")
 include("geoms/geom_bin_2d.jl")
+include("geoms/geom_sf.jl")
+
 # theming
 
 @reexport using Makie: theme_black, theme_dark, theme_ggplot2, theme_light, theme_minimal
@@ -168,6 +173,7 @@ export geom_qq, geom_qq_line
 export geom_freqpoly
 export geom_bin_2d, geom_bin2d
 export stat_ecdf
+export geom_sf
 
 # positions
 

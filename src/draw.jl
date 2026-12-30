@@ -101,6 +101,17 @@ function close_limits(limits, data)
     return limits
 end
 
+# the part of axis `i` that is visible: the limits, or the data and a margin
+function shown_range(data, limits, i)
+    lo, hi = isempty(data) ? (0.0, 1.0) : extrema(data)
+    lo == hi && ((lo, hi) = (lo - 0.5, hi + 0.5))
+    pad = 0.05 * (hi - lo)
+    limit = limits isa Tuple && length(limits) == 2 ? limits[i] : nothing
+    a, b = limit isa Union{Tuple,AbstractVector} && length(limit) == 2 ? limit : (nothing, nothing)
+    lo, hi = something(a, lo - pad), something(b, hi + pad)
+    return lo < hi ? (lo, hi) : (hi, lo)
+end
+
 facet_columns(f::FacetOptions) = isnothing(f.wrap) ?
                                  Symbol[c for c in (f.rows, f.cols) if !isnothing(c)] : [f.wrap]
 
@@ -140,6 +151,7 @@ function as_GridLayout(plot::GGPlot)
     caption = pop!(opt, :caption, "")
     limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
     ranges = Any[Float64[], Float64[]]
+    geographic = nothing # whether maps are in longitude and latitude, if there are any
     date_axes = Dict{Symbol,Bool}() # axes that show dates, and whether these are all whole days
 
     facets = plot.facet_options
@@ -190,6 +202,9 @@ function as_GridLayout(plot::GGPlot)
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
             geom.pre_function(aes_dict, args_dict, copy(geom.required_aes), plot_data)
+
+        haskey(args_dict, "geographic") && (geographic = something(geographic, false) || args_dict["geographic"])
+        guide_geom = get(args_dict, "legend_geom", geom_name)
 
         # some statistics are calculated before the aesthetics are evaluated
         computed = pop!(args_dict, "computed", Symbol[])
@@ -353,9 +368,10 @@ function as_GridLayout(plot::GGPlot)
         drawn = convert_aes_df_types(aes_df, palette)
 
         for (col, options) in guide_options
-            add_guide!(guides, options, geom_name, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie)
+            add_guide!(guides, options, guide_geom, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie)
         end
 
+        has_fill = hasproperty(drawn, :color) || haskey(args_dict_makie, :color)
         # colors that are not mapped are black, unless they are given as an argument
         if :color in supported_kwargs
             hasproperty(drawn, :color) ||
@@ -409,8 +425,16 @@ function as_GridLayout(plot::GGPlot)
                 optional_aes_data[a] = data
             end
 
-            spec = LayerSpec(visual, required_aes_data, merge(args_dict_makie, optional_aes_data))
-            push!(get!(layers, key.facet, LayerSpec[]), spec)
+            options = merge(args_dict_makie, optional_aes_data)
+            specs = visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
+                    [LayerSpec(visual, required_aes_data, options)]
+            append!(get!(layers, key.facet, LayerSpec[]), specs)
+
+            if visual == :Geometry
+                for parts in only(required_aes_data), p in corners(parts), i in 1:2
+                    push!(ranges[i], p[i])
+                end
+            end
 
             if required_aes == ["points"]
                 for i in 1:2, r in required_aes_data[1]
@@ -458,17 +482,24 @@ function as_GridLayout(plot::GGPlot)
         axis_options[:limits] = Tuple(close_limits(l, r) for (l, r) in zip(axis_options[:limits], ranges))
     end
 
+    # maps have a fixed ratio, unless another one is chosen
+    is_map = !isnothing(geographic) && !haskey(axis_options, :aspect)
+    aspect = nothing
+    if is_map || !isnothing(coord.ratio)
+        (x0, x1), (y0, y1) = (shown_range(r, get(axis_options, :limits, nothing), i) for (i, r) in enumerate(ranges))
+        middle = (y0 + y1) / 2
+        ratio = !isnothing(coord.ratio) ? coord.ratio : geographic && abs(middle) < 89 ? 1 / cosd(middle) : 1
+        aspect = ratio == 1 ? DataAspect() :
+                 AxisAspect(((x1 - x0) / ((y1 - y0) * ratio))^(coord.flip ? -1 : 1))
+    end
+
     if coord.flip
         for v in values(layers)
             v .= flip_layer.(v)
         end
         flip_options!(axis_options)
     end
-    if !isnothing(coord.ratio)
-        width(v) = isempty(v) ? 1.0 : max(maximum(v) - minimum(v), eps())
-        axis_options[:aspect] = coord.ratio == 1 ? DataAspect() :
-                                AxisAspect(width(ranges[1]) / (width(ranges[2]) * coord.ratio))
-    end
+    isnothing(aspect) || (axis_options[:aspect] = aspect)
 
     isempty(layers) && (layers[(1, 1)] = LayerSpec[])
     legend = legend_position == :none ? nothing : guides_layout(guides, legend_position)

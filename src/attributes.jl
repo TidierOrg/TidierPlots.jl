@@ -40,7 +40,8 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_jitter" => MarkerElement,
   "geom_quasirandom" => MarkerElement,
   "geom_qq" => MarkerElement,
-  "geom_bin_2d" => MarkerElement
+  "geom_bin_2d" => MarkerElement,
+  "geom_sf" => MarkerElement
 );
 
 const _legend_geom_symbols = Dict{String,Dict}(
@@ -86,7 +87,8 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_jitter" => Dict(:marker => :circle, :markersize => 12),
   "geom_quasirandom" => Dict(:marker => :circle, :markersize => 12),
   "geom_qq" => Dict(:marker => :circle, :markersize => 12),
-  "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12)
+  "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12),
+  "geom_sf" => Dict(:marker => :rect, :markersize => 12)
 );
 
 const _ggplot_to_makie = Dict{Symbol,Symbol}(
@@ -211,6 +213,8 @@ const _makie_expected_type = Dict{String,Type}(
 const _internal_geom_options = Symbol[
   :data,
   :geom_name,
+  :geographic,
+  :legend_geom,
   :imageticks,
   :inherit_aes,
   :jitter_height, :jitter_width, 

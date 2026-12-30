@@ -21,6 +21,8 @@ function do_nothing(aes_dict, args_dict, required_aes, plot_data)
 end
 
 function accepted_options_by_type(type::Symbol)
+    # geometries are drawn as a combination of these
+    type == :Geometry && return union(accepted_options_by_type.((:Poly, :Lines, :Scatter))...)
     lowercase_type = Symbol(lowercase(string(type)))
     return Makie.attribute_names(Plot{getfield(Makie, lowercase_type)})
 end

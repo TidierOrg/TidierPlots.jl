@@ -37,7 +37,7 @@ Add the legend keys or the colorbar for one aesthetic of one geom.
 values in the data and `drawn` what they were turned into by the scale. `constants` are the
 arguments of the geom, so that a legend for size can use the color of the points it describes.
 """
-function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original, drawn, constants)
+function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original, drawn, constants; glyph=nothing)
     haskey(_legend_geom_elements, geom_name) || return guides
     haskey(_legend_geom_symbols, geom_name) || return guides
 
@@ -90,8 +90,8 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
             bar[:limits] = (-f(hi), -f(lo))
         end
     elseif guide in (:legend, :bins)
-        element = _legend_geom_elements[geom_name]
-        base = Dict{Symbol,Any}(_legend_geom_symbols[geom_name])
+        element = isnothing(glyph) ? _legend_geom_elements[geom_name] : key_glyph(glyph)
+        base = isnothing(glyph) ? Dict{Symbol,Any}(_legend_geom_symbols[geom_name]) : Dict{Symbol,Any}()
         base[:color] = RGB(0, 0, 0)
         for k in (:color, :marker, :linestyle)
             haskey(constants, k) && !(constants[k] isa AbstractVector) && (base[k] = constants[k])
@@ -238,7 +238,7 @@ function legend_groups(guides::Guides)
                     options[k] = v
                 end
                 merge!(options, override)
-                push!(found, first(es).element(; options...))
+                append!(found, vcat(first(es).element(; options...)))
             end
             unique!(e -> (typeof(e), string(e.attributes)), found)
             length(found) == 1 ? only(found) : [found...]

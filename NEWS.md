@@ -25,6 +25,10 @@ Scales
 - New: `guide_legend`, `guide_bins`, `guide_colorbar`, `guide_colorsteps`, `guide_none` and `guide_custom`, for `guides` or the `guide` of a scale, with options such as `position`, `nrow`, `reverse`, `order` and `override_aes`. `guides` accepts `colour`, and a legend for numbers shows a few round ones (#251)
 - New: `guide_axis`, which rotates, dodges or thins out the labels of an axis, adds minor ticks, or caps its line, and `guide_axis_logticks` (#252)
 
+Geoms
+
+- All geoms have `show_legend`, `key_glyph` (with the `draw_key_*` functions) and `na_rm`. Rows with missing positions are left out with a warning, and lines have a gap there (#238)
+
 ## v1.1.0
 
 New geoms

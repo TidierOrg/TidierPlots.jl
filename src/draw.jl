@@ -248,6 +248,8 @@ function as_GridLayout(plot::GGPlot)
 
         isnothing(plot_data) || (plot_data = discrete_positions!(aes_dict, scale_positions!(aes_dict, plot_data, position_opt, edges), categories))
 
+        isnothing(plot_data) || (plot_data = remove_missing(aes_dict, plot_data, geom_name, get(geom.args, "na_rm", false)))
+
         # drawing never changes the geom, so that a plot can be drawn more than once
         args_dict = resolve_position!(copy(geom.args))
         facet_cols = isnothing(facets) ? Symbol[] : facet_columns(facets)
@@ -317,6 +319,11 @@ function as_GridLayout(plot::GGPlot)
                 part.facet = fill(name, nrow(part))
                 part
             end)
+        end
+
+        for col in intersect([:x, :y], propertynames(aes_df))
+            geom_name in _gap_geoms && eltype(aes_df[!, col]) <: Union{Missing,Real} && any(ismissing, aes_df[!, col]) &&
+                (aes_df[!, col] = coalesce.(Float64.(coalesce.(aes_df[!, col], NaN)), NaN))
         end
 
         # dates are numbers from here on, and the axis turns them back into dates
@@ -407,7 +414,7 @@ function as_GridLayout(plot::GGPlot)
             options[:lookup] = palette[col]
             guide_options[col] = options
         end
-        if visual == :Heatmap && hasproperty(aes_df, :z) && nonmissingtype(eltype(aes_df.z)) <: Number
+        if visual == :Heatmap && get(stat_args, :show_legend, true) && hasproperty(aes_df, :z) && nonmissingtype(eltype(aes_df.z)) <: Number
             add_heatmap_guide!(guides, args_dict_makie, plot.axis_options.legend_options,
                 haskey(raw_aes, :z) ? aes_title(raw_aes[:z], :z) : "z", geom_name, layer, aes_df.z)
         end
@@ -437,7 +444,9 @@ function as_GridLayout(plot::GGPlot)
         end
 
         for (col, options) in guide_options
-            add_guide!(guides, options, guide_geom, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie)
+            get(stat_args, :show_legend, true) || continue
+            add_guide!(guides, options, guide_geom, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie;
+                glyph=get(stat_args, :key_glyph, nothing))
         end
 
         has_fill = hasproperty(drawn, :color) || haskey(args_dict_makie, :color)

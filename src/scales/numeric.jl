@@ -138,7 +138,7 @@ function scale_positions!(aes_dict, plot_data, opt, edges)
         limits, oob = get(opt, Symbol(axis, :_limits), nothing), get(opt, Symbol(axis, :_oob), :keep)
         clip = oob != :keep && !isnothing(limits)
         clip || haskey(edges, axis) || continue
-        positions = intersect(axis == :x ? _x_positions : _y_positions, keys(aes_dict))
+        positions = own_aes(aes_dict, plot_data, axis == :x ? _x_positions : _y_positions)
         keep = trues(nrow(plot_data))
         columns = Dict{Symbol,Any}()
         for k in positions

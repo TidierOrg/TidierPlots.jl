@@ -57,6 +57,7 @@ include("convert.jl")
 include("coords.jl")
 include("dates.jl")
 include("draw.jl")
+include("draw_key.jl")
 include("extract_aes.jl")
 include("facets.jl")
 include("geom.jl")
@@ -207,6 +208,12 @@ export position_dodge, position_fill, position_identity, position_jitter, positi
 # coordinate systems
 
 export coord_cartesian, coord_equal, coord_fixed, coord_flip, coord_polar
+
+# keys in legends
+
+export draw_key_point, draw_key_path, draw_key_line, draw_key_rect, draw_key_polygon, draw_key_vline, draw_key_abline
+export draw_key_timeseries, draw_key_smooth, draw_key_linerange, draw_key_pointrange, draw_key_boxplot
+export draw_key_text, draw_key_label, draw_key_blank
 
 # facetting
 

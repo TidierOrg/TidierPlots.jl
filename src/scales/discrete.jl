@@ -84,7 +84,7 @@ end
 Internal function. Gives every layer the categories of the axis. Only changes layers that have other ones.
 """
 function discrete_positions!(aes_dict, plot_data, categories)
-    for (axis, domain) in categories, k in intersect(axis == :x ? _x_positions : _y_positions, keys(aes_dict))
+    for (axis, domain) in categories, k in own_aes(aes_dict, plot_data, axis == :x ? _x_positions : _y_positions)
         v = evaluate_aes(aes_dict[k], plot_data)
         _is_discrete(v) || continue
         !any(ismissing, v) && used_levels(v, false) == domain && continue

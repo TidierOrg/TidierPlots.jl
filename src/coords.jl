@@ -119,6 +119,8 @@ function flip_layer(l::LayerSpec)
         k = _rename(k, :ymin => :xmin, :ymax => :xmax)
     elseif v in (:Arrows2D, :Bracket)
         a = Any[a[2], a[1], a[4], a[3]]
+    elseif v in (:Heatmap, :Image)
+        a = Any[a[2], a[1], a[3] isa AbstractMatrix ? permutedims(a[3]) : a[3]]
     elseif v == :Poly
         a = Any[_swap(x) for x in a]
     elseif v == :ABLines

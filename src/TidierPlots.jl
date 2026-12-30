@@ -109,6 +109,7 @@ include("geoms/geom_smooth.jl")
 include("geoms/geom_rainclouds.jl")
 include("geoms/geom_text.jl")
 include("geoms/geom_tile.jl")
+include("geoms/geom_raster.jl")
 include("geoms/geom_violin.jl")
 include("geoms/geom_density_2d.jl")
 include("geoms/geom_contour.jl")
@@ -172,6 +173,7 @@ export geom_errorbarh
 export geom_violin
 export geom_boxplot
 export geom_tile
+export geom_raster
 export geom_text
 export geom_label
 export geom_density

@@ -554,7 +554,10 @@ function as_GridLayout(plot::GGPlot)
                 haskey(stat_args, :outlier_alpha) && (options[:outlier_alpha] = stat_args[:outlier_alpha])
                 complete_boxplot!(options)
             end
-            specs = visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
+            visual == :Raster && coord.kind == :polar &&
+                throw(ArgumentError("$geom_name only works with straight axes. Use geom_tile with coord_polar."))
+            specs = visual == :Raster ? raster_layers(required_aes_data, options) :
+                    visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
                     visual == :Ribbon ? ribbon_layers(required_aes_data, options) :
                     [LayerSpec(visual, required_aes_data, options)]
             sideways && (specs = flip_layer.(specs))

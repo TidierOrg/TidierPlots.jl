@@ -47,6 +47,7 @@ Geoms
 - New: `stat_ellipse` (#226)
 - New: `stat_manual`, `stat_connect`, `stat_align` and `stat_unique` (#227)
 - New: `geom_function` and `stat_function` (#216)
+- New: `geom_raster` (#220)
 
 ## v1.1.0
 

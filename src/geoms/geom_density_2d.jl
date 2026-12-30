@@ -53,16 +53,12 @@ function compute_density_grid(aes_dict, args_dict, required_aes, plot_data; fill
             args_dict[:visual] = :Scatter
             return (aes_dict, args_dict, ["x", "y"], out)
         end
-        args_dict[:visual] = :Poly
-        edges(v, back) = back.([v[1] - (v[2] - v[1]) / 2; (v[1:end-1] .+ v[2:end]) ./ 2; v[end] + (v[end] - v[end-1]) / 2])
-        ex, ey = edges(xs, back_x), edges(ys, back_y)
-        cells = vec([Rect2f(ex[i], ey[j], ex[i+1] - ex[i], ey[j+1] - ey[j]) for j in eachindex(ys), i in eachindex(xs)])
-        out.points = repeat(cells, length(surfaces))
+        args_dict[:visual] = :Raster
         if !hasproperty(out, :color) && !haskey(args_dict, :fill)
             out.color = out.density
             args_dict[:calculated_aes] = Dict{Symbol,Pair}(:fill => after_stat(:density))
         end
-        return (aes_dict, args_dict, ["points"], select!(out, Not([:x, :y])))
+        return (aes_dict, args_dict, ["x", "y"], out)
     end
 
     surfaces = [(constants, back_x.(xs), back_y.(ys), calculated(d, m)) for (constants, d, m) in surfaces]

@@ -269,7 +269,7 @@ function calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
     end
     for (k, variable) in stat.defaults
         k == :y && (hasproperty(out, :y) || (aesthetics[:y] = variable => identity))
-        fits = k == :size ? geom_name == "geom_point" : k == :fill ? geom_name in ("geom_tile", "geom_rect", "geom_polygon", "geom_col", "geom_hexagons") : false
+        fits = k == :size ? geom_name == "geom_point" : k == :fill ? geom_name in ("geom_tile", "geom_raster", "geom_rect", "geom_polygon", "geom_col", "geom_hexagons") : false
         if fits && !haskey(raw_aes, k) && !haskey(args_dict, string(k))
             aesthetics[k] = variable => identity
             raw_aes[k] = after_stat(variable)

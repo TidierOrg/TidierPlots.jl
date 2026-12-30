@@ -175,6 +175,9 @@ function build_lookup(options::Dict)
     scale, type = get(options, :scale, "color"), string(get(options, :type, "discrete"))
     haskey(_scale_attributes, scale) || throw(ArgumentError("Unrecognized scale: $scale"))
     type == "identity" && return identity_lookup(options)
+    if haskey(options, :oob) && !(Symbol(options[:oob]) in (:squish, :censor))
+        throw(ArgumentError("oob should be \"squish\" or \"censor\" in this scale, not \"$(options[:oob])\""))
+    end
 
     if type == "manual" && !is_dict(options[:values])
         given = Any[parse_value(scale, v) for v in options[:values]]
@@ -222,7 +225,7 @@ end
 
 const _guide_options = [:name, :guide, :limits, :na_value]
 const _discrete_options = [_guide_options; :na_translate; :breaks; :labels]
-const _continuous_options = _guide_options
+const _continuous_options = [_guide_options; :breaks; :n_breaks; :labels; :oob; :trans; :transform]
 
 known_options(type) = type in ("continuous", "binned") ? _continuous_options :
                       type == "identity" ? [:name, :guide, :na_value] : _discrete_options

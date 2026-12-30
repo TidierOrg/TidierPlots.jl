@@ -16,6 +16,7 @@ Scales
 - Scales raise an error for arguments that they do not have. The first argument of a scale can be its name, as in `scale_x_continuous("Length")`. Position scales have `transform` (also as text, such as `"log10"`), `minor_breaks`, `oob` ("keep", "censor" or "squish"), a vector of `labels`, functions for `breaks`, and `guide = "none"`. New: `scale_x_binned` and `scale_y_binned` (#244)
 - Missing values are grey in color scales, or the `na_value` of the scale. Discrete scales can leave them out with `na_translate = false` (#249)
 - Manual scales match `values` to categories by name if they are a `Dict` or pairs, and have `breaks`, `labels` and `limits`. New: `scale_shape_manual`, `scale_size_manual`, `scale_linewidth_manual`, `scale_alpha_manual` and `scale_discrete_manual` (#247)
+- Color scales have `breaks`, `n_breaks`, `labels`, `transform` and `oob`, and default palettes. There are more colors for more than 7 categories. The viridis scales have `direction`, `range` and `alpha`. Binned scales have bins that meet at round numbers, and use the whole palette. New: `scale_color_*` and `scale_fill_*` `hue`, `grey`, `identity`, `steps`, `steps2`, `stepsn`, `fermenter` and `viridis_b`, and `identity` scales for the other aesthetics (#248)
 
 ## v1.1.0
 

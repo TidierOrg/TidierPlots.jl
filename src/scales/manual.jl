@@ -101,3 +101,81 @@ scale_discrete_manual(plot::GGPlot, args...; kwargs...) = plot + scale_discrete_
     @test colors(both) == [red, blue, green] == RGB.(drawn(both).kwargs[:strokecolor])
     @test_throws ArgumentError scale_discrete_manual("x", values=[1])
 end
+
+"""
+    scale_color_identity(; name, guide = "none", na_value)
+
+Use the values in the data as they are, such as a column with the names of colors. There are versions for `color`
+(or `colour`), `fill`, `shape`, `linetype`, `size`, `linewidth` and `alpha`. There is no legend, unless
+`guide = "legend"`.
+"""
+scale_color_identity = aesthetic_scale_template("color", "identity")
+scale_colour_identity = scale_color_identity
+scale_fill_identity = aesthetic_scale_template("fill", "identity")
+scale_shape_identity = aesthetic_scale_template("shape", "identity")
+scale_linetype_identity = aesthetic_scale_template("linetype", "identity")
+scale_size_identity = aesthetic_scale_template("size", "identity")
+scale_linewidth_identity = aesthetic_scale_template("linewidth", "identity")
+scale_alpha_identity = aesthetic_scale_template("alpha", "identity")
+
+# issue 248
+@testitem "color scales" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    drawn(p) = only(find_axis(TidierPlots.as_GridLayout(p)).plots)
+    guide(p) = TidierPlots.as_GridLayout(p).content[2][2].content[1][2].kwargs
+    look(s, v) = s.palette[:color](v)
+    viridis(t) = get(ColorSchemes.colorschemes[:viridis], t)
+    df = DataFrame(x=1:4, y=1:4, z=[0.0, 1, 2, 10], g=["red", "blue", "red", "lime"], n=[5, 10, 15, 20])
+    p = ggplot(df, @aes(x, y, color = z)) + geom_point()
+
+    # default palettes
+    @test look(scale_color_continuous(), [0, 1]) == [viridis(0.0), viridis(1.0)]
+    @test look(scale_colour_discrete(), ["a", "b"]) == TidierPlots._default_discrete_colors[1:2]
+    @test look(scale_colour_binned(), [0, 1]) == [viridis(0.0), viridis(1.0)]
+    @test allunique(look(scale_color_discrete(), string.('a':'t')))
+
+    # hues and greys
+    @test look(scale_color_hue(), ["a", "b", "c"]) ≈ parse.(RGB, ["#F8766D", "#00BA38", "#619CFF"]) atol = 0.02
+    @test look(scale_color_grey(), ["a", "b"]) == [RGB(0.2, 0.2, 0.2), RGB(0.8, 0.8, 0.8)]
+    @test look(scale_color_grey(start=1, stop=0), ["a"]) == [RGB(1, 1, 1)]
+
+    # parts of viridis
+    @test look(scale_color_viridis_c(direction=-1), [0, 1]) == [viridis(1.0), viridis(0.0)]
+    @test look(scale_color_viridis_c(range=(0.5, 1)), [0, 1])[1] ≈ RGBA(viridis(0.5))
+    @test alpha.(look(scale_color_viridis_d(alpha=0.5), ["a", "b"])) == [0.5, 0.5]
+    @test scale_color_viridis_c(option="A").palette[:color]([0, 1]) == scale_color_viridis_c(option="magma").palette[:color]([0, 1])
+    @test_throws ArgumentError scale_color_viridis_c(option="nope")
+    @test_throws ArgumentError scale_color_viridis_c(range=(0, 2))
+    @test alpha.(drawn(p + scale_color_viridis_c(alpha=0.5)).kwargs[:color]) == fill(0.5f0, 4)
+
+    # bins
+    steps = look(scale_color_steps(low="black", high="white", breaks=[1, 5]), [0, 1, 2, 5, 6, 10])
+    @test steps == [RGB(v, v, v) for v in (0, 0, 0.5, 0.5, 1, 1)]
+    @test look(scale_color_steps2(breaks=[-1, 1]), [-3, 0, 3])[2] ≈ RGB(1, 1, 1)
+    @test length(unique(look(scale_color_viridis_b(), 0:100))) == 4
+    for s in (scale_color_steps(), scale_color_stepsn(colors=["red", "white", "blue"]), scale_color_fermenter(),
+        scale_color_viridis_b(), scale_color_binned())
+        @test plot_will_render(p + s)
+        @test guide(p + s)[:ticks][1] == [0, 2.5, 5, 7.5, 10]
+    end
+
+    # breaks, labels and transformations
+    @test guide(p + scale_color_viridis_c(breaks=[0, 5], labels=["low", "mid"]))[:ticks] == ([0, 5], ["low", "mid"])
+    @test guide(p + scale_color_viridis_c(labels=label_percent()))[:ticks][2][2] == label_percent()([2.5])[1]
+    @test guide(p + scale_color_viridis_c(n_breaks=2))[:ticks][1] in ([0, 10], [0, 5, 10])
+    @test look(scale_color_viridis_c(transform="log10"), [1, 10, 100])[2] ≈ viridis(0.5)
+    @test look(scale_color_viridis_c(limits=(0, 1), oob="censor"), [0, 2])[2] == RGB(0.5, 0.5, 0.5)
+    @test_throws ArgumentError scale_color_viridis_c(oob="keep")
+    q = ggplot(df, @aes(x, y, color = n)) + geom_point() + scale_color_viridis_c(transform="log10")
+    @test guide(q)[:scale] == log10
+    @test plot_will_render(q)
+    # numbers in a legend
+    keys = only(guide(p + scale_color_viridis_c(guide="legend"))[:entrygroups])[2]
+    @test [e.label[] for e in keys] == ["0", "1", "2", "10"]
+
+    # identity
+    i = ggplot(df, @aes(x, y, color = g, size = n)) + geom_point() + scale_color_identity() + scale_size_identity()
+    @test RGB.(drawn(i).kwargs[:color]) == parse.(RGB, df.g)
+    @test drawn(i).kwargs[:markersize] == df.n
+    @test length(TidierPlots.as_GridLayout(i).content) == 1
+end

@@ -223,6 +223,8 @@ export scale_alpha, scale_alpha_continuous
 export scale_size
 export scale_shape, scale_shape_discrete
 export scale_shape_manual, scale_size_manual, scale_linewidth_manual, scale_alpha_manual, scale_discrete_manual
+export scale_color_identity, scale_colour_identity, scale_fill_identity, scale_shape_identity
+export scale_linetype_identity, scale_size_identity, scale_linewidth_identity, scale_alpha_identity
 export scale_linetype, scale_linetype_manual
 export scale_custom
 export scale_linewidth

@@ -33,15 +33,40 @@ function scale_palette(options::Dict)
     return get(options, :type, "") == "discrete" ? _default_discrete_colors : :viridis
 end
 
+# evenly spaced hues, as the default colors of ggplot2
+function hue_colors(n; h=(15, 375), c=100, l=65, direction=1)
+    from, to = h
+    # a full circle ends where it starts
+    (to - from) % 360 == 0 && (to -= 360 / n)
+    hues = n == 1 ? [from] : collect(range(from, to; length=n))
+    direction < 0 && reverse!(hues)
+    return [RGB(convert(RGB, LCHuv(l, c, mod(x, 360)))) for x in hues]
+end
+
+grey_colors(n; start=0.2, stop=0.8) = [RGB(g, g, g) for g in (n == 1 ? [start] : range(start, stop; length=n))]
+
 # the colors for positions from 0 to 1, and for a number of categories
 function color_functions(options::Dict)
     palette = scale_palette(options)
+    # a palette can be a function that makes a number of colors
+    palette isa Function && return nothing, n -> palette(n)
     scheme = to_colorscheme(palette)
     isnothing(scheme) && throw(ArgumentError(
         "Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
 
+    get(options, :direction, 1) < 0 && (scheme = reverse(scheme))
+    if haskey(options, :range) || haskey(options, :alpha)
+        from, to = get(options, :range, (0, 1))
+        0 <= min(from, to) && max(from, to) <= 1 || throw(ArgumentError("The range of a palette should be between 0 and 1."))
+        scheme = ColorScheme([RGBA(get(scheme, t), get(options, :alpha, 1)) for t in range(from, to; length=256)])
+    end
+
+    # there are not enough colors for many categories
+    many_hues = palette === _default_discrete_colors
+
     # with `spread`, the levels are spaced evenly over the whole palette
     function pick(n)
+        many_hues && n > length(scheme) && return hue_colors(n)
         get(options, :spread, false) || return [scheme[mod1(i, length(scheme))] for i in 1:n]
         return [get(scheme, n == 1 ? 0.5 : (i - 1) / (n - 1)) for i in 1:n]
     end

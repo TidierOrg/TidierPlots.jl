@@ -56,7 +56,6 @@ geom_density_2d = geom_template("geom_density_2d", ["x", "y"], :Contour;
 
 geom_density2d = geom_density_2d
 
-geom_contour = geom_density_2d
 
 
 geom_density_2d_filled = geom_template("geom_density_2d_filled", ["x", "y"], :Contourf;
@@ -65,7 +64,6 @@ geom_density_2d_filled = geom_template("geom_density_2d_filled", ["x", "y"], :Co
 )
 geom_density2d_filled = geom_density_2d_filled
 
-geom_contour_filled = geom_density_2d_filled
 
 
 """
@@ -74,9 +72,6 @@ geom_contour_filled = geom_density_2d_filled
 
     geom_density2d(aes(...), ...)
     geom_density2d(plot::GGPlot, aes(...), ...)
-
-    geom_contour(aes(...), ...)
-    geom_contour(plot::GGPlot, aes(...), ...)
 
 Represent data as a 2D density contour using 2D kernel density estimation.
 
@@ -116,7 +111,7 @@ ggplot(penguins, @aes(x=bill_length_mm, y=bill_depth_mm)) +
 ```
 See also [`geom_contour_filled`](@ref) and [`geom_density_2d_filled`](@ref) for similar geoms.
 """
-geom_density_2d, geom_density2d, geom_contour
+geom_density_2d, geom_density2d
 
 """
     geom_density_2d_filled(aes(...), ...)
@@ -124,9 +119,6 @@ geom_density_2d, geom_density2d, geom_contour
 
     geom_density2d_filled(aes(...), ...)
     geom_density2d_filled(plot::GGPlot, aes(...), ...)
-
-    geom_contour_filled(aes(...), ...)
-    geom_contour_filled(plot::GGPlot, aes(...), ...)
 
 Represent data as a filled 2D density contour using 2D kernel density estimation.
 
@@ -164,74 +156,7 @@ ggplot(penguins, @aes(x=bill_length_mm, y=bill_depth_mm)) +
 ```
 # See also [`geom_contour`](@ref) and [`geom_density_2d`](@ref) for similar geoms.
 """
-geom_density_2d_filled, geom_density2d_filled, geom_contour_filled
-
- @testitem "geom_contour" setup = [TidierPlotsSetup] begin
-    t = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +
-        geom_contour()
-    ae, ar, r, d = TidierPlots.stat_contour(
-      Dict{Symbol,Pair}(
-        :x => :bill_length_mm => identity,
-        :y => :bill_depth_mm => identity
-      ),
-      Dict(),
-      ["x", "y"],
-      @chain penguins begin
-        @rename(x = bill_length_mm, y = bill_depth_mm)
-        @mutate(group = 1)
-      end
-    )
-
-    m = Makie.plot(
-      Makie.SpecApi.GridLayout(
-        Makie.SpecApi.Axis(
-          plots=[
-            Makie.PlotSpec(
-              :Contour,
-              d.x,
-              d.y,
-              d.z;
-            )
-          ]; xlabel="bill_length_mm", ylabel="bill_depth_mm"
-        )
-      )
-    )
-    @test plot_images_equal(t, m)
-  end
-
-  @testitem "geom_contour_filled" setup = [TidierPlotsSetup] begin
-    t = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +
-        geom_contour_filled()
-    ae, ar, r, d = TidierPlots.stat_contour(
-      Dict{Symbol,Pair}(
-        :x => :bill_length_mm => identity,
-        :y => :bill_depth_mm => identity
-      ),
-      Dict(),
-      ["x", "y"],
-      @chain penguins begin
-        @rename(x = bill_length_mm, y = bill_depth_mm)
-        @mutate(group = 1)
-      end
-    )
-
-    m = Makie.plot(
-      Makie.SpecApi.GridLayout(
-        Makie.SpecApi.Axis(
-          plots=[
-            Makie.PlotSpec(
-              :Contourf,
-              d.x,
-              d.y,
-              d.z;
-              levels=10)
-          ]; xlabel="bill_length_mm", ylabel="bill_depth_mm"
-        )
-      )
-    )
-    @test plot_images_equal(t, m)
-  end
-
+geom_density_2d_filled, geom_density2d_filled
 
   @testitem "geom_density_2d" setup = [TidierPlotsSetup] begin
     ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +

@@ -59,7 +59,7 @@ function run_post_function(f, aes_dict, args_dict, required_aes, aes_df)
         nonmissingtype(eltype(v)) <: AbstractString && !(v isa CategoricalArray) && (aes_df[!, col] = CategoricalArray(v))
     end
     args_dict = merge(args_dict, Dict{Symbol,Any}(:data_range => ranges, :data_resolution => steps))
-    parts = hasproperty(aes_df, :facet) ? [DataFrame(g) for g in groupby(aes_df, :facet)] : [aes_df]
+    parts = hasproperty(aes_df, :facet) && !(f isa WholeLayer) ? [DataFrame(g) for g in groupby(aes_df, :facet)] : [aes_df]
     result_aes, result_args, result_required = aes_dict, args_dict, required_aes
     for part in parts
         a, r, req, df = f(copy(aes_dict), copy(args_dict), copy(required_aes), part)
@@ -364,6 +364,7 @@ function as_GridLayout(plot::GGPlot)
         aes_dict, stat_args, required_aes, aes_df =
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
         apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)
+        mergewith!((given, _) -> given, raw_aes, get(stat_args, :calculated_aes, Dict{Symbol,Pair}()))
         merge!(layer_axes, get(stat_args, :axis_options, Dict{Symbol,Any}()))
         merge!(axis_titles, computed_titles(geom_name, raw_aes, geom.args), axis_titles)
         visual = get(stat_args, :visual, visual)
@@ -411,6 +412,10 @@ function as_GridLayout(plot::GGPlot)
             found = [k for k in keys if haskey(plot.axis_options.palette, k)]
             for k in keys
                 merge!(options, get(plot.axis_options.legend_options, k, Dict{Symbol,Any}()))
+            end
+            # the colormap of a layer is used if the plot has no scale
+            if col == :color && haskey(stat_args, :colormap) && isempty(found)
+                haskey(options, :palette) || merge!(options, Dict(:palette => stat_args[:colormap], :spread => true))
             end
             # legends of points with a fill and an outline can also be set by their names in Makie
             if keys == [:fill] && haskey(plot.axis_options.legend_options, :strokecolor)

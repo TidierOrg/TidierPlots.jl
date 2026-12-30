@@ -12,44 +12,10 @@ is_shape(x) = !(x isa AbstractString) || haskey(_shape_names, x) || haskey(Makie
 
 const _default_shapes = [:circle, :cross, :utriangle, :rect, :pentagon, :hexagon]
 
-"""
-Internal function. Converts args_dict to AxisOptions.
-"""
-function shape_scale_to_ggoptions(args_dict::Dict)
-    palette = Dict{Symbol,Function}()
+const _hollow_shapes = ['○', '+', '△', '□', '⬠', '⬡']
 
-    shape_list = length(args_dict[:values]) > 0 ? to_marker.(args_dict[:values]) : _default_shapes
-
-    function shape_lookup_discrete(input)
-        if length(unique(input)) > length(unique(shape_list))
-            throw(ArgumentError("Too many unique values for shape scale. Choose a different scale or increase the number of shapes. ($(length(unique(input))) values, $(length(unique(shape_list))) shapes available)"))
-        end
-
-        input_as_int = levelcode.(CategoricalArray(input))
-
-        return shape_list[input_as_int]
-    end
-
-    palette[:marker] = shape_lookup_discrete
-
-    return AxisOptions(
-        Dict(),
-        palette,
-        Dict(:marker => merge(Dict(:guide => :legend), args_dict))
-    )
-end
-
-scale_shape = color_scale_template(
-    "shape",
-    shape_scale_to_ggoptions,
-    "discrete"; known=[_guide_scale_options; :values], isvalue=is_shape
-)
-
-scale_shape_discrete = color_scale_template(
-    "shape",
-    shape_scale_to_ggoptions,
-    "discrete"; known=[_guide_scale_options; :values], isvalue=is_shape
-)
+scale_shape = aesthetic_scale_template("shape", "discrete"; known=[:values], isvalue=is_shape)
+scale_shape_discrete = scale_shape
 
 @testitem "shape scale" setup=[TidierPlotsSetup] begin
     s = scale_shape(values=["circle", "triangle"])

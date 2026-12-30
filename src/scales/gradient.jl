@@ -1,14 +1,13 @@
 # colour scales that are built from a few colors, or from a well known set of palettes
 
-_scale_options(names) = (length(names) > 1 && throw(ArgumentError("Only the name of a scale can be given without a keyword."));
-    isempty(names) ? (;) : (; name=only(names)))
-
 function _palette_scale(scale, type, names; palette, midpoint=nothing, spread=nothing, kwargs...)
-    check_scale_args("The $scale scale", keys(kwargs), _guide_scale_options)
-    options = Dict{Symbol,Any}(:scale => scale, :type => type, :values => [], :palette => palette, kwargs..., pairs(_scale_options(names))...)
+    length(names) > 1 && throw(ArgumentError("Only the name of a scale can be given without a keyword."))
+    check_scale_args("The $scale scale", keys(kwargs), known_options(type))
+    options = Dict{Symbol,Any}(:scale => scale, :type => type, :palette => palette, kwargs...)
+    isempty(names) || (options[:name] = only(names))
     isnothing(midpoint) || (options[:midpoint] = midpoint)
     isnothing(spread) || (options[:spread] = spread)
-    return color_scale_to_ggoptions(options)
+    return aesthetic_scale(options)
 end
 
 _continuous_palette(scale, names=(); kwargs...) = _palette_scale(scale, "continuous", names; kwargs...)

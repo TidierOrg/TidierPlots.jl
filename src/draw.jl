@@ -17,6 +17,17 @@ function color_scale_keys(col::Symbol, raw_aes, special_aes::Dict, geom_name)
     return [col]
 end
 
+# the options of the scale of an aesthetic that has no scale in the plot
+function default_scale(col::Symbol, numeric::Bool, geom_name)
+    options = Dict{Symbol,Any}(:values => [], :build => build_lookup)
+    col in _color_aes && return merge!(options, Dict(:scale => "color", :type => numeric ? "continuous" : "discrete"))
+    col == :marker && return merge!(options, Dict(:scale => "shape", :type => "discrete"))
+    col == :linestyle && return merge!(options, Dict(:scale => "linetype", :type => "discrete"))
+    col == :markersize && geom_name == "geom_count" &&
+        return merge!(options, Dict(:scale => "size", :type => "continuous", :range => (5, 25), :area => true))
+    return Dict{Symbol,Any}()
+end
+
 # colors, line styles and markers can be given as text
 function convert_argument(value, arg, makie_attr, geom_name)
     makie_attr == :linestyle && return to_linestyle(value)
@@ -351,23 +362,9 @@ function as_GridLayout(plot::GGPlot)
                    col == :markersize ? [:size, col] : [col]
             numeric = nonmissingtype(eltype(aes_df[!, col])) <: Number
             options = Dict{Symbol,Any}(:name => get(titles, col, string(col)))
-            if col in _color_aes
-                found = [k for k in keys if haskey(plot.axis_options.palette, k)]
-                palette[col] = isempty(found) ?
-                               (numeric ? _default_continuous_palette : _default_discrete_palette) :
-                               plot.axis_options.palette[last(found)]
-                merge!(options, numeric ?
-                                Dict{Symbol,Any}(:type => "continuous", :guide => :colorbar, :palette => :viridis) :
-                                Dict{Symbol,Any}(:type => "discrete", :guide => :legend))
-            elseif col == :markersize && geom_name == "geom_count"
-                options[:name] = "n"
-                haskey(palette, col) ||
-                    (palette[col] = size_scale_to_ggoptions(Dict{Symbol,Any}(:range => [5, 25], :area => true)).palette[:markersize])
-            elseif col == :marker && !haskey(palette, col)
-                palette[col] = shape_scale_to_ggoptions(Dict{Symbol,Any}(:values => [])).palette[:marker]
-            elseif col == :linestyle && !haskey(palette, col)
-                palette[col] = linetype_scale_to_ggoptions(Dict{Symbol,Any}(:values => [])).palette[:linestyle]
-            end
+            merge!(options, default_scale(col, numeric, geom_name))
+            geom_name == "geom_count" && col == :markersize && (options[:name] = "n")
+            found = [k for k in keys if haskey(plot.axis_options.palette, k)]
             for k in keys
                 merge!(options, get(plot.axis_options.legend_options, k, Dict{Symbol,Any}()))
             end
@@ -375,7 +372,16 @@ function as_GridLayout(plot::GGPlot)
             if keys == [:fill] && haskey(plot.axis_options.legend_options, :strokecolor)
                 merge!(options, get(plot.axis_options.legend_options, col, Dict{Symbol,Any}()))
             end
-            haskey(palette, col) && (guide_options[col] = options)
+            custom = !isempty(found) && !haskey(get(plot.axis_options.legend_options, last(found), Dict()), :build)
+            if custom
+                palette[col] = plot.axis_options.palette[last(found)]
+            elseif haskey(options, :build)
+                palette[col] = options[:build](options)
+            else
+                continue
+            end
+            options[:lookup] = palette[col]
+            guide_options[col] = options
         end
         if visual == :Heatmap && hasproperty(aes_df, :z) && nonmissingtype(eltype(aes_df.z)) <: Number
             add_heatmap_guide!(guides, args_dict_makie, plot.axis_options.legend_options,
@@ -395,6 +401,16 @@ function as_GridLayout(plot::GGPlot)
 
         # convert all aes columns to the format expected by makie
         drawn = convert_aes_df_types(aes_df, palette)
+
+        # values that a scale has nothing for are not drawn
+        visible = trues(nrow(drawn))
+        for col in keys(guide_options)
+            visible .&= .!ismissing.(drawn[!, col])
+        end
+        if !all(visible)
+            aes_df, drawn = aes_df[visible, :], disallowmissing(drawn[visible, :], collect(keys(guide_options)))
+            nrow(drawn) == 0 && continue
+        end
 
         for (col, options) in guide_options
             add_guide!(guides, options, guide_geom, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie)

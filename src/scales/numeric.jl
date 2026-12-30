@@ -201,7 +201,7 @@ function binned_edges(plot::GGPlot, opt, axis)
     lo, hi = extrema(values)
     isnothing(limits) || ((lo, hi) = (something(limits[1], lo), something(limits[2], hi)))
     lo == hi && ((lo, hi) = (lo - 0.5, hi + 0.5))
-    inner = breaks isa Integer ? Makie.get_tickvalues(Makie.WilkinsonTicks(breaks), lo, hi) : Float64.(breaks)
+    inner = breaks isa Integer ? round_breaks(lo, hi, breaks) : Float64.(breaks)
     return unique(vcat(lo, sort(filter(b -> lo < b < hi, inner)), hi))
 end
 
@@ -306,11 +306,8 @@ scale_y_symlog10 = scale_template("y", continuous_scale_to_ggoptions; trans=Maki
                     )]
             ), (1, 2) => Makie.SpecApi.Legend(
                 [MarkerElement(marker=:circle, markersize=5),
-                    MarkerElement(marker=:circle, markersize=6.25),
-                    MarkerElement(marker=:circle, markersize=7.5),
-                    MarkerElement(marker=:circle, markersize=8.75),
                     MarkerElement(marker=:circle, markersize=10)],
-                ["2", "2.25", "2.5", "2.75", "3"], "y"
+                ["2", "3"], "y"
             )
         ])
     )
@@ -345,7 +342,7 @@ scale_y_symlog10 = scale_template("y", continuous_scale_to_ggoptions; trans=Maki
     t = ggplot(DataFrame(x=[1, 2, 1, 2],
         y=[2, 3, 1, 4],
         l=[1, 1, 2, 2])) +
-        geom_line(aes(x=:x, y=:y, group=:l, alpha=:l)) + scale_alpha()
+        geom_line(aes(x=:x, y=:y, group=:l, alpha=:l)) + scale_alpha() + guides(alpha="none")
 
     m = Makie.plot(
         Makie.SpecApi.GridLayout([
@@ -381,6 +378,38 @@ end
     @test plot_images_equal(p + scale_x_continuous(limits=(30, 60)) + scale_y_continuous(limits=(10, 25)),
         p + lims(x=(30, 60), y=(10, 25)))
     @test plot_will_render(p + scale_x_continuous(n_breaks=10))
+end
+
+# issue 249
+@testitem "missing values in scales" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    drawn(p) = only(find_axis(TidierPlots.as_GridLayout(p)).plots)
+    colors(p) = RGB.(drawn(p).kwargs[:color])
+    legend_labels(p) = [e.label[] for e in only(TidierPlots.as_GridLayout(p).content[2][2].content[1][2].kwargs[:entrygroups])[2]]
+    grey, red = RGB(0.5, 0.5, 0.5), RGB(1, 0, 0)
+
+    df = DataFrame(x=1:3, y=1:3, z=[1, missing, 3], g=["a", missing, "b"], w=[1.0, NaN, 3.0])
+    p = ggplot(df, @aes(x, y))
+    for (points, na) in ((geom_point(@aes(color = z)), scale_color_viridis_c(na_value="red")),
+        (geom_point(@aes(color = w)), scale_color_continuous(na_value="red")),
+        (geom_point(@aes(color = z)), scale_color_binned(na_value="red")),
+        (geom_point(@aes(color = g)), scale_color_discrete(na_value="red")),
+        (geom_point(@aes(fill = g)), scale_fill_manual(values=["blue", "green"], na_value=:red)))
+        @test colors(p + points)[2] ≈ grey atol = 0.01
+        @test colors(p + points + na)[2] == red
+        @test plot_will_render(p + points)
+    end
+
+    # the key of missing values comes last, and can be left out together with the values
+    @test legend_labels(p + geom_point(@aes(color = g))) == ["a", "b", "NA"]
+    without = p + geom_point(@aes(color = g)) + scale_color_discrete(na_translate=false)
+    @test legend_labels(without) == ["a", "b"]
+    @test drawn(without).args[1] == [1, 3]
+
+    # there is no shape for a missing value, unless one is chosen
+    shapes = p + geom_point(@aes(shape = g))
+    @test drawn(shapes).args[1] == [1, 3]
+    @test drawn(shapes + scale_shape(na_value="cross")).kwargs[:marker][2] == :xcross
 end
 
 # issue 244

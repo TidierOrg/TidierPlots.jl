@@ -14,23 +14,6 @@ to_linestyle(x::AbstractString) = get(_linetype_names, x, Symbol(x))
 
 const _default_linetypes = to_linestyle.(["solid", "dashed", "longdash", "twodash", "dotted", "dotdash"])
 
-function linetype_scale_to_ggoptions(args_dict::Dict)
-    styles = length(args_dict[:values]) > 0 ? to_linestyle.(args_dict[:values]) : _default_linetypes
-
-    function linetype_lookup_discrete(input)
-        n = length(unique(input))
-        n > length(styles) && throw(ArgumentError(
-            "Too many unique values for linetype scale. ($n values, $(length(styles)) line types)"))
-        return Any[styles[i] for i in levelcode.(CategoricalArray(input))]
-    end
-
-    return AxisOptions(
-        Dict(),
-        Dict{Symbol,Function}(:linestyle => linetype_lookup_discrete),
-        Dict(:linestyle => merge(Dict(:guide => :legend), args_dict))
-    )
-end
-
 """
     scale_linetype(; values = [...], name = ...)
     scale_linetype_manual(; ...)
@@ -39,8 +22,8 @@ Choose the line types used for the values of a column mapped to `linetype`. Line
 ggplot2 names (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"`, `"twodash"`) or
 anything Makie accepts as a `linestyle`.
 """
-scale_linetype = color_scale_template("linetype", linetype_scale_to_ggoptions, "discrete";
-    known=[_guide_scale_options; :values], isvalue=x -> !(x isa AbstractString) || haskey(_linetype_names, x))
+scale_linetype = aesthetic_scale_template("linetype", "discrete"; known=[:values],
+    isvalue=x -> !(x isa AbstractString) || haskey(_linetype_names, x))
 scale_linetype_manual = scale_linetype
 
 @testitem "linetype scale" setup=[TidierPlotsSetup] begin

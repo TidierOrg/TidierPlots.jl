@@ -72,6 +72,7 @@ include("show.jl")
 include("stats.jl")
 include("util.jl")
 
+include("scales/aesthetic.jl")
 include("scales/alpha.jl")
 include("scales/colour.jl")
 include("scales/custom.jl")

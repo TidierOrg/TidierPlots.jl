@@ -44,7 +44,8 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
         end
 
         for (scale, options) in l
-            if haskey(legend_options, scale)
+            # a new scale replaces the old one, but keeps what was set by functions such as labs
+            if haskey(legend_options, scale) && !(haskey(options, :build) && haskey(legend_options[scale], :build))
                 legend_options[scale] = merge(legend_options[scale], options)
             else
                 legend_options[scale] = options

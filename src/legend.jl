@@ -29,6 +29,7 @@ Guides() = Guides(LegendEntry[], Dict{String,Dict{Symbol,Any}}())
 
 # whole numbers are written without decimals
 _legend_label(x) = string(x)
+_legend_label(::Missing) = "NA"
 function _legend_label(x::AbstractFloat)
     x = isinteger(x) ? x : round(x; sigdigits=4)
     return isinteger(x) && abs(x) < 1e15 ? string(Int(x)) : string(x)
@@ -49,26 +50,28 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
     haskey(_legend_geom_elements, geom_name) || return guides
     haskey(_legend_geom_symbols, geom_name) || return guides
 
+    continuous = get(options, :type, "") in ("continuous", "binned") && nonmissingtype(eltype(original)) <: Number
     guide = Symbol(get(options, :guide, :auto))
-    guide == :auto &&
-        (guide = get(options, :type, "") in ("continuous", "binned") ? :colorbar : :legend)
-    title = string(get(options, :name, a))
+    guide == :auto && (guide = continuous && a in _color_aes ? :colorbar : :legend)
+    title = string(something(get(options, :name, a), ""))
 
     if guide == :colorbar && a in _color_aes
-        lo, hi = extrema(skipmissing(original))
-        haskey(options, :limits) && !isnothing(options[:limits]) && ((lo, hi) = options[:limits])
+        lo, hi = minmax(numeric_limits(options, original)...)
         bar = get(guides.colorbars, title, nothing)
         if !isnothing(bar)
             lo, hi = min(lo, bar[:limits][1]), max(hi, bar[:limits][2])
         end
         lo == hi && (hi = lo + (lo == 0 ? 1 : abs(lo) * 0.1))
-        colormap = if get(options, :type, "") == "binned"
-            cgrad(to_colorscheme(options[:palette]), 5, categorical=true)
-        else
-            lookup = get(options, :lookup, _default_continuous_palette)
-            RGB.(lookup(collect(range(lo, hi; length=64))))
+        f = scale_transformation(options)
+        n = get(options, :type, "") == "binned" ? 512 : 64
+        at = f === identity ? collect(range(lo, hi; length=n)) : Makie.inverse_transform(f).(range(f(lo), f(hi); length=n))
+        lookup = get(options, :lookup, _default_continuous_palette)
+        bar = guides.colorbars[title] = Dict{Symbol,Any}(:colormap => _opaque.(lookup(at)), :limits => (lo, hi))
+        f === identity || (bar[:scale] = f)
+        if get(options, :type, "") == "binned" || any(k -> haskey(options, k), (:breaks, :n_breaks, :labels))
+            breaks = scale_breaks(options, (lo, hi))
+            bar[:ticks] = (breaks, guide_labels(options, breaks))
         end
-        guides.colorbars[title] = Dict{Symbol,Any}(:colormap => colormap, :limits => (lo, hi))
     elseif guide == :legend
         element = _legend_geom_elements[geom_name]
         base = Dict{Symbol,Any}(_legend_geom_symbols[geom_name])
@@ -77,21 +80,78 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
             haskey(constants, k) && !(constants[k] isa AbstractVector) && (base[k] = constants[k])
         end
 
-        if a in (:markersize, :alpha, :linewidth) && nonmissingtype(eltype(original)) <: Number
-            q = [0, 0.25, 0.5, 0.75, 1]
-            labels, values = quantile(original, q), quantile(drawn, q)
-        else
-            first_seen = unique(i -> original[i], eachindex(original))
-            labels, values = original[first_seen], drawn[first_seen]
-        end
-        for (label, value) in zip(labels, values)
-            options = copy(base)
+        for (label, order, value) in (continuous ? continuous_keys : category_keys)(options, original, drawn)
+            key = copy(base)
             # outlines have no swatch of their own
-            options[a in _color_aes ? :color : a] = value
-            push!(guides.entries, LegendEntry(title, _legend_label(label), label, layer, element, options))
+            key[a in _color_aes ? :color : a] = value
+            push!(guides.entries, LegendEntry(title, label, order, layer, element, key))
         end
     end
     return guides
+end
+
+_opaque(c::Colorant) = c
+_opaque(c) = Makie.to_color(c)
+
+# the labels of values in a legend: a function, a Dict, or a vector with one label for each value
+function guide_labels(options::Dict, values)
+    labels = get(options, :labels, nothing)
+    haskey(options, :labels) && isnothing(labels) && return fill("", length(values))
+    isnothing(labels) && return String[_legend_label(v) for v in values]
+    if labels isa Union{AbstractString,Function}
+        return String[string(l) for l in (labels isa Function ? labels(collect(values)) : Makie.Format.format.(labels, values))]
+    end
+    if is_dict(labels)
+        table = to_dict(labels)
+        return String[string(get(table, scale_key(v), _legend_label(v))) for v in values]
+    end
+    length(labels) == length(values) || throw(ArgumentError(
+        "There are $(length(labels)) labels for the $(length(values)) values in the legend: $(join(_legend_label.(values), ", "))"))
+    return String.(string.(labels))
+end
+
+# the keys for numbers: a few round numbers, or all of them if there are only a few whole numbers
+function continuous_keys(options::Dict, original, drawn)
+    values = sort!(unique(filter(x -> !is_missing(x) && isfinite(x), collect(original))))
+    isempty(values) && return []
+    limits = minmax(numeric_limits(options, values)...)
+    lookup = get(options, :lookup, identity)
+    looked_up(v) = lookup(vcat(collect(Float64, limits), v))[3:end]
+    if get(options, :type, "") == "binned"
+        edges = scale_bins(options, limits)
+        bins = collect(zip(edges[1:end-1], edges[2:end]))
+        labels = guide_labels(delete!(copy(options), :labels), edges)
+        middles = Float64[(a + b) / 2 for (a, b) in bins]
+        return collect(zip(["$(labels[i]) – $(labels[i+1])" for i in eachindex(bins)], middles, looked_up(middles)))
+    end
+    few = length(values) <= 5 && all(isinteger, values) && !any(k -> haskey(options, k), (:breaks, :n_breaks))
+    breaks = few ? Float64.(values) : scale_breaks(options, limits)
+    return collect(zip(guide_labels(options, breaks), breaks, looked_up(breaks)))
+end
+
+# the keys for categories. `breaks` chooses which ones are shown
+function category_keys(options::Dict, original, drawn)
+    first_seen = unique(i -> original[i], eachindex(original))
+    found = Dict(scale_key(original[i]) => (original[i], drawn[i]) for i in first_seen)
+    chosen = get(options, :breaks, nothing)
+    haskey(options, :breaks) && isnothing(chosen) && return []
+    listed = something(chosen, get(options, :limits, nothing), Some(nothing))
+    if isnothing(listed)
+        categories = levels(as_categories(original))
+        shown = [scale_key(l) for l in categories if haskey(found, scale_key(l))]
+        orders = Any[first(found[k]) for k in shown]
+        given = first.(getindex.(Ref(found), shown))
+    else
+        listed = collect(listed)
+        shown = scale_key.(listed)
+        orders = collect(Any, eachindex(shown))
+        given = listed
+    end
+    labels = guide_labels(options, given)
+    keys = Any[(labels[i], orders[i], last(found[k])) for (i, k) in enumerate(shown) if haskey(found, k)]
+    # missing values, and values that are not part of the scale, come last
+    haskey(found, "NA") && !("NA" in shown) && push!(keys, ("NA", missing, last(found["NA"])))
+    return keys
 end
 
 """
@@ -118,8 +178,8 @@ function add_heatmap_guide!(guides::Guides, args::Dict, legend_options::Dict, ti
         options[:lookup] = v -> get(colors, rescale(v))
         options[:type] = "continuous"
     else
-        args[:colormap] = options[:type] == "binned" ? cgrad(to_colorscheme(options[:palette]), 5, categorical=true) :
-                          RGB.(options[:lookup](collect(range(limits...; length=256))))
+        haskey(options, :build) && (options[:lookup] = options[:build](options))
+        args[:colormap] = RGB.(options[:lookup](collect(range(limits...; length=512))))
     end
     first(limits) < last(limits) && (args[:colorrange] = Tuple(limits))
 
@@ -136,7 +196,7 @@ function legend_groups(guides::Guides)
         entries = [e for e in guides.entries if e.title == title]
         order = Dict(e.label => e.order for e in entries)
         labels = collect(keys(order))
-        sort!(labels; by=l -> order[l] isa Number ? (0, Float64(order[l]), l) :
+        sort!(labels; by=l -> ismissing(order[l]) ? (3, 0.0, l) : order[l] isa Number ? (0, Float64(order[l]), l) :
                               order[l] isa CategoricalValue ? (1, Float64(levelcode(order[l])), l) : (2, 0.0, l))
         elements = map(labels) do label
             # aesthetics of the same geom share one key, and different geoms are drawn together

@@ -14,6 +14,7 @@ Data and aesthetics
 Scales
 
 - Scales raise an error for arguments that they do not have. The first argument of a scale can be its name, as in `scale_x_continuous("Length")`. Position scales have `transform` (also as text, such as `"log10"`), `minor_breaks`, `oob` ("keep", "censor" or "squish"), a vector of `labels`, functions for `breaks`, and `guide = "none"`. New: `scale_x_binned` and `scale_y_binned` (#244)
+- Missing values are grey in color scales, or the `na_value` of the scale. Discrete scales can leave them out with `na_translate = false` (#249)
 
 ## v1.1.0
 

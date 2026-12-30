@@ -87,8 +87,8 @@ end
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm))
     @test plot_will_render(p + geom_density_2d(breaks=5))
     for option in (:breaks, :levels)
-        contour = only(layers(p + geom_density_2d(; option => [0.001, 0.005, 0.01]), :Contour))
-        @test contour.kwargs[:levels] == [0.001, 0.005, 0.01]
+        contours = layers(p + geom_density_2d(; option => [0.001, 0.005, 0.01]), :Lines)
+        @test length(unique(Makie.to_color(l.kwargs[:color]) for l in contours)) == 3
     end
     tiles = ggplot(DataFrame(x=1:3, y=1:3, z=1:3), aes(x=:x, y=:y, z=:z))
     @test plot_will_render(tiles + geom_tile(colormap=ColorSchemes.thermal, colorscale=log10))

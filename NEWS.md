@@ -37,6 +37,7 @@ Geoms
 - `geom_boxplot` is white, and has `notch`, `varwidth`, `staplewidth`, options for outliers, medians and whiskers, a `colour` aesthetic, and boxes at the values of a continuous `x` or for each `group` (#231)
 - Layers that consist of several parts, such as `geom_crossbar`, are drawn in the order that they are added, instead of last
 - `geom_contour` and `geom_contour_filled` draw the contours of `z`. The density of points is only drawn by `geom_density_2d` and `geom_density_2d_filled` (#221)
+- `geom_density_2d` has contours that do not continue at the opposite edge, and `bins`, `binwidth`, `contour_var`, `adjust`, `h`, `n`, `after_stat(level)` and `contour = false` (#222)
 
 ## v1.1.0
 

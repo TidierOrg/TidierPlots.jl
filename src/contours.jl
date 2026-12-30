@@ -91,10 +91,10 @@ end
 
 # what contours look like when nothing else is chosen: colors for the levels
 function color_by_level!(out, args_dict, names_)
-    get!(args_dict, :colormap, get(args_dict, :palette, :viridis))
-    delete!(args_dict, :palette)
+    haskey(args_dict, :palette) && (args_dict[:colormap] = pop!(args_dict, :palette))
     (any(k -> haskey(args_dict, k), names_) || hasproperty(out, :color) || !hasproperty(out, :level)) && return out
     out.color = out.level
+    get!(args_dict, :colormap, :viridis)
     args_dict[:calculated_aes] = Dict{Symbol,Pair}(first(names_) => after_stat(:level))
     return out
 end

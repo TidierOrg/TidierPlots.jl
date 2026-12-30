@@ -32,7 +32,6 @@ using Loess
 # for the geometries of geom_sf
 import GeoInterface
 
-# for geom_contour fits
 using KernelDensity
 
 # for size scales

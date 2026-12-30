@@ -44,6 +44,7 @@ Geoms
 - New: `stat_count`, `stat_bin`, `stat_density`, `stat_boxplot`, `stat_smooth` and other statistics, which can be drawn with any `geom`. All geoms can use a `stat`, and `geom_boxplot(stat = "identity")` draws boxes that are already calculated (#224)
 - New: `stat_summary`, `stat_summary_bin`, `stat_summary_2d` and `stat_summary_hex`, and the functions `mean_se`, `mean_cl_normal`, `mean_cl_boot`, `mean_sdl` and `median_hilow` (#225)
 - New: `stat_ellipse` (#226)
+- New: `stat_manual`, `stat_connect`, `stat_align` and `stat_unique` (#227)
 
 ## v1.1.0
 

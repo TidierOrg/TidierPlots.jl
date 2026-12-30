@@ -22,7 +22,7 @@ function boxplot_groups(aes_dict::Dict{Symbol,Pair},
     end
 
     # several aesthetics can use the same variable
-    dodge_aes = [aes for aes in factor_aes if aes_dict[aes][1] != aes_dict[main_factor_aes][1]]
+    dodge_aes = [aes for aes in factor_aes if !same_variable(plot_data, aes_dict[aes], aes_dict[main_factor_aes])]
     dodge_aes = unique(aes -> aes_dict[aes][1], dodge_aes)
 
     if length(dodge_aes) > 1

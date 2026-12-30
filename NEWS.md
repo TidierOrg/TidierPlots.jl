@@ -18,6 +18,7 @@ Scales
 - Manual scales match `values` to categories by name if they are a `Dict` or pairs, and have `breaks`, `labels` and `limits`. New: `scale_shape_manual`, `scale_size_manual`, `scale_linewidth_manual`, `scale_alpha_manual` and `scale_discrete_manual` (#247)
 - Color scales have `breaks`, `n_breaks`, `labels`, `transform` and `oob`, and default palettes. There are more colors for more than 7 categories. The viridis scales have `direction`, `range` and `alpha`. Binned scales have bins that meet at round numbers, and use the whole palette. New: `scale_color_*` and `scale_fill_*` `hue`, `grey`, `identity`, `steps`, `steps2`, `stepsn`, `fermenter` and `viridis_b`, and `identity` scales for the other aesthetics (#248)
 - `size`, `linewidth` and `alpha` have a scale and a legend when they are mapped without one, and their legends show round numbers. `scale_size` makes the area of a point follow its value, with sizes from 5 to 20. New: `scale_size_area`, `scale_radius`, `scale_size_binned`, `scale_size_discrete`, `scale_linewidth_binned`, `scale_linewidth_discrete`, `scale_alpha_binned`, `scale_alpha_discrete`, `scale_shape_binned` and `scale_shape(solid = false)` (#250)
+- New: `scale_x_discrete` and `scale_y_discrete` choose, order and label the categories on an axis. All layers share the categories of an axis, missing values are a category, and levels that are not in the data are left out unless `drop = false` (#245)
 
 ## v1.1.0
 

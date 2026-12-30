@@ -183,6 +183,12 @@ function as_GridLayout(plot::GGPlot)
     ranges = Any[Float64[], Float64[]]
     position_opt = Dict{Symbol,Any}(k => pop!(opt, k) for k in (:x_oob, :y_oob, :x_binned, :y_binned) if haskey(opt, k))
     position_opt[:x_limits], position_opt[:y_limits] = limits
+    discrete_opt = Dict{Symbol,Dict{Symbol,Any}}(axis => pop!(opt, Symbol(axis, :_discrete), Dict{Symbol,Any}()) for axis in (:x, :y))
+    categories = Dict{Symbol,Vector{String}}()
+    for axis in (:x, :y)
+        domain = axis_categories(plot, axis, discrete_opt[axis])
+        isnothing(domain) || (categories[axis] = domain)
+    end
     edges = Dict{Symbol,Vector{Float64}}()
     for axis in (:x, :y)
         bins = binned_edges(plot, position_opt, axis)
@@ -230,7 +236,7 @@ function as_GridLayout(plot::GGPlot)
         stat_aes = filter(p -> is_after_stat(p.second), aes_dict)
         filter!(p -> !is_after_stat(p.second), aes_dict)
 
-        isnothing(plot_data) || (plot_data = scale_positions!(aes_dict, plot_data, position_opt, edges))
+        isnothing(plot_data) || (plot_data = discrete_positions!(aes_dict, scale_positions!(aes_dict, plot_data, position_opt, edges), categories))
 
         # drawing never changes the geom, so that a plot can be drawn more than once
         args_dict = resolve_position!(copy(geom.args))
@@ -509,6 +515,10 @@ function as_GridLayout(plot::GGPlot)
             makie_attr = get(_ggplot_to_makie, arg, arg)
             axis_options[Symbol(makie_attr)] = converted_value
         end
+    end
+
+    for (axis, domain) in categories
+        discrete_ticks!(axis_options, axis, domain, discrete_opt[axis])
     end
 
     for (k, title) in axis_titles

@@ -188,11 +188,9 @@ function binned_edges(plot::GGPlot, opt, axis)
     breaks, limits = opt[Symbol(axis, :_binned)], get(opt, Symbol(axis, :_limits), nothing)
     values = Float64[]
     for geom in plot.geoms
-        data = isnothing(geom.data) ? plot.data : geom.data
-        aes = get(geom.args, "inherit_aes", true) ? merge(plot.default_aes, geom.aes) : geom.aes
-        for k in intersect(axis == :x ? _x_positions : _y_positions, keys(aes))
-            isnothing(data) || is_after_stat(aes[k]) && continue
-            v = evaluate_aes(aes[k], data)
+        data, mappings = position_mappings(plot, geom, axis)
+        for m in mappings
+            v = evaluate_aes(m, data)
             nonmissingtype(eltype(v)) <: Real || throw(ArgumentError("scale_$(axis)_binned needs numbers."))
             append!(values, filter(isfinite, collect(skipmissing(v))))
         end

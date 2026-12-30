@@ -52,7 +52,7 @@ function violin_groups(aes_dict::Dict{Symbol,Pair},
         for a in (:fill, :color, :colour)
             haskey(aes_dict, a) || continue
             col = aes_dict[a][1]
-            if col != aes_dict[:x][1] && _is_discrete(plot_data[!, col])
+            if _is_discrete(plot_data[!, col]) && !same_variable(plot_data, aes_dict[a], aes_dict[:x])
                 aes_dict[:dodge] = col => identity
                 break
             end

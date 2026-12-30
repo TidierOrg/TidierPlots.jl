@@ -4,12 +4,21 @@ struct PositionSpec
 end
 
 """
-    position_dodge(; width = nothing)
+    position_dodge(; width = nothing, preserve = "single", reverse = false)
+    position_dodge2(; width = nothing, preserve = "single", padding = 0.1, reverse = false)
 
-Place overlapping groups side by side. `width` is the total width shared by the groups at
-one position, in data units (default: 90% of the distance between positions).
+Place overlapping groups side by side. `position_dodge2` leaves a gap between bars and boxes.
 
 Pass the result, or just `"dodge"`, to the `position` argument of a geom.
+
+# Arguments
+
+- `width`: the total width shared by the groups at one position, in data units (default: 90% of the distance
+  between positions, or the width of the bars)
+- `preserve`: with "single", all bars have the same width. With "total", the groups at a position share all of
+  the space, so a bar without neighbors is wider
+- `reverse`: whether the last group is on the left
+- `padding`: the part of the width of a bar that is used as a gap
 
 # Examples
 
@@ -17,9 +26,35 @@ Pass the result, or just `"dodge"`, to the `position` argument of a geom.
 penguins = penguins_data();
 ggplot(penguins, @aes(x = species, y = bill_length_mm, color = sex)) +
     geom_point(position = position_dodge(width = 0.5))
+ggplot(penguins, @aes(x = species, fill = island)) +
+    geom_bar(position = position_dodge2(preserve = "total"))
 ```
 """
-position_dodge(; width=nothing) = PositionSpec("dodge", _drop_nothing("dodge_width" => width))
+position_dodge(; width=nothing, preserve="single", reverse=false) = PositionSpec("dodge", _drop_nothing(
+    "dodge_width" => width, "dodge_preserve" => check_preserve(preserve), "position_reverse" => reverse))
+position_dodge2(; width=nothing, preserve="single", padding=0.1, reverse=false) = PositionSpec("dodge", _drop_nothing(
+    "dodge_width" => width, "dodge_preserve" => check_preserve(preserve), "dodge_padding" => padding, "position_reverse" => reverse))
+
+check_preserve(p) = string(p) in ("single", "total") ? string(p) :
+                    throw(ArgumentError("preserve should be \"single\" or \"total\", not \"$p\""))
+
+"""
+    position_jitterdodge(; jitter_width = nothing, jitter_height = 0, dodge_width = 0.75, reverse = false, seed = nothing)
+
+Place groups side by side, and move their points by a random amount. This matches points to dodged box plots.
+`jitter_width` is the largest distance that points move. The default is 40% of the space of a group.
+
+# Examples
+
+```julia
+penguins = penguins_data();
+ggplot(penguins, @aes(x = species, y = bill_length_mm, fill = sex)) +
+    geom_boxplot(outliers = false) + geom_point(position = position_jitterdodge())
+```
+"""
+position_jitterdodge(; jitter_width=nothing, jitter_height=0, dodge_width=0.75, reverse=false, seed=nothing) =
+    PositionSpec("jitterdodge", _drop_nothing("position_jitter_width" => jitter_width,
+        "position_jitter_height" => jitter_height, "dodge_width" => dodge_width, "position_reverse" => reverse, "seed" => seed))
 
 """
     position_jitter(; width = nothing, height = nothing, seed = nothing)
@@ -72,6 +107,8 @@ position_quasirandom(; width=nothing, dodge_width=nothing) =
 
 _drop_nothing(ps::Pair...) = Dict{String,Any}(k => v for (k, v) in ps if !isnothing(v))
 
+const _position_names = ("identity", "none", "dodge", "dodge2", "jitter", "jitterdodge", "nudge", "stack", "fill", "quasirandom", "beeswarm")
+
 # a position object becomes its name plus ordinary arguments, so geoms only see strings
 function resolve_position!(args_dict::Dict)
     p = get(args_dict, "position", nothing)
@@ -82,6 +119,13 @@ function resolve_position!(args_dict::Dict)
         end
     elseif p isa Symbol
         args_dict["position"] = string(p)
+    end
+    p = get(args_dict, "position", nothing)
+    if p == "dodge2"
+        args_dict["position"] = "dodge"
+        get!(args_dict, "dodge_padding", 0.1)
+    elseif !(p isa Union{Nothing,Tuple}) && !(p in _position_names)
+        throw(ArgumentError("There is no position \"$p\". Use one of $(join(repr.(_position_names), ", "))"))
     end
     return args_dict
 end
@@ -131,40 +175,81 @@ function quasirandom_offsets(v)
     return (2 .* van_der_corput.(rank) .- 1) .* density ./ maximum(density)
 end
 
+# the place of each row among the groups at the same position, and the number of these groups
+function dodge_places(df, at, groups, args_dict)
+    facets = hasproperty(df, :facet) ? df.facet : fill(1, nrow(df))
+    order = Dict(g => i for (i, g) in enumerate(sort(unique(groups))))
+    here = Dict{Any,Vector{Int}}()
+    for key in zip(facets, at, groups)
+        push!(get!(here, key[1:2], Int[]), order[key[3]])
+    end
+    foreach(v -> unique!(sort!(v)), values(here))
+    n = [length(here[key]) for key in zip(facets, at)]
+    k = [findfirst(==(order[g]), here[key]) for (key, g) in zip(zip(facets, at), groups)]
+    if get(args_dict, "dodge_preserve", "single") == "single"
+        for f in unique(facets)
+            rows = findall(isequal(f), facets)
+            n[rows] .= maximum(n[rows])
+        end
+    end
+    get(args_dict, "position_reverse", false) && (k = n .+ 1 .- k)
+    return k, n
+end
+
+function jitter!(df, args_dict, ticks)
+    rng = haskey(args_dict, "seed") ? Random.MersenneTwister(args_dict["seed"]) : Random.default_rng()
+    for (col, key) in ((:x, "position_jitter_width"), (:y, "position_jitter_height"))
+        hasproperty(df, col) || continue
+        discrete_to_position!(df, col, ticks)
+        amount = get(args_dict, key, 0.4 * resolution(df[!, col]))
+        df[!, col] = df[!, col] .+ (2 .* rand(rng, nrow(df)) .- 1) .* amount
+    end
+    return df
+end
+
+# Makie can place bars itself, unless there are options that it does not have
+function place_bars!(df, args_dict, ticks)
+    along = string(get(args_dict, "direction", "y")) == "x"
+    at, top = along ? (:y, :x) : (:x, :y)
+    position = get(args_dict, "position", "identity")
+    if position == "fill" && hasproperty(df, top)
+        keys = hasproperty(df, :facet) ? [at, :facet] : [at]
+        df = transform(groupby(df, keys), top => (y -> sum(y) == 0 ? float.(y) : y ./ sum(y)) => top)
+    end
+    moved = hasproperty(df, :dodge) && any(k -> haskey(args_dict, k), ("dodge_width", "dodge_preserve", "position_reverse", "dodge_padding"))
+    moved || return df
+
+    discrete_to_position!(df, at, ticks)
+    width = hasproperty(df, :width) ? df.width : get(args_dict, "width", resolution(df[!, at]))
+    width = width .* (1 - get(args_dict, "gap", 0.2))
+    dodge = df.dodge isa AbstractVector{<:Number} || df.dodge isa CategoricalArray ? df.dodge : CategoricalArray(df.dodge)
+    k, n = dodge_places(df, df[!, at], dodge isa CategoricalArray ? levelcode.(dodge) : dodge, args_dict)
+    df[!, at] = df[!, at] .+ get(args_dict, "dodge_width", width) .* ((k .- 0.5) ./ n .- 0.5)
+    df.__width = width ./ n .* (1 - get(args_dict, "dodge_padding", 0))
+    return select!(df, Not(:dodge))
+end
+
 function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::Dict)
     position = get(args_dict, "position", "identity")
     has_facet = hasproperty(df, :facet)
 
-    if position == "dodge" && !(visual in (:BarPlot, :BoxPlot, :Violin, :RainClouds)) && hasproperty(df, :x)
+    if visual == :BarPlot
+        df = place_bars!(df, args_dict, ticks)
+    elseif position in ("dodge", "jitterdodge") && !(visual in (:BoxPlot, :Violin, :RainClouds)) && hasproperty(df, :x)
         discrete_to_position!(df, :x, ticks)
         width = get(args_dict, "dodge_width", nothing)
         width = isnothing(width) ? 0.9 * resolution(df.x) : width
-        g = position_groups(df)
-        shift = zeros(nrow(df))
-        for facet in (has_facet ? unique(df.facet) : [nothing])
-            rows = has_facet ? findall(isequal(facet), df.facet) : collect(1:nrow(df))
-            at = Dict{Any,Vector{Any}}()
-            for i in rows
-                push!(get!(at, df.x[i], []), g[i])
-            end
-            groups = Dict(k => sort(unique(v)) for (k, v) in at)
-            n = maximum(length, values(groups); init=1)
-            for i in rows
-                k = findfirst(isequal(g[i]), groups[df.x[i]])
-                shift[i] = width * ((k - 0.5) / n - 0.5)
-            end
-        end
+        k, n = dodge_places(df, df.x, position_groups(df), args_dict)
+        shift = width .* ((k .- 0.5) ./ n .- 0.5)
         for col in intersect(_x_positions, propertynames(df))
             df[!, col] = df[!, col] .+ shift
         end
-    elseif position == "jitter"
-        rng = haskey(args_dict, "seed") ? Random.MersenneTwister(args_dict["seed"]) : Random.default_rng()
-        for (col, key) in ((:x, "position_jitter_width"), (:y, "position_jitter_height"))
-            hasproperty(df, col) || continue
-            discrete_to_position!(df, col, ticks)
-            amount = get(args_dict, key, 0.4 * resolution(df[!, col]))
-            df[!, col] = df[!, col] .+ (2 .* rand(rng, nrow(df)) .- 1) .* amount
+        if position == "jitterdodge"
+            get!(args_dict, "position_jitter_width", 0.4 * width / maximum(n))
+            jitter!(df, args_dict, ticks)
         end
+    elseif position == "jitter"
+        jitter!(df, args_dict, ticks)
     elseif position in ("quasirandom", "beeswarm")
         at, along = _is_discrete(df.y) && !_is_discrete(df.x) ? (:y, :x) : (:x, :y)
         discrete_to_position!(df, along, ticks)
@@ -190,9 +275,6 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
             end
         end
         df[!, at] = moved
-    elseif position == "fill" && visual == :BarPlot && hasproperty(df, :y)
-        keys = has_facet ? [:x, :facet] : [:x]
-        df = transform(groupby(df, keys), :y => (y -> sum(y) == 0 ? float.(y) : y ./ sum(y)) => :y)
     end
 
     for (cols, key) in ((_x_positions, "nudge_x"), (_y_positions, "nudge_y"))
@@ -231,4 +313,38 @@ end
     @test TidierPlots.resolution([3, 1, 1.5]) == 0.5
     @test plot_will_render(ggplot(penguins, @aes(x = species, y = bill_length_mm, color = sex)) +
                            geom_point(position="dodge"))
+end
+
+# issue 240
+@testitem "position_dodge2 and position_jitterdodge" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    bars(p) = only(find_axis(TidierPlots.as_GridLayout(p)).plots)
+    df = DataFrame(x=["a", "a", "b"], g=["u", "v", "v"], n=[1, 2, 3])
+    p = ggplot(df, @aes(x, n, fill = g))
+
+    # by default, all bars have the same width
+    single = bars(p + geom_col(position=position_dodge()))
+    @test single.args[1] ≈ [0.8, 1.2, 1.8]
+    @test all(≈(0.4), single.kwargs[:width])
+    total = bars(p + geom_col(position=position_dodge(preserve="total")))
+    @test total.args[1] ≈ [0.8, 1.2, 2]
+    @test total.kwargs[:width] ≈ [0.4, 0.4, 0.8]
+    @test bars(p + geom_col(position=position_dodge(reverse=true))).args[1][1:2] ≈ [1.2, 0.8]
+    @test all(≈(0.36), bars(p + geom_col(position="dodge2")).kwargs[:width])
+    @test bars(p + geom_col(width=0.5, position=position_dodge(width=1))).args[1][1:2] ≈ [0.75, 1.25]
+
+    # points that match dodged boxes
+    points = bars(p + geom_point(position=position_jitterdodge(seed=1)))
+    @test all(points.args[1][1:2] .!= [1 - 0.75 / 4, 1 + 0.75 / 4])
+    @test all(abs.(points.args[1][1:2] .- [1 - 0.75 / 4, 1 + 0.75 / 4]) .<= 0.15)
+    @test points.args[2] == [1, 2, 3]
+
+    @test_throws ArgumentError draw_ggplot(p + geom_col(position="bananas"))
+    @test_throws ArgumentError position_dodge(preserve="nope")
+    for q in (position_dodge2(preserve="total"), position_dodge2(padding=0.3), "dodge2")
+        @test plot_will_render(p + geom_col(position=q))
+        @test plot_will_render(ggplot(penguins, @aes(species, fill = sex)) + geom_bar(position=q))
+        @test plot_will_render(ggplot(penguins, @aes(species, body_mass_g, fill = sex)) + geom_boxplot(position=q))
+        @test plot_will_render(ggplot(penguins, @aes(body_mass_g, fill = sex)) + geom_histogram(position=q))
+    end
 end

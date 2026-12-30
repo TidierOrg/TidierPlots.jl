@@ -256,6 +256,9 @@ function dodged(plot_data, at, args_dict, ticks, width)
         groups = position_groups(out)
         n = maximum(length(unique(groups[out[!, at] .== v])) for v in unique(out[!, at]))
         options = Dict{Any,Any}("position" => "dodge", "dodge_width" => get(args_dict, :dodge_width, width))
+        for k in (:dodge_preserve, :position_reverse)
+            haskey(args_dict, k) && (options[string(k)] = args_dict[k])
+        end
         out = apply_position!(out, options, :Rangebars, ticks)
         args_dict[:position] = "identity"
         width /= n

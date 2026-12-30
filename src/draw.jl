@@ -379,6 +379,10 @@ function as_GridLayout(plot::GGPlot)
         merge!(args_dict_makie, get(stat_args, :makie_options, Dict{Symbol,Any}()))
 
         aes_df = apply_position!(aes_df, Dict{Any,Any}(string(k) => v for (k, v) in stat_args), visual, layer_axes)
+        if hasproperty(aes_df, :__width)
+            aes_df.width = aes_df.__width
+            args_dict_makie[:gap] = 0
+        end
 
         verbose[] && println("Built aes df:")
         verbose[] && @glimpse(aes_df)

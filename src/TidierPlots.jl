@@ -204,7 +204,7 @@ export geom_ecdf
 
 # positions
 
-export position_dodge, position_fill, position_identity, position_jitter, position_nudge, position_quasirandom, position_stack
+export position_dodge, position_dodge2, position_jitterdodge, position_fill, position_identity, position_jitter, position_nudge, position_quasirandom, position_stack
 
 # coordinate systems
 

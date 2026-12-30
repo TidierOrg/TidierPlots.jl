@@ -29,6 +29,7 @@ Geoms
 
 - All geoms have `show_legend`, `key_glyph` (with the `draw_key_*` functions) and `na_rm`. Rows with missing positions are left out with a warning, and lines have a gap there (#238)
 - Ranges, crossbars, error bars and ribbons with `xmin` and `xmax` are horizontal, all geoms have `orientation = "y"`, and areas and ribbons have an outline with `color` and `outline_type` (#235)
+- New: `position_dodge2` and `position_jitterdodge`, and `preserve` and `reverse` of `position_dodge`. Unknown positions are an error (#240)
 
 ## v1.1.0
 

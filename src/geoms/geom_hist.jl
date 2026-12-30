@@ -12,7 +12,7 @@ Represents data as a histogram.
 
 # Required Aesthetics
 
-- `x`
+- `x`, or `y` for a horizontal version
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -21,7 +21,8 @@ Represents data as a histogram.
 
 # Optional Arguments
 
-- `bins`: number of bins or a vector of bin edges
+- `breaks`: the edges of the bins, or a function that calculates them from the range of the data
+- `bins`: number of bins (15 by default) or a vector of bin edges
 - `binwidth`: width of each bin (alternative to bins)
 - `center`: value that should be at the center of a bin (useful for discrete data)
 - `boundary`: value that should be at the edge of a bin
@@ -42,6 +43,9 @@ ggplot(penguins, @aes(x = bill_length_mm)) +
 
 ggplot(penguins, @aes(x = bill_length_mm)) +
     geom_histogram(normalization=:probability, bins=20)
+
+# with a logarithmic scale, the bins are equally wide on the scale
+ggplot(penguins, @aes(y = body_mass_g)) + geom_histogram(bins = 10) + scale_y_log10()
 
 # For discrete/integer data, use center to align bars with tick marks
 # This centers a bin on 0, so tick marks appear at bar centers
@@ -86,7 +90,7 @@ Show the counts of a histogram as a line. This makes it easier to compare groups
 
 # Required Aesthetics
 
-- `x`
+- `x`, or `y` for a horizontal version
 
 # Optional Aesthetics (see [`aes`](@ref))
 

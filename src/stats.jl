@@ -13,6 +13,35 @@ function group_codes(df::DataFrame)
 end
 
 """
+Internal function. The transformation of an axis and its inverse, for statistics that are calculated on the scale.
+"""
+function scale_functions(args_dict, axis)
+    f = get(get(args_dict, :scales, Dict()), axis, identity)
+    inverse = Makie.inverse_transform(f)
+    return isnothing(inverse) || f === identity ? (identity, identity) : (f, inverse)
+end
+
+# the data with a column on the scale of its axis, without the values that the scale does not have
+function on_scale(plot_data, col, f)
+    f === identity && return plot_data
+    values = map(plot_data[!, col]) do v
+        try
+            Float64(f(v))
+        catch e
+            e isa DomainError ? NaN : rethrow()
+        end
+    end
+    keep = isfinite.(values)
+    if !all(keep)
+        n = count(!, keep)
+        @warn "Removed $n row$(n == 1 ? "" : "s") with values that are not on the scale of the $col axis."
+    end
+    plot_data = plot_data[keep, :]
+    plot_data[!, col] = values[keep]
+    return plot_data
+end
+
+"""
 Internal function. The edges of the bins of a histogram that covers `range`.
 """
 function bin_edges(range; bins=nothing, binwidth=nothing, center=nothing, boundary=nothing)
@@ -49,12 +78,21 @@ function bin_index(v, edges, closed="left")
     end
 end
 
-const _bin_options = [:bins, :binwidth, :center, :boundary, :closed, :normalization]
+const _bin_options = [:breaks, :bins, :binwidth, :center, :boundary, :closed, :normalization]
 
 # counts in each bin for every group: one row for each group and bin
 function bin_groups(args_dict, plot_data, range)
     opts = Dict(k => pop!(args_dict, k, nothing) for k in _bin_options)
-    edges = bin_edges(range; bins=opts[:bins], binwidth=opts[:binwidth],
+    # bins are equally wide on the scale of the axis
+    f, inverse = scale_functions(args_dict, :x)
+    if f !== identity
+        plot_data = on_scale(plot_data, :x, f)
+        range = extrema(plot_data.x)
+    end
+    bins = something(opts[:breaks], opts[:bins], Some(nothing))
+    bins isa Function && (bins = bins(inverse.(range)))
+    bins isa AbstractVector && (bins = f.(sort(bins)))
+    edges = bin_edges(range; bins=bins, binwidth=opts[:binwidth],
         center=opts[:center], boundary=opts[:boundary])
     shifted = any(!isnothing, (opts[:binwidth], opts[:center], opts[:boundary]))
     closed = something(opts[:closed], shifted ? "right" : "left")
@@ -79,7 +117,13 @@ function bin_groups(args_dict, plot_data, range)
             count=counts, density=density, ncount=counts ./ maximum(counts), ndensity=density ./ maximum(density),
             code=code, group=fill(plot_data.group[first(rows)], length(widths))))
     end
-    return reduce(vcat, out), edges
+    out = reduce(vcat, out)
+    if f !== identity
+        lo, hi = inverse.(out.x .- out.width ./ 2), inverse.(out.x .+ out.width ./ 2)
+        out.x, out.width = (lo .+ hi) ./ 2, hi .- lo
+        edges = inverse.(edges)
+    end
+    return out, edges
 end
 
 function stat_bin(aes_dict, args_dict, required_aes, plot_data)
@@ -181,7 +225,7 @@ function stat_align(aes_dict, args_dict, required_aes, plot_data)
     top = Dict(v => 0.0 for v in at)
     out = DataFrame[]
     # the last group is at the bottom
-    for g in sort(groups; by=g -> -codes[g])
+    for g in sort(groups; by=g -> get(args_dict, :position_reverse, false) ? codes[g] : -codes[g])
         d = sort(plot_data[isequal.(plot_data.group, g), :], :x)
         xs = [v for v in at if first(d.x) <= v <= last(d.x)]
         y = [interpolate(d, v) for v in xs]

@@ -77,18 +77,27 @@ Move everything in a layer by a fixed distance, in data units.
 position_nudge(; x=0, y=0) = PositionSpec("nudge", Dict{String,Any}("nudge_x" => x, "nudge_y" => y))
 
 """
-    position_stack()
+    position_stack(; vjust = 1, reverse = false)
+    position_fill(; vjust = 1, reverse = false)
 
-Stack overlapping groups on top of each other. The first group is at the top, as in ggplot2.
-"""
-position_stack() = PositionSpec("stack", Dict{String,Any}())
+Stack overlapping groups on top of each other. The first group is at the top, as in ggplot2. `position_fill` also scales
+every stack to a height of 1.
 
-"""
-    position_fill()
+- `vjust`: where points, lines and text are in their part of the stack, from 0 (the bottom) to 1 (the top)
+- `reverse`: whether the first group is at the bottom
 
-Stack overlapping groups and scale every stack to a height of 1.
+# Examples
+
+```julia
+df = DataFrame(x = ["a", "a", "b", "b"], n = [3, 5, 2, 4], g = ["u", "v", "u", "v"]);
+ggplot(df, @aes(x = x, y = n, fill = g)) + geom_col() +
+    geom_text(@aes(label = n), position = position_stack(vjust = 0.5), color = "white")
+```
 """
-position_fill() = PositionSpec("fill", Dict{String,Any}())
+position_stack(; vjust=1, reverse=false) =
+    PositionSpec("stack", Dict{String,Any}("stack_vjust" => vjust, "position_reverse" => reverse))
+position_fill(; vjust=1, reverse=false) =
+    PositionSpec("fill", Dict{String,Any}("stack_vjust" => vjust, "position_reverse" => reverse))
 
 """
     position_identity()
@@ -207,6 +216,32 @@ function jitter!(df, args_dict, ticks)
     return df
 end
 
+# points, lines and text get the place that they have in stacked bars
+function stack_rows!(df, args_dict, fill_up)
+    facets = hasproperty(df, :facet) ? df.facet : fill(1, nrow(df))
+    codes = group_codes(df)
+    get(args_dict, "position_reverse", false) && (codes = -codes)
+    y, vjust = Float64.(df.y), get(args_dict, "stack_vjust", 1)
+    tops, totals = Dict{Any,Float64}(), Dict{Any,Float64}()
+    where(i) = (facets[i], df.x[i], y[i] < 0)
+    out = similar(y)
+    # the last group is at the bottom
+    for i in sortperm(collect(zip(-codes, -(1:nrow(df)))))
+        lo = get(tops, where(i), 0.0)
+        out[i] = lo + vjust * y[i]
+        tops[where(i)] = lo + y[i]
+    end
+    if fill_up
+        for i in eachindex(y)
+            key = where(i)[1:2]
+            total = abs(get(tops, (key..., false), 0.0)) + abs(get(tops, (key..., true), 0.0))
+            total == 0 || (out[i] /= total)
+        end
+    end
+    df.y = out
+    return df
+end
+
 # Makie can place bars itself, unless there are options that it does not have
 function place_bars!(df, args_dict, ticks)
     along = string(get(args_dict, "direction", "y")) == "x"
@@ -217,6 +252,16 @@ function place_bars!(df, args_dict, ticks)
         df = transform(groupby(df, keys), top => (y -> sum(y) == 0 ? float.(y) : y ./ sum(y)) => top)
     end
     moved = hasproperty(df, :dodge) && any(k -> haskey(args_dict, k), ("dodge_width", "dodge_preserve", "position_reverse", "dodge_padding"))
+    just = get(args_dict, "just", 0.5)
+    if just != 0.5
+        # to the left or right of the place on the axis
+        discrete_to_position!(df, at, ticks)
+        w = hasproperty(df, :width) ? df.width : get(args_dict, "width", resolution(df[!, at]))
+        w = w .* (1 - get(args_dict, "gap", 0.2))
+        haskey(args_dict, "width") || hasproperty(df, :width) || (args_dict["width"] = resolution(df[!, at]))
+        df[!, at] = df[!, at] .+ w .* (0.5 - just)
+        moved || (df.__width = w isa AbstractVector ? w : fill(w, nrow(df)))
+    end
     moved || return df
 
     discrete_to_position!(df, at, ticks)
@@ -235,6 +280,8 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
 
     if visual == :BarPlot
         df = place_bars!(df, args_dict, ticks)
+    elseif position in ("stack", "fill") && !(visual in (:Ribbon, :Poly)) && hasproperty(df, :x) && hasproperty(df, :y)
+        df = stack_rows!(df, args_dict, position == "fill")
     elseif position in ("dodge", "jitterdodge") && !(visual in (:BoxPlot, :Violin, :RainClouds)) && hasproperty(df, :x)
         discrete_to_position!(df, :x, ticks)
         width = get(args_dict, "dodge_width", nothing)
@@ -347,4 +394,53 @@ end
         @test plot_will_render(ggplot(penguins, @aes(species, body_mass_g, fill = sex)) + geom_boxplot(position=q))
         @test plot_will_render(ggplot(penguins, @aes(body_mass_g, fill = sex)) + geom_histogram(position=q))
     end
+end
+
+# issue 228
+@testitem "stacks and bars" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    axis(p) = find_axis(TidierPlots.as_GridLayout(p))
+    drawn(p) = axis(p).plots
+    df = DataFrame(x=["a", "a", "b", "b"], n=[3, 5, 2, 4], g=["u", "v", "u", "v"])
+    p = ggplot(df, @aes(x, n, fill = g))
+
+    # the first group is at the top
+    ys(position) = reduce(vcat, [s.args[2] for s in drawn(p + geom_text(aes(label=:n), position=position))])
+    @test ys("stack") == [8, 5, 6, 4]
+    @test ys(position_stack(vjust=0.5)) == [6.5, 2.5, 5, 2]
+    @test ys(position_stack(reverse=true)) == [3, 8, 2, 6]
+    @test ys(position_fill(vjust=0)) ≈ [5 / 8, 0, 4 / 6, 0]
+    @test only(drawn(p + geom_col())).kwargs[:stack] == [2, 1, 2, 1]
+    @test only(drawn(p + geom_col(position=position_stack(reverse=true)))).kwargs[:stack] == [1, 2, 1, 2]
+    lines = drawn(ggplot(df, @aes(x, n, color = g)) + geom_line(position="stack"))
+    @test sort([l.args[2] for l in lines]) == [[5, 4], [8, 6]]
+    areas = DataFrame(x=[1, 2, 1, 2], y=1:4, g=["u", "u", "v", "v"])
+    upper(a) = [b.args[3] for b in drawn(ggplot(areas, @aes(x, y, fill = g)) + a)]
+    @test upper(geom_area()) == [[4, 6], [3, 4]] || upper(geom_area()) == [[3, 4], [4, 6]]
+    @test sort(upper(geom_area(position=position_stack(reverse=true)))) == [[1, 2], [4, 6]]
+
+    # just
+    @test only(drawn(p + geom_col(just=0))).args[1] ≈ [1.4, 1.4, 2.4, 2.4]
+    @test only(drawn(p + geom_col(just=1, width=0.5))).args[1] ≈ [0.75, 0.75, 1.75, 1.75]
+    @test axis(p + geom_col(just=0)).kwargs[:xticks] == (1:2, ["a", "b"])
+    @test plot_will_render(p + geom_col(just=0, position="dodge"))
+
+    # histograms along y, with breaks
+    h = ggplot(penguins, @aes(y = body_mass_g)) + geom_histogram(breaks=[2500, 4000, 6500])
+    @test only(drawn(h)).kwargs[:direction] == :x
+    @test only(drawn(h)).args[1] ≈ [3250, 5250]
+    @test sum(only(drawn(h)).args[2]) == nrow(penguins)
+    @test axis(h).kwargs[:xlabel] == "count"
+    @test plot_images_equal(ggplot(penguins, @aes(body_mass_g)) + geom_freqpoly() + coord_flip(),
+        ggplot(penguins, @aes(y = body_mass_g)) + geom_freqpoly())
+
+    # bins are equally wide on the scale
+    logs = DataFrame(x=[1.0, 10, 100, 1000, 10000])
+    bars = only(drawn(ggplot(logs, @aes(x)) + geom_histogram(bins=4) + scale_x_log10()))
+    @test bars.args[2] == [1, 1, 1, 2]
+    @test bars.kwargs[:width] ≈ [9, 90, 900, 9000]
+    @test bars.args[1] ≈ [5.5, 55, 550, 5500]
+    logs.x[1] = 0
+    @test_logs (:warn, r"Removed 1 row") match_mode=:any drawn(ggplot(logs, @aes(x)) + geom_histogram() + scale_x_log10())
+    @test plot_will_render(ggplot(penguins, @aes(body_mass_g, color = species)) + geom_freqpoly() + scale_x_log10())
 end

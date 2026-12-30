@@ -358,6 +358,7 @@ function as_GridLayout(plot::GGPlot)
         # after all edits have been made, apply the post_function. It can use options that
         # are not passed to Makie
         stat_args = Dict{Symbol,Any}(Symbol(k) => v for (k, v) in args_dict)
+        stat_args[:scales] = Dict(axis => get(opt, Symbol(sideways ? _swapped_aes[axis] : axis, :scale), identity) for axis in (:x, :y))
         aes_dict, stat_args, required_aes, aes_df =
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
         apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)
@@ -487,7 +488,7 @@ function as_GridLayout(plot::GGPlot)
             hasproperty(drawn, a) && n in supported_kwargs && get!(args_dict_makie, n, maximum(drawn[!, a]))
         end
         # the first group is at the top of a stack
-        visual == :BarPlot && hasproperty(drawn, :stack) && (drawn.stack = maximum(drawn.stack) + 1 .- drawn.stack)
+        visual == :BarPlot && hasproperty(drawn, :stack) && !get(stat_args, :position_reverse, false) && (drawn.stack = maximum(drawn.stack) + 1 .- drawn.stack)
 
         hasproperty(drawn, :facet) && (drawn.facet = Any[facet_positions[k] for k in drawn.facet])
         hasproperty(drawn, :facet) || (drawn.facet = Any[(1, 1) for _ in 1:nrow(drawn)])

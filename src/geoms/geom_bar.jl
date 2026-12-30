@@ -172,6 +172,7 @@ grouping variable to `dodge` within the aesthetic.
 
 # Optional Arguments
 
+- `just`: where the bar is, from 0 (to the right of its place on the axis) to 1 (to the left). The default is 0.5
 - `position`: "stack" (default), "dodge", "fill" or "identity"
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`
@@ -273,6 +274,7 @@ grouping variable to `dodge` within the aesthetic.
 
 # Optional Arguments
 
+- `just`: where the bar is, from 0 (to the right of its place on the axis) to 1 (to the left). The default is 0.5
 - `position`: "stack" (default), "dodge", "fill" or "identity"
 - `stroke` / `strokewidth`
 - `strokecolor` / `strokecolour`

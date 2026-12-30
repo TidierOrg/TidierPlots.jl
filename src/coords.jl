@@ -240,7 +240,7 @@ function polar_shapes(l::LayerSpec)
             push!(ys, y[i-1] + t * (y[i] - y[i-1]))
         end
         return [(:Lines, xs, ys, k)]
-    elseif l.visual in (:Scatter, :Text, :TextLabel, :LineSegments)
+    elseif l.visual in (:Scatter, :Text, :TextLabel, :LineSegments, :ArrowPath)
         return [(l.visual, l.args[1], l.args[2], l.kwargs)]
     end
     throw(ArgumentError("coord_polar does not support this geom (drawn with $(l.visual))"))

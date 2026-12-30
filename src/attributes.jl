@@ -24,6 +24,8 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_density2d" => LineElement,
   "geom_density2d_filled" => MarkerElement,
   "geom_segment" => LineElement,
+  "geom_spoke" => LineElement,
+  "geom_curve" => LineElement,
   "geom_area" => MarkerElement,
   "geom_ribbon" => MarkerElement,
   "geom_linerange" => LineElement,
@@ -84,6 +86,8 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_density2d" => Dict(:linestyle => nothing),
   "geom_density2d_filled" => Dict(:marker => :rect, :markersize => 12),
   "geom_segment" => Dict(:linestyle => nothing),
+  "geom_spoke" => Dict(:linestyle => nothing),
+  "geom_curve" => Dict(:linestyle => nothing),
   "geom_area" => Dict(:marker => :rect, :markersize => 12),
   "geom_ribbon" => Dict(:marker => :rect, :markersize => 12),
   "geom_linerange" => Dict(:linestyle => nothing),
@@ -128,7 +132,9 @@ const _ggplot_to_makie = Dict{Symbol,Symbol}(
   :glowcolour => :glowcolor,
   :errorbar_direction => :direction,
   :palette => :colormap,
-  :breaks => :levels
+  :breaks => :levels,
+  :lineend => :linecap,
+  :linejoin => :joinstyle
 );
 
 
@@ -245,6 +251,7 @@ const _internal_geom_options = Symbol[
   :inherit_aes,
   :jitter_height, :jitter_width,
   :key_glyph,
+  :arrow, :curve,
   :lower,
   :method,
   :na_rm, :nudge_x, :nudge_y,

@@ -33,6 +33,9 @@ Represents data as connected points in the order of the variable on the x-axis.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples
@@ -109,6 +112,9 @@ Represents data as a stairstep plot.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `direction`: "vh" (default) goes up first, "hv" goes across first, and "mid" steps halfway
 - `alpha`
 
@@ -178,6 +184,9 @@ Represents data as connected points in the order in which they appear in the dat
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples

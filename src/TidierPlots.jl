@@ -116,6 +116,7 @@ include("geoms/geom_contour.jl")
 include("geoms/geom_jitter.jl")
 include("geoms/geom_quasirandom.jl")
 include("geoms/geom_segment.jl")
+include("paths.jl")
 include("geoms/geom_area.jl")
 include("geoms/geom_ribbon.jl")
 include("geoms/geom_linerange.jl")
@@ -189,6 +190,7 @@ export geom_density2d_filled
 export geom_jitter
 export geom_quasirandom
 export geom_segment
+export geom_curve, geom_spoke, arrow
 export geom_area
 export geom_ribbon
 export geom_linerange

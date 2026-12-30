@@ -48,6 +48,7 @@ Geoms
 - New: `stat_manual`, `stat_connect`, `stat_align` and `stat_unique` (#227)
 - New: `geom_function` and `stat_function` (#216)
 - New: `geom_raster` (#220)
+- New: `geom_curve` and `geom_spoke`, and an `arrow()` for `geom_segment`, `geom_path`, `geom_line` and `geom_step`. `lineend` and `linejoin` can be used for lines (#218)
 
 ## v1.1.0
 

@@ -35,6 +35,10 @@ end
 function convert_argument(value, arg, makie_attr, geom_name)
     makie_attr == :linestyle && return to_linestyle(value)
     makie_attr == :marker && return to_marker(value)
+    makie_attr == :linecap && return Symbol(value)
+    makie_attr == :joinstyle && return get(_joinstyles, string(value)) do
+        throw(ArgumentError("linejoin should be \"round\", \"mitre\" or \"bevel\", not \"$value\""))
+    end
     if makie_attr in _color_aes || endswith(string(makie_attr), "color")
         return value isa Union{AbstractString,Symbol} ? try_convert(Colors.RGBA, value, arg, geom_name) : value
     end
@@ -560,6 +564,9 @@ function as_GridLayout(plot::GGPlot)
                     visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
                     visual == :Ribbon ? ribbon_layers(required_aes_data, options) :
                     [LayerSpec(visual, required_aes_data, options)]
+            if haskey(stat_args, :arrow) || haskey(stat_args, :curve)
+                specs = [add_arrows(l, get(stat_args, :arrow, nothing), get(stat_args, :curve, nothing)) for l in specs]
+            end
             sideways && (specs = flip_layer.(specs))
             append!(get!(layers, key.facet, LayerSpec[]), specs)
 

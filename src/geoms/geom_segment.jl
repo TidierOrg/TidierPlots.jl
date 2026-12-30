@@ -46,6 +46,8 @@ Draws line segments between pairs of points.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples

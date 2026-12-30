@@ -248,12 +248,23 @@ function as_GridLayout(plot::GGPlot)
 
         raw_aes = Dict{Symbol,Pair}((k == :colour ? :color : k) => v for (k, v) in aes_dict)
 
-        # these are added when the statistic of the geom has been calculated
-        stat_aes = filter(p -> is_after_stat(p.second), aes_dict)
-        filter!(p -> !is_after_stat(p.second), aes_dict)
+        # values of the theme are the same as arguments
+        layer_args = copy(geom.args)
+        for (k, mapping) in collect(aes_dict)
+            last(mapping) isa FromTheme || continue
+            layer_args[string(k)] = merge(_geom_theme, get(opt, :_geom_theme, Dict{Symbol,Any}()))[last(mapping).name]
+            delete!(aes_dict, k)
+            delete!(raw_aes, k)
+        end
+
+        # these are added when the statistic of the geom has been calculated, or when scales have been applied
+        stat_aes = Dict{Symbol,Pair}(k => stat_stage(v) for (k, v) in aes_dict if !isnothing(stat_stage(v)))
+        scale_aes = Dict{Symbol,Pair}(k => scale_stage(v) for (k, v) in aes_dict if !isnothing(scale_stage(v)))
+        filter!(p -> !(last(p.second) isa Union{AfterStat,AfterScale}), aes_dict)
+        filter!(p -> !(last(p.second) isa AfterScale), raw_aes)
 
         # drawing never changes the geom, so that a plot can be drawn more than once
-        args_dict = resolve_position!(copy(geom.args))
+        args_dict = resolve_position!(layer_args)
         sideways = !isnothing(plot_data) && is_sideways(geom_name, aes_dict, args_dict, plot_data)
         layer_axes = Dict{Symbol,Any}() # options for the axes that this layer adds
 
@@ -475,6 +486,11 @@ function as_GridLayout(plot::GGPlot)
             get(stat_args, :show_legend, true) || continue
             add_guide!(guides, options, guide_geom, layer, col, aes_df[!, col], drawn[!, col], args_dict_makie;
                 glyph=get(stat_args, :key_glyph, nothing))
+        end
+
+        if !isempty(scale_aes)
+            apply_after_scale!(drawn, scale_aes, ggplot_to_makie_geom, args_dict_makie, geom_name)
+            hasproperty(drawn, :strokecolor) && !hasproperty(drawn, :strokewidth) && get!(args_dict_makie, :strokewidth, 1)
         end
 
         has_fill = hasproperty(drawn, :color) || haskey(args_dict_makie, :color)

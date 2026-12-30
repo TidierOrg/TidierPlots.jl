@@ -200,7 +200,20 @@ function stat_boxplot(aes_dict, args_dict, required_aes, plot_data)
     most = maximum(length(p.rows) for p in places)
     plot_data.width = zeros(nrow(plot_data))
     plot_data.group = Vector{Any}(plot_data.group)
+    weights = row_weights(plot_data)
+    for k in (:ymin, :lower, :middle, :upper, :ymax, :notchlower, :notchupper)
+        plot_data[!, k] = zeros(nrow(plot_data))
+    end
     for p in places
+        y = Float64.(plot_data.y[p.rows])
+        q1, q2, q3 = (weighted_quantile(y, weights[p.rows], q) for q in (0.25, 0.5, 0.75))
+        reach = get(args_dict, :range, 1.5) * (q3 - q1)
+        inside = reach == 0 ? y : filter(v -> q1 - reach <= v <= q3 + reach, y)
+        notch = 1.58 * (q3 - q1) / sqrt(length(y))
+        for (k, v) in (:ymin => minimum(inside), :lower => q1, :middle => q2, :upper => q3, :ymax => maximum(inside),
+            :notchlower => q2 - notch, :notchupper => q2 + notch)
+            plot_data[p.rows, k] .= v
+        end
         plot_data.x[p.rows] .= p.center
         plot_data.width[p.rows] .= p.width * (vary ? sqrt(length(p.rows) / most) : 1)
         plot_data.group[p.rows] .= p.rows[1]

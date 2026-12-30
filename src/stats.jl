@@ -173,6 +173,7 @@ function stat_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
     at = unique(x)
     y = [w[searchsortedlast(x, v)] / w[end] for v in at]
     out = DataFrame(x=vcat(lo - pad, at, hi + pad), y=vcat(0.0, y, 1.0))
+    out.ecdf, out.n = copy(out.y), fill(length(x), nrow(out))
     out.group = fill(first(plot_data.group), nrow(out))
     get!(args_dict, :step, :post)
     return (aes_dict, args_dict, ["x", "y"], out)
@@ -187,6 +188,7 @@ end
 function stat_qq(aes_dict, args_dict, required_aes, plot_data)
     y = sort(Float64.(plot_data.sample))
     out = DataFrame(x=quantile.(Normal(), plotting_positions(length(y))), y=y)
+    out.sample, out.theoretical = copy(out.y), copy(out.x)
     out.group = fill(first(plot_data.group), nrow(out))
     return (aes_dict, args_dict, ["x", "y"], out)
 end
@@ -198,7 +200,7 @@ function stat_qq_line(aes_dict, args_dict, required_aes, plot_data)
     z = quantile.(Normal(), [0.25, 0.75])
     slope = (q[2] - q[1]) / (z[2] - z[1])
     ends = quantile.(Normal(), plotting_positions(length(y))[[1, end]])
-    out = DataFrame(x=ends, y=q[1] .+ slope .* (ends .- z[1]))
+    out = DataFrame(x=ends, y=q[1] .+ slope .* (ends .- z[1]), slope=slope, intercept=q[1] - slope * z[1])
     out.group = fill(first(plot_data.group), 2)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
@@ -209,6 +211,7 @@ function stat_sum(aes_dict, args_dict, required_aes, plot_data)
     plot_data.__weight = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
     out = combine(groupby(plot_data, setdiff(propertynames(plot_data), [:weight, :__weight])), :__weight => sum => :markersize)
     out.n = out.markersize
+    transform!(groupby(out, intersect([:group], propertynames(out))), :n => (n -> n ./ sum(n)) => :prop)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
@@ -271,6 +274,14 @@ function stat_tile(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["points"], select!(out, Not(intersect([:x, :y, :width, :height], propertynames(out)))))
 end
 
+# the same counts as shares, and relative to the highest one
+function count_variables!(out)
+    out.density = out.count ./ sum(out.count)
+    out.ncount = out.count ./ maximum(out.count)
+    out.ndensity = out.density ./ maximum(out.density)
+    return out
+end
+
 function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
@@ -296,6 +307,7 @@ function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     out = DataFrame(
         points=[Rect2f(e[i], f[j], e[i+1] - e[i], f[j+1] - f[j]) for (i, j) in cells],
         color=[counts[k] for k in cells], count=[counts[k] for k in cells], group=1)
+    count_variables!(out)
     return (aes_dict, args_dict, ["points"], out)
 end
 

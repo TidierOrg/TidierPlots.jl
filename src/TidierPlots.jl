@@ -147,7 +147,7 @@ export theme
 
 export draw_ggplot, ggplot, ggsave
 export TidierPlots_set
-export @aes, @es, aes, after_stat
+export @aes, @es, aes, after_stat, after_scale, stage, from_theme
 export geom_template
 export plot_layout
 

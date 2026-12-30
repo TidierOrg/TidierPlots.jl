@@ -11,6 +11,7 @@ Data and aesthetics
 - `geom_segment`, `geom_rect` and `geom_polygon` accept calculated aesthetics, such as `@aes(xend = x + 1)` (#236)
 - `ggplot()` accepts positional aesthetics, as in `ggplot(df, @aes(x, y))`, and data can be any table, such as a NamedTuple of vectors. Titles show the expression of a calculation, and "count" or "density" for values that a geom calculates (#241)
 - All geoms that calculate something use the `weight` aesthetic, and there is a warning for aesthetics that a layer does not use (#230)
+- New: `after_scale`, `stage` and `from_theme`, and `after_stat` has the calculated variables of all statistics (#237)
 
 Scales
 

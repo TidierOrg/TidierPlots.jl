@@ -213,6 +213,8 @@ function stat_smooth(aes_dict, args_dict, required_aes, plot_data)
             fit_model(method, x, y, x̂; level, options...)
         end
         curve = DataFrame(x=back_x.(x̂), y=back_y.(fitted[1]), lower=back_y.(fitted[2]), upper=back_y.(fitted[3]))
+        curve.ymin, curve.ymax = copy(curve.lower), copy(curve.upper)
+        curve.se = (fitted[3] .- fitted[2]) ./ (2 * quantile(Normal(), (1 + level) / 2))
         curve.group = fill(first(g.group), nrow(curve))
         # a loess curve ends where the data ends
         push!(out, curve[.!isnan.(curve.y), :])

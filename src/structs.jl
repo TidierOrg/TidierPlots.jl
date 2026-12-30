@@ -27,6 +27,15 @@ Base.@kwdef struct FacetOptions
     free_y::Bool = false
     labels::Symbol = :all # where the strips are
     labeller::Any = nothing
+    space_x::Bool = false
+    space_y::Bool = false
+    axes::String = "margins"
+    axis_labels::String = "all"
+    strip_position::String = "top"
+    dir::String = "lt"
+    as_table::Bool = true
+    margins::Union{Bool,Vector{String}} = false
+    drop::Bool = true
 end
 
 struct GGPlot

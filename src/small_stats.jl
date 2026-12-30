@@ -124,7 +124,7 @@ ggplot(df, @aes(x, y, color = g)) + stat_align(geom = "point")
     @test only(drawn(p + stat_manual(fun=middle))).args[1] == [2.25]
     @test only(drawn(p + stat_manual(fun=middle, args=(f=2,)))).args[1] == [4.5]
     text = drawn(p + stat_manual(@aes(label = after_stat(n), group = g), fun=middle, geom="text"))
-    @test [q.kwargs[:text] for q in text] == ["3", "1"]
+    @test [only(q.kwargs[:text]) for q in text] == ["3", "1"]
     hull = p + aes(fill=:g) + stat_manual(fun=d -> vcat(d, d[1:1, :]), geom="polygon")
     @test plot_will_render(hull)
     @test_throws "stat_manual" draw_ggplot(p + stat_manual(fun=d -> 1))

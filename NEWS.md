@@ -55,6 +55,7 @@ Geoms
 - New: shapes by number (0 to 25) or character, line types by number or as strings such as "1343", `distribution` and `dparams` in `geom_qq` and `geom_qq_line`, and `outside` in `geom_rug` (#239)
 - `facet_wrap` and `facet_grid` accept several variables, functions of columns with `vars` or `@vars`, and formulas. The rows and columns of `facet_grid` can be given without names. Combinations and levels that are not in the data have no panel in `facet_wrap`, and unknown arguments are errors (#253)
 - New: the `labeller` argument of facets, with `label_value`, `label_both`, `label_context`, `label_wrap_gen`, `as_labeller` and `labeller` (#254)
+- Facets have one title for each axis, and axes only at the edges when scales are fixed. New arguments: `space`, `axes`, `axis_labels`, `as_table`, `drop`, `margins` (`facet_grid`), `dir` and `strip_position` (`facet_wrap`). `facet_wrap` chooses a grid that is close to a square, free scales in `facet_grid` are shared by a row or column, free axes only show their own categories, and `switch = "x"` and `"y"` are no longer confused. New: `facet_null` (#255)
 
 ## v1.1.0
 

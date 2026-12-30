@@ -192,7 +192,7 @@ strip_text(labeller, side, variables, values_) = _join_text(side_labeller(labell
     @test_throws ArgumentError text(3)
 
     p = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point()
-    strips(f) = Set(c[2].kwargs[:text] for c in TidierPlots.as_GridLayout(p + f).content if c[2].type == :Label)
+    strips(f) = Set(c[2].kwargs[:text] for c in TidierPlots.as_GridLayout(p + f).content[1][2].content if c[2].type == :Label)
     @test strips(facet_wrap(:sex, labeller=label_both)) == Set(["sex: male", "sex: female"])
     @test "Species: Adelie" in strips(facet_grid(vars(Species=:species), :sex, labeller=label_both))
     @test plot_will_render(p + facet_grid(:sex, :species, labeller=labeller(sex=Dict("male" => Makie.rich("M", font=:bold)))))

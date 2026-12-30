@@ -16,7 +16,8 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
     theme = length(themes) == 0 ? x.theme : themes[end]
 
     facet = [i for i in y if i isa FacetOptions]
-    facet_options = length(facet) == 0 ? x.facet_options : facet[end]
+    facet_options = length(facet) == 0 ? x.facet_options :
+                    isempty(facet_variables(facet[end])) ? nothing : facet[end]
 
     # copies, so that adding to a plot does not change the original
     opt = copy(x.axis_options.opt)

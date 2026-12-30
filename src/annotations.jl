@@ -56,14 +56,14 @@ function spec_ranges(l::LayerSpec)
 end
 
 # the ends of an axis: its limits, or the data and a margin on the scale of the axis
-function panel_range(data, limit, scale)
+function panel_range(data, limit, scale; margin=(0.05, 0.05))
     data = filter(isfinite, data)
     a, b = limit isa Union{Tuple,AbstractVector} && length(limit) == 2 ? limit : (nothing, nothing)
     f, inverse = scale_functions(Dict(:scales => Dict(:x => scale)), :x)
     lo, hi = isempty(data) ? (0.0, 1.0) : f.(extrema(data))
     lo, hi = minmax(lo, hi)
-    pad = lo == hi ? 0.5 : 0.05 * (hi - lo)
-    lo, hi = minmax(inverse(lo - pad), inverse(hi + pad))
+    below, above = lo == hi ? (0.5, 0.5) : Tuple(margin) .* (hi - lo)
+    lo, hi = minmax(inverse(lo - below), inverse(hi + above))
     lo, hi = something(a, lo), something(b, hi)
     return lo < hi ? (lo, hi) : (hi, lo)
 end
@@ -113,9 +113,10 @@ function finish_panels!(layers, data_ranges, axis_options, facets, coord)
     given = get(axis_options, :limits, (nothing, nothing))
     free = isnothing(facets) ? (false, false) : (facets.free_x, facets.free_y)
     found = Dict(p => [spec_ranges(l) for l in panel] for (p, panel) in layers)
-    everything(i, p) = reduce(vcat, [r[i] for (q, rs) in found if isnothing(p) || p == q for r in rs]; init=Float64[])
+    everything(i, p) = reduce(vcat, [r[i] for (q, rs) in found if isnothing(p) || same_axis(facets, i, p, q) for r in rs]; init=Float64[])
     for (p, panel) in collect(layers)
-        ends = Tuple(panel_range(free[i] ? everything(i, p) : [everything(i, nothing); data_ranges[i]], given[i], scales[i]) for i in 1:2)
+        ends = Tuple(panel_range(free[i] ? everything(i, p) : [everything(i, nothing); data_ranges[i]], given[i], scales[i];
+            margin=get(axis_options, (:xautolimitmargin, :yautolimitmargin)[i], (0.05, 0.05))) for i in 1:2)
         drawn = LayerSpec[]
         for l in panel
             if l.visual == :OutsideRug

@@ -194,10 +194,10 @@ function as_GridLayout(plot::GGPlot)
     date_axes = Dict{Symbol,Bool}() # axes that show dates, and whether these are all whole days
 
     facets = plot.facet_options
-    facet_positions, facet_labels, facet_boxes = Dict{Any,Tuple}(), Dict(), Dict()
+    facet_positions, facet_strips = Dict{Any,Tuple}(), Dict()
     if !isnothing(facets)
         names_in_order = facet_names(plot)
-        facet_positions, facet_boxes, facet_labels = position_facets(names_in_order, facets)
+        facet_positions, facet_strips = position_facets(names_in_order, facets)
         for name in names_in_order
             layers[facet_positions[name]] = LayerSpec[]
         end
@@ -504,7 +504,7 @@ function as_GridLayout(plot::GGPlot)
                 # for text and labels - strings for these are not categories
                 a in _verbatim_aes && (data = verbatim.(data))
                 # for geom_density and geom_line
-                if !(a in (:dodge, :stack)) && length(unique(data)) == 1
+                if !(a in (:dodge, :stack) || a in _verbatim_aes) && length(unique(data)) == 1
                     data = first(data)
                 else
                     data = collect(data)
@@ -656,6 +656,18 @@ function as_GridLayout(plot::GGPlot)
                        haskey(theme_axis, k) ? Makie.to_value(theme_axis[k]) : default
 
     positions = sort(collect(keys(layers)))
+    axis_titles = Dict{Symbol,Any}()
+    panel_options, axis_lengths = Dict(p => haskey(panel_limits, p) ? Dict{Symbol,Any}(:limits => panel_limits[p]) : Dict{Symbol,Any}() for p in positions), Dict()
+    if !isnothing(facets)
+        for k in (:xlabel, :ylabel)
+            axis_titles[k] = pop!(axis_options, k, "")
+        end
+        coord.kind == :polar && coord.theta == :y && ((axis_titles[:xlabel], axis_titles[:ylabel]) = (axis_titles[:ylabel], axis_titles[:xlabel]))
+        # the axes that are free are the ones that are drawn
+        coord.flip && (facets = FacetOptions(; (n => getfield(facets, n) for n in fieldnames(FacetOptions))..., free_x=facets.free_y, free_y=facets.free_x,
+            space_x=facets.space_y, space_y=facets.space_x))
+        coord.kind in (:polar, :map) || ((panel_options, axis_lengths) = panel_axes!(layers, positions, facets, axis_options, panel_limits))
+    end
     if coord.kind == :map
         data = [spec_ranges(l) for p in positions for l in layers[p]]
         shown = Tuple(shown_range(Float64[x for r in data for x in r[i]], get(axis_options, :limits, nothing), i) for i in 1:2)
@@ -669,20 +681,19 @@ function as_GridLayout(plot::GGPlot)
         axes = [polar_axis(layers[p], coord, axis_options, span, look) for p in positions]
     else
         axes = [Makie.SpecApi.Axis(plots=Makie.PlotSpec[_makie(l) for l in layers[p]];
-            axis_options..., (haskey(panel_limits, p) ? (; limits=panel_limits[p]) : (;))...) for p in positions]
+            merge(axis_options, panel_options[p])...) for p in positions]
     end
 
-    content = Any[p => axis for (p, axis) in zip(positions, axes)]
-    append!(content, collect(facet_boxes))
-    append!(content, collect(facet_labels))
-    append!(content, insets)
     links = (;)
     if !isnothing(facets) && !(coord.kind in (:polar, :map))
-        free_x, free_y = coord.flip ? (facets.free_y, facets.free_x) : (facets.free_x, facets.free_y)
-        free_x || (links = (; links..., xaxislinks=axes))
-        free_y || (links = (; links..., yaxislinks=axes))
+        links = axis_links(axes, positions, facets)
     end
-    panels = Makie.SpecApi.GridLayout([content...]; links...)
+    if isnothing(facets)
+        panels = Makie.SpecApi.GridLayout([(p => axis for (p, axis) in zip(positions, axes))..., insets...]; links...)
+    else
+        panels = facet_grid_layout(Dict(zip(positions, axes)), facet_strips, insets, facets, axis_options, axis_lengths, look, links)
+        panels = with_axis_titles(panels, axis_titles, axis_options, look, links)
+    end
 
     isempty(legends) && isempty(title_text) && caption == "" && tag == "" && return panels
 

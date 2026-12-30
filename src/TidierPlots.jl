@@ -63,6 +63,7 @@ include("draw_key.jl")
 include("extract_aes.jl")
 include("labellers.jl")
 include("facets.jl")
+include("facet_layout.jl")
 include("geom.jl")
 include("ggplot.jl")
 include("ggsave.jl")
@@ -250,7 +251,7 @@ export draw_key_text, draw_key_label, draw_key_blank
 
 # facetting
 
-export facet_wrap, facet_grid
+export facet_wrap, facet_grid, facet_null
 
 # scales
 

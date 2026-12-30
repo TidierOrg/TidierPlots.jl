@@ -597,6 +597,13 @@ function as_GridLayout(plot::GGPlot)
     end
     isnothing(aspect) || (axis_options[:aspect] = aspect)
 
+    for axis in (:x, :y)
+        arrange = pop!(axis_options, Symbol(axis, :_labels), nothing)
+        isnothing(arrange) && continue
+        ticks = Symbol(axis, :ticks)
+        axis_options[ticks] = ArrangedTicks(get(axis_options, ticks, Makie.automatic), axis == :y, arrange...)
+    end
+
     isempty(layers) && (layers[(1, 1)] = LayerSpec[])
     for options in values(plot.axis_options.legend_options)
         get(options, :guide, :auto) == :custom && push!(guides.custom, options[:guide_options])

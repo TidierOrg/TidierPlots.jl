@@ -97,12 +97,7 @@ function continuous_scale_to_ggoptions(args_dict::Dict)
 
     given("position") && set("axisposition", Symbol(args_dict["position"]))
 
-    if given("guide")
-        guide = args_dict["guide"]
-        isnothing(guide) || string(guide) in ("none", "axis") ||
-            throw(ArgumentError("The guide of an axis should be \"axis\" or \"none\", not $(repr(guide))"))
-        string(guide) == "axis" || foreach(k -> set(k, false), ("ticksvisible", "ticklabelsvisible"))
-    end
+    given("guide") && merge!(opt, axis_guide_options(Symbol(scale), args_dict["guide"]))
 
     given("binned") && set("_binned", args_dict["binned"])
 

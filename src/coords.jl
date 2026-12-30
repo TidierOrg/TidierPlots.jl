@@ -152,7 +152,8 @@ end
 
 # options that belong to one axis, and move with it when the plot is flipped
 const _axis_pairs = [(Symbol("x" * s), Symbol("y" * s)) for s in ("label", "ticks", "scale", "reversed", "tickformat",
-    "minorticks", "gridvisible", "minorgridvisible", "ticksvisible", "ticklabelsvisible", "autolimitmargin")]
+    "minorticks", "gridvisible", "minorgridvisible", "ticksvisible", "ticklabelsvisible", "autolimitmargin",
+    "minorticksvisible", "ticklabelrotation", "trimspine", "_labels")]
 
 function flip_options!(opt::Dict)
     for (x, y) in _axis_pairs

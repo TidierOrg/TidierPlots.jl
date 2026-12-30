@@ -127,11 +127,12 @@ const _guide_names = merge(_scale_names, Dict(k => k for k in (:marker, :linesty
     :text_color, :background_color, :z)))
 
 """
-    guides(; color, fill, shape, linetype, size, linewidth, alpha)
+    guides(; x, y, color, fill, shape, linetype, size, linewidth, alpha)
     guides(plot::GGPlot; ...)
 
 Choose how scales are explained: with a "legend", a "colorbar", "bins", "colorsteps", or "none" of these. Functions such as
-[`guide_legend`](@ref) and [`guide_colorbar`](@ref) have more options.
+[`guide_legend`](@ref) and [`guide_colorbar`](@ref) have more options. `x` and `y` have axes instead, which are "axis",
+"axis_logticks", "none" or a [`guide_axis`](@ref).
 
 # Examples
 
@@ -142,16 +143,18 @@ p + guides(color = guide_legend(position = "top"), size = guide_legend(title = "
 ```
 """
 function guides(; kwargs...)
-    legend = Dict{Symbol,Any}()
+    legend, opt = Dict{Symbol,Any}(), Dict{Symbol,Any}()
     for (k, v) in kwargs
-        if v isa Guide && v.kind == :custom
+        if k in (:x, :y)
+            merge!(opt, axis_guide_options(k, v))
+        elseif v isa Guide && v.kind == :custom
             legend[k] = guide_entry(v)
         else
             haskey(_guide_names, k) || throw(ArgumentError("There is no scale for $k."))
             legend[_guide_names[k]] = guide_entry(v)
         end
     end
-    return AxisOptions(Dict{Symbol,Any}(), Dict(), legend)
+    return AxisOptions(opt, Dict(), legend)
 end
 
 guides(plot::GGPlot; kwargs...) = plot + guides(; kwargs...)

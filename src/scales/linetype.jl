@@ -16,7 +16,6 @@ const _default_linetypes = to_linestyle.(["solid", "dashed", "longdash", "twodas
 
 """
     scale_linetype(; values = [...], name = ...)
-    scale_linetype_manual(; ...)
 
 Choose the line types used for the values of a column mapped to `linetype`. Line types can be
 ggplot2 names (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"`, `"twodash"`) or
@@ -24,7 +23,6 @@ anything Makie accepts as a `linestyle`.
 """
 scale_linetype = aesthetic_scale_template("linetype", "discrete"; known=[:values],
     isvalue=x -> !(x isa AbstractString) || haskey(_linetype_names, x))
-scale_linetype_manual = scale_linetype
 
 @testitem "linetype scale" setup=[TidierPlotsSetup] begin
     s = scale_linetype(values=["solid", :dash])

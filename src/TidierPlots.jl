@@ -81,6 +81,7 @@ include("scales/linetype.jl")
 include("scales/linewidth.jl")
 include("scales/numeric.jl")
 include("scales/shape.jl")
+include("scales/manual.jl")
 include("scales/size.jl")
 
 include("geoms/geom_template.jl")
@@ -221,6 +222,7 @@ export scale_fill_continuous, scale_fill_discrete, scale_fill_manual, scale_fill
 export scale_alpha, scale_alpha_continuous
 export scale_size
 export scale_shape, scale_shape_discrete
+export scale_shape_manual, scale_size_manual, scale_linewidth_manual, scale_alpha_manual, scale_discrete_manual
 export scale_linetype, scale_linetype_manual
 export scale_custom
 export scale_linewidth

@@ -67,14 +67,9 @@ is_palette(x) = !(x isa Union{AbstractString,Symbol}) || haskey(ColorSchemes.col
 
 # scale definitions
 
-for name in ("color", "colour", "fill"), type in ("continuous", "discrete", "binned", "manual")
+for name in ("color", "colour", "fill"), type in ("continuous", "discrete", "binned")
     scale = name == "fill" ? "fill" : "color"
-    f = Symbol("scale_", name, "_", type)
-    if type == "manual"
-        @eval $f = aesthetic_scale_template($scale, $type; known=[:values], isvalue=x -> !(x isa AbstractString) || is_color(x))
-    else
-        @eval $f = aesthetic_scale_template($scale, $type; known=[:palette, :values], isvalue=is_palette)
-    end
+    @eval $(Symbol("scale_", name, "_", type)) = aesthetic_scale_template($scale, $type; known=[:palette, :values], isvalue=is_palette)
 end
 
     @testitem "discrete color scale" setup=[TidierPlotsSetup] begin

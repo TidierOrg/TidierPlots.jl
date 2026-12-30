@@ -221,7 +221,7 @@ function aesthetic_scale(options::Dict)
 end
 
 const _guide_options = [:name, :guide, :limits, :na_value]
-const _discrete_options = [_guide_options; :na_translate]
+const _discrete_options = [_guide_options; :na_translate; :breaks; :labels]
 const _continuous_options = _guide_options
 
 known_options(type) = type in ("continuous", "binned") ? _continuous_options :

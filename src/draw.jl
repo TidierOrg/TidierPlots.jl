@@ -111,7 +111,7 @@ end
 
 # what the axis shows that is calculated by a geom
 const _computed_axes = Dict("geom_bar" => "count", "geom_histogram" => "count", "geom_freqpoly" => "count",
-    "geom_density" => "density", "stat_ecdf" => "ecdf")
+    "geom_density" => "density", "stat_ecdf" => "ecdf", "geom_dotplot" => "count")
 
 function computed_titles(geom_name, raw_aes, args)
     stat = string(get(args, "stat", ""))

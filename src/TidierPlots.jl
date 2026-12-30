@@ -134,6 +134,7 @@ include("geoms/geom_sf.jl")
 include("geoms/geom_hex.jl")
 include("geoms/geom_quantile.jl")
 include("geoms/geom_beeswarm.jl")
+include("geoms/geom_dotplot.jl")
 include("geoms/geom_arrows.jl")
 include("geoms/geom_span.jl")
 include("geoms/geom_stem.jl")
@@ -217,6 +218,7 @@ export geom_sf
 export geom_hex
 export geom_quantile
 export geom_beeswarm
+export geom_dotplot
 export geom_arrows, geom_bracket
 export geom_hspan, geom_vspan
 export geom_stem, geom_pointline

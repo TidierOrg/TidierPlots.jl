@@ -324,7 +324,7 @@ geom_bar = geom_template("geom_bar", String[], :BarPlot;
             Makie.PlotSpec(
               :BarPlot,
               penguins_count.count)
-          ]; xticks=(1:3, penguins_count.species)
+          ]; ylabel="count", xticks=(1:3, penguins_count.species)
         )
       )
     )
@@ -357,7 +357,7 @@ geom_bar = geom_template("geom_bar", String[], :BarPlot;
               penguins_count_by_sex.count;
               dodge=dodge,
               color=cat_sex)
-          ]; xticks=(1:3, unique(penguins_count_by_sex.species))
+          ]; ylabel="count", xticks=(1:3, unique(penguins_count_by_sex.species))
         )
       )
     )

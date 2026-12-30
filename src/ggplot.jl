@@ -1,31 +1,10 @@
 function ggplot(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
-
-    if haskey(args_dict, "data")
-        if args_dict["data"] isa DataFrame
-            plot_data = args_dict["data"]
-            delete!(args_dict, "data")
-        else
-            throw(ArgumentError("Data should be provided as a DataFrame, not as a $(typeof(args_dict["data"]))"))
-        end
-    else
-        plot_data = nothing
-    end
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
+    data = pop!(args_dict, "data", nothing)
 
     GGPlot([],
         aes_dict,
-        plot_data,
-        AxisOptions(args_dict, Dict(), Dict()),
-        theme_ggplot2(),
-        nothing)
-end
-
-function ggplot(data::DataFrame, args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
-
-    GGPlot([],
-        aes_dict,
-        data,
+        isnothing(data) ? nothing : to_dataframe(data),
         AxisOptions(args_dict, Dict(), Dict()),
         theme_ggplot2(),
         nothing)

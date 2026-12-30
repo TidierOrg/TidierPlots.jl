@@ -87,6 +87,19 @@ function by_group(f)
     end
 end
 
+# what the axis shows that is calculated by a geom
+const _computed_axes = Dict("geom_bar" => "count", "geom_histogram" => "count", "geom_freqpoly" => "count",
+    "geom_density" => "density", "stat_ecdf" => "ecdf")
+
+function computed_titles(geom_name, raw_aes, args)
+    string(get(args, "stat", "")) == "count" && (geom_name = "geom_bar")
+    haskey(_computed_axes, geom_name) || return Dict{Symbol,Any}()
+    sideways = haskey(raw_aes, :y) && !is_after_stat(raw_aes[:y]) || Symbol(get(args, "direction", :none)) == (geom_name == "geom_density" ? :y : :x)
+    axis = sideways ? :x : :y
+    haskey(raw_aes, axis) && return Dict{Symbol,Any}(Symbol(axis, "label") => aes_title(raw_aes[axis], axis))
+    return Dict{Symbol,Any}(Symbol(axis, "label") => string(get(args, "normalization", _computed_axes[geom_name])))
+end
+
 # the links between the axes of layouts. Makie only keeps the ones of the outermost layout, so they
 # have to be passed on when layouts are nested
 axis_links(layouts) = (;
@@ -147,6 +160,7 @@ function as_GridLayout(plot::GGPlot)
     layers = Dict{Tuple,Vector{LayerSpec}}()
     axis_options = Dict{Symbol,Any}()
     guides = Guides()
+    axis_titles = Dict{Symbol,Any}() # for axes that show something that is calculated
 
     opt = copy(plot.axis_options.opt)
     coord = pop!(opt, :coord, CoordOptions())
@@ -290,6 +304,7 @@ function as_GridLayout(plot::GGPlot)
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
         apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)
         merge!(axis_options, get(stat_args, :axis_options, Dict{Symbol,Any}()))
+        merge!(axis_titles, computed_titles(geom_name, raw_aes, geom.args), axis_titles)
         visual = get(stat_args, :visual, visual)
         supported_kwargs = accepted_options_by_type(visual)
         # bars of different groups are stacked, so they have to be in the same plot
@@ -313,10 +328,10 @@ function as_GridLayout(plot::GGPlot)
         # scales: the ones that were added to the plot, or defaults based on the type of data
         palette = copy(plot.axis_options.palette)
         guide_options = Dict{Symbol,Any}()
-        titles = Dict(get(ggplot_to_makie_geom, k, k) => string(first(v)) for (k, v) in raw_aes)
+        titles = Dict(get(ggplot_to_makie_geom, k, k) => aes_title(v, k) for (k, v) in raw_aes)
         if haskey(raw_aes, :fill) && geom_name in _point_geoms
             haskey(raw_aes, :color) && (titles[:strokecolor] = titles[:color])
-            titles[:color] = string(first(raw_aes[:fill]))
+            titles[:color] = aes_title(raw_aes[:fill], :fill)
         end
         geom_name in _binned_geoms && !haskey(raw_aes, :fill) && (titles[:color] = "count")
         for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :linewidth, :alpha]), propertynames(aes_df))
@@ -353,7 +368,7 @@ function as_GridLayout(plot::GGPlot)
         end
         if visual == :Heatmap && hasproperty(aes_df, :z) && nonmissingtype(eltype(aes_df.z)) <: Number
             add_heatmap_guide!(guides, args_dict_makie, plot.axis_options.legend_options,
-                haskey(raw_aes, :z) ? string(first(raw_aes[:z])) : "z", geom_name, layer, aes_df.z)
+                haskey(raw_aes, :z) ? aes_title(raw_aes[:z], :z) : "z", geom_name, layer, aes_df.z)
         end
         delete!(palette, :fill)
 
@@ -465,6 +480,10 @@ function as_GridLayout(plot::GGPlot)
             makie_attr = get(_ggplot_to_makie, arg, arg)
             axis_options[Symbol(makie_attr)] = converted_value
         end
+    end
+
+    for (k, title) in axis_titles
+        get!(axis_options, k, title)
     end
 
     for (i, zoom) in enumerate((coord.xlim, coord.ylim))

@@ -38,6 +38,25 @@ ggplot(penguins, aes(x = :species, y = after_stat(:prop => (p -> 100 .* p)))) + 
 after_stat(column::Union{Symbol,AbstractString}) = Symbol(column) => AfterStat(identity)
 after_stat(calculation::Pair) = calculation.first => AfterStat(calculation.second)
 
+# a calculation, and the expression that it was written as
+struct Labelled <: Function
+    f::Any
+    label::String
+end
+
+(l::Labelled)(args...) = l.f(args...)
+
+"""
+Internal function. The title of the axis or legend of an aesthetic, unless another one is chosen: the
+name of the column, the expression for a calculation, or the name of the aesthetic for a constant.
+"""
+function aes_title(mapping::Pair, name)
+    cols, f = source_columns(mapping), last(mapping)
+    isempty(cols) && return string(name)
+    f isa AfterStat && (f = f.f)
+    return f isa Labelled ? f.label : join(string.(cols), ", ")
+end
+
 is_after_stat(mapping::Pair) = last(mapping) isa AfterStat
 source_columns(mapping::Pair) = Symbol.(first(mapping) isa AbstractVector ? first(mapping) : [first(mapping)])
 

@@ -200,3 +200,41 @@ end
     t = only(drawn(ggplot(corners, @aes(x = x * 2, y = x + y)) + geom_polygon()))
     @test t.args[1] == Point2f[(0, 0), (2, 1), (1, 1.5)]
 end
+
+# issue 241
+@testitem "aesthetics of ggplot, titles and tables" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    axis(p) = find_axis(TidierPlots.as_GridLayout(p))
+    title(p, k=:ylabel) = get(axis(p).kwargs, k, nothing)
+    legend_title(p) = TidierPlots.as_GridLayout(p).content[2][2].content[1][2].kwargs[:entrygroups][1][1]
+
+    # positional aesthetics
+    named = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_point()
+    @test plot_images_equal(ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point(), named)
+    @test plot_images_equal(ggplot(penguins, aes(:bill_length_mm, :bill_depth_mm)) + geom_point(), named)
+    @test_throws ArgumentError ggplot(penguins, @aes(species, sex, island))
+
+    # titles of calculations and constants
+    p = ggplot(penguins, @aes(x = bill_length_mm / bill_depth_mm, y = body_mass_g))
+    @test title(p + geom_point(), :xlabel) == "bill_length_mm / bill_depth_mm"
+    @test title(ggplot(penguins, aes(x=:species, y=:body_mass_g => (v -> v ./ 1000))) + geom_point()) == "body_mass_g"
+    @test title(ggplot(penguins, @aes(x = "", y = body_mass_g)) + geom_point(), :xlabel) == "x"
+    @test legend_title(p + geom_point(@aes(color = "all"))) == "color"
+    @test legend_title(p + geom_point(@aes(color = string(island)))) == "string(island)"
+
+    # titles of values that are calculated by the geom
+    @test title(ggplot(penguins, @aes(species)) + geom_bar()) == "count"
+    @test title(ggplot(penguins, @aes(y = species)) + geom_bar(), :xlabel) == "count"
+    @test title(ggplot(penguins, @aes(y = species)) + geom_bar()) == "species"
+    @test title(ggplot(penguins, @aes(species)) + geom_bar(@aes(y = after_stat(prop)))) == "prop"
+    @test title(ggplot(penguins, @aes(body_mass_g, after_stat(density))) + geom_histogram()) == "density"
+    @test title(ggplot(penguins, @aes(body_mass_g)) + geom_density()) == "density"
+    @test title(ggplot(penguins, @aes(species)) + geom_bar() + labs(y = "n")) == "n"
+
+    # any table
+    nt = (x=[1, 2], y=[3, 4])
+    from_df = ggplot(DataFrame(nt), @aes(x, y)) + geom_point()
+    @test plot_images_equal(ggplot(nt, @aes(x, y)) + geom_point(), from_df)
+    @test plot_images_equal(ggplot(data=nt) + geom_point(@aes(x, y)) + labs(x="x", y="y"), from_df)
+    @test plot_images_equal(ggplot() + geom_point(nt, @aes(x, y)) + labs(x="x", y="y"), from_df)
+end

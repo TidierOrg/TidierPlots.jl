@@ -57,7 +57,7 @@ geom_density = geom_template("geom_density", ["x"], :Density;
         plots=[
           Makie.PlotSpec(
             :Density,
-            penguins.body_mass_g)]; xlabel="body_mass_g"
+            penguins.body_mass_g)]; ylabel="density", xlabel="body_mass_g"
       )]
       )
     )

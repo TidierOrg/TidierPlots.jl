@@ -69,7 +69,7 @@ geom_histogram = geom_template("geom_histogram", ["x"], :BarPlot;
             Makie.PlotSpec(
               :Hist,
               penguins.bill_length_mm)
-          ]
+          ]; ylabel="count"
         )
       )
     )

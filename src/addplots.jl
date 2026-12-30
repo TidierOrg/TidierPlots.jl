@@ -55,10 +55,10 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
     aes = merge(x.default_aes, [i.named for i in y if i isa Aesthetics]...)
 
     if !haskey(opt, :xlabel) && haskey(aes, :x)
-        opt[:xlabel] = string(aes[:x][1])
+        opt[:xlabel] = aes_title(aes[:x], :x)
     end
     if !haskey(opt, :ylabel) && haskey(aes, :y)
-        opt[:ylabel] = string(aes[:y][1])
+        opt[:ylabel] = aes_title(aes[:y], :y)
     end
 
     combined_axis_options = AxisOptions(

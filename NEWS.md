@@ -6,6 +6,11 @@
 - More geoms (#180): `geom_hex`, `geom_quantile`, `geom_beeswarm`, `geom_arrows`, `geom_bracket`, `geom_hspan`, `geom_vspan`, `geom_stem`, `geom_pointline`, `geom_waterfall`, `geom_voronoi`, `geom_blank`, and `geom_ecdf` (another name for `stat_ecdf`)
 - `coord_fixed` with a `ratio` other than 1 takes the limits of the axes into account
 
+Data and aesthetics
+
+- `geom_segment`, `geom_rect` and `geom_polygon` accept calculated aesthetics, such as `@aes(xend = x + 1)` (#236)
+- `ggplot()` accepts positional aesthetics, as in `ggplot(df, @aes(x, y))`, and data can be any table, such as a NamedTuple of vectors. Titles show the expression of a calculation, and "count" or "density" for values that a geom calculates (#241)
+
 ## v1.1.0
 
 New geoms

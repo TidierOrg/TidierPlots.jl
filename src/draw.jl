@@ -25,6 +25,8 @@ function default_scale(col::Symbol, numeric::Bool, geom_name)
     col == :linestyle && return merge!(options, Dict(:scale => "linetype", :type => "discrete"))
     col == :markersize && geom_name == "geom_count" &&
         return merge!(options, Dict(:scale => "size", :type => "continuous", :range => (5, 25), :area => true))
+    col in (:markersize, :linewidth, :alpha) && return merge!(options, Dict(
+        :scale => col == :markersize ? "size" : string(col), :type => numeric ? "continuous" : "discrete"))
     return Dict{Symbol,Any}()
 end
 

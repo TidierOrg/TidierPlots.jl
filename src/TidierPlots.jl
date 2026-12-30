@@ -219,9 +219,10 @@ export scale_x_reverse, scale_y_reverse, scale_x_sqrt, scale_y_sqrt
 export scale_colour_continuous, scale_colour_discrete, scale_colour_manual, scale_colour_binned
 export scale_color_continuous, scale_color_discrete, scale_color_manual, scale_color_binned
 export scale_fill_continuous, scale_fill_discrete, scale_fill_manual, scale_fill_binned
-export scale_alpha, scale_alpha_continuous
-export scale_size
-export scale_shape, scale_shape_discrete
+export scale_alpha, scale_alpha_continuous, scale_alpha_binned, scale_alpha_discrete
+export scale_size, scale_size_continuous, scale_size_binned, scale_size_discrete, scale_size_area, scale_radius
+export scale_shape, scale_shape_discrete, scale_shape_binned
+export scale_linewidth_continuous, scale_linewidth_binned, scale_linewidth_discrete
 export scale_shape_manual, scale_size_manual, scale_linewidth_manual, scale_alpha_manual, scale_discrete_manual
 export scale_color_identity, scale_colour_identity, scale_fill_identity, scale_shape_identity
 export scale_linetype_identity, scale_size_identity, scale_linewidth_identity, scale_alpha_identity

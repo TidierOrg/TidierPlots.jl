@@ -86,6 +86,8 @@ scale_transformation(options::Dict) =
 
 function continuous_lookup(options::Dict, ramp)
     function lookup(input::AbstractVector)
+        _is_discrete(input) && throw(ArgumentError(
+            "A continuous $(get(options, :scale, "color")) scale can't be used for categories. Use a discrete or manual scale."))
         na, f = missing_value(options), scale_transformation(options)
         censor = Symbol(get(options, :oob, :squish)) == :censor
         limits = numeric_limits(options, input)
@@ -166,7 +168,7 @@ function identity_lookup(options::Dict)
     end
 end
 
-const _default_ranges = Dict("size" => (1, 5), "linewidth" => (1, 5), "alpha" => (0.1, 1))
+const _default_ranges = Dict("size" => (5, 20), "linewidth" => (1, 5), "alpha" => (0.1, 1))
 
 """
 Internal function. The lookup of a scale, which turns a column of data into what is drawn.
@@ -200,8 +202,8 @@ function build_lookup(options::Dict)
         type == "continuous" && throw(ArgumentError("A continuous variable can't be mapped to $scale."))
     else
         lo, hi = get(options, :range, _default_ranges[scale])
-        # with `area`, the area of a point follows its value, as in ggplot2
-        ramp = get(options, :area, false) ? (t -> lo + (hi - lo) * sqrt(t)) : (t -> lo + (hi - lo) * t)
+        # the area of a point follows its value, as in ggplot2
+        ramp = get(options, :area, scale == "size") ? (t -> lo + (hi - lo) * sqrt(t)) : (t -> lo + (hi - lo) * t)
         pick = n -> ramp.(n == 1 ? [1.0] : collect(range(0, 1; length=n)))
     end
     type == "continuous" && return continuous_lookup(options, ramp)

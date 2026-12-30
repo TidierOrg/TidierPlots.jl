@@ -35,9 +35,16 @@ function rescale(input, limits=nothing)
     return (input .- lo) ./ (hi - lo)
 end
 
+# the palette of a scale. An empty list of values stands for the default one
+function scale_palette(args_dict::Dict)
+    haskey(args_dict, :palette) && return args_dict[:palette]
+    haskey(args_dict, :values) || return nothing
+    isempty(args_dict[:values]) || return args_dict[:values][1]
+    return args_dict[:palette] = get(args_dict, :type, "") == "discrete" ? _default_discrete_colors : :viridis
+end
+
 function make_color_lookup_discrete(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
+    palette = scale_palette(args_dict)
 
     if isnothing(palette)
         throw(ArgumentError("Invalid palette specification in discrete color scale."))
@@ -69,8 +76,7 @@ function make_color_lookup_discrete(args_dict::Dict)
 end
 
 function make_color_lookup_continuous(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
+    palette = scale_palette(args_dict)
 
     if isnothing(palette)
         throw(ArgumentError("Invalid palette specification in continuous color scale."))
@@ -96,8 +102,7 @@ function make_color_lookup_continuous(args_dict::Dict)
 end
 
 function make_color_lookup_binned(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
+    palette = scale_palette(args_dict)
 
     if isnothing(palette)
         throw(ArgumentError("Invalid palette specification in binned color scale."))
@@ -151,41 +156,52 @@ function color_scale_to_ggoptions(args_dict::Dict)
     )
 end
 
-function color_scale_template(scale, f, type)
-    function scale_function(args...; scale=scale, f=f, type=type, kwargs...)
-        args_dict = merge(Dict(kwargs), Dict())
+const _guide_scale_options = [:name, :guide, :limits]
+const _color_scale_options = [_guide_scale_options; :values; :palette]
+
+is_color_or_palette(x) = true
+is_color_or_palette(x::Union{AbstractString,Symbol}) = haskey(ColorSchemes.colorschemes, Symbol(x)) || is_color(x)
+is_color(x) = try
+    parse(Colors.Colorant, string(x))
+    true
+catch
+    false
+end
+
+"""
+Internal function. Makes a scale with a legend. Arguments without a name are its values, except for a
+single one that is not a value according to `isvalue`, which is the name of the scale.
+"""
+function color_scale_template(scale, f, type; known=_color_scale_options, isvalue=is_color_or_palette)
+    function options(args; kwargs...)
+        args_dict = Dict{Symbol,Any}(kwargs)
+        check_scale_args("The $scale scale", keys(args_dict), known)
+        if length(args) == 1 && (haskey(args_dict, :values) || haskey(args_dict, :palette) || !isvalue(only(args)))
+            args_dict[:name] = only(args)
+            args = ()
+        end
         args_dict[:scale] = scale
         args_dict[:type] = type
-        if !haskey(args_dict, :values)
-            args_dict[:values] = [args...]
-        end
+        get!(() -> [args...], args_dict, :values)
         return f(args_dict)
     end
-    function scale_function(plot::GGPlot, args...; scale=scale, f=f, kwargs...)
-        args_dict = merge(Dict(kwargs), Dict())
-        args_dict[:scale] = scale
-        args_dict[:type] = type
-        if !haskey(args_dict, :values)
-            args_dict[:values] = [args...]
-        end
-        return plot + f(args_dict)
-    end
+    scale_function(args...; kwargs...) = options(args; kwargs...)
+    scale_function(plot::GGPlot, args...; kwargs...) = plot + options(args; kwargs...)
     return scale_function
 end
 
 # default palettes
 
-const _default_discrete_palette = make_color_lookup_manual(
-    Dict(:values => [
-        RGB(0 / 255, 114 / 255, 178 / 255), # blue
-        RGB(230 / 255, 159 / 255, 0 / 255), # orange
-        RGB(0 / 255, 158 / 255, 115 / 255), # green
-        RGB(204 / 255, 121 / 255, 167 / 255), # reddish purple
-        RGB(86 / 255, 180 / 255, 233 / 255), # sky blue
-        RGB(213 / 255, 94 / 255, 0 / 255), # vermillion
-        RGB(240 / 255, 228 / 255, 66 / 255), # yellow
-    ])
-)
+const _default_discrete_colors = [
+    RGB(0 / 255, 114 / 255, 178 / 255), # blue
+    RGB(230 / 255, 159 / 255, 0 / 255), # orange
+    RGB(0 / 255, 158 / 255, 115 / 255), # green
+    RGB(204 / 255, 121 / 255, 167 / 255), # reddish purple
+    RGB(86 / 255, 180 / 255, 233 / 255), # sky blue
+    RGB(213 / 255, 94 / 255, 0 / 255), # vermillion
+    RGB(240 / 255, 228 / 255, 66 / 255), # yellow
+]
+const _default_discrete_palette = make_color_lookup_manual(Dict(:values => _default_discrete_colors))
 const _default_continuous_palette = make_color_lookup_continuous(
     Dict(:palette => :viridis)
 )
@@ -255,13 +271,13 @@ scale_fill_binned = color_scale_template(
 scale_alpha_continuous = color_scale_template(
     "alpha",
     alpha_scale_to_ggoptions,
-    "continuous"
+    "continuous"; known=[_guide_scale_options; :range], isvalue=Returns(false)
 )
 
 scale_alpha = color_scale_template(
     "alpha",
     alpha_scale_to_ggoptions,
-    "continuous"
+    "continuous"; known=[_guide_scale_options; :range], isvalue=Returns(false)
 )
 
     @testitem "discrete color scale" setup=[TidierPlotsSetup] begin

@@ -27,5 +27,5 @@ end
 scale_linewidth = color_scale_template(
     "linewidth",
     linewidth_scale_to_ggoptions,
-    "continuous"
+    "continuous"; known=[_guide_scale_options; :range], isvalue=Returns(false)
 )

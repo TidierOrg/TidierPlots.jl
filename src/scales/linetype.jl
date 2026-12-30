@@ -39,7 +39,8 @@ Choose the line types used for the values of a column mapped to `linetype`. Line
 ggplot2 names (`"solid"`, `"dashed"`, `"dotted"`, `"dotdash"`, `"longdash"`, `"twodash"`) or
 anything Makie accepts as a `linestyle`.
 """
-scale_linetype = color_scale_template("linetype", linetype_scale_to_ggoptions, "discrete")
+scale_linetype = color_scale_template("linetype", linetype_scale_to_ggoptions, "discrete";
+    known=[_guide_scale_options; :values], isvalue=x -> !(x isa AbstractString) || haskey(_linetype_names, x))
 scale_linetype_manual = scale_linetype
 
 @testitem "linetype scale" setup=[TidierPlotsSetup] begin

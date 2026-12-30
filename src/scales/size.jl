@@ -24,5 +24,5 @@ end
 scale_size = color_scale_template(
     "size",
     size_scale_to_ggoptions,
-    "continuous"
+    "continuous"; known=[_guide_scale_options; :range; :area], isvalue=Returns(false)
 )

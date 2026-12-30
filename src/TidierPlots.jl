@@ -209,7 +209,7 @@ export facet_wrap, facet_grid
 
 export labs, lims, c, guides
 export label_bytes, label_currency, label_date, label_log, label_number, label_ordinal, label_percent, label_pvalue, label_scientific, label_wrap
-export scale_x_continuous, scale_y_continuous
+export scale_x_continuous, scale_y_continuous, scale_x_binned, scale_y_binned
 export scale_x_log10, scale_y_log10, scale_x_log2, scale_y_log2, scale_x_log, scale_y_log
 export scale_x_logit, scale_y_logit
 export scale_x_pseudolog10, scale_y_pseudolog10, scale_x_symlog10, scale_y_symlog10

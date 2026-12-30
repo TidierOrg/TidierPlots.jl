@@ -1,10 +1,18 @@
 # colour scales that are built from a few colors, or from a well known set of palettes
 
-_continuous_palette(scale; kwargs...) = color_scale_to_ggoptions(
-    Dict{Symbol,Any}(:scale => scale, :type => "continuous", :values => [], kwargs...))
+_scale_options(names) = (length(names) > 1 && throw(ArgumentError("Only the name of a scale can be given without a keyword."));
+    isempty(names) ? (;) : (; name=only(names)))
 
-_discrete_palette(scale; kwargs...) = color_scale_to_ggoptions(
-    Dict{Symbol,Any}(:scale => scale, :type => "discrete", :values => [], kwargs...))
+function _palette_scale(scale, type, names; palette, midpoint=nothing, spread=nothing, kwargs...)
+    check_scale_args("The $scale scale", keys(kwargs), _guide_scale_options)
+    options = Dict{Symbol,Any}(:scale => scale, :type => type, :values => [], :palette => palette, kwargs..., pairs(_scale_options(names))...)
+    isnothing(midpoint) || (options[:midpoint] = midpoint)
+    isnothing(spread) || (options[:spread] = spread)
+    return color_scale_to_ggoptions(options)
+end
+
+_continuous_palette(scale, names=(); kwargs...) = _palette_scale(scale, "continuous", names; kwargs...)
+_discrete_palette(scale, names=(); kwargs...) = _palette_scale(scale, "discrete", names; kwargs...)
 
 # the largest version of a ColorBrewer palette, e.g. "Set1" => Set1_9
 function brewer_palette(name)
@@ -15,36 +23,41 @@ end
 
 const _qualitative = ["Accent", "Dark2", "Paired", "Pastel1", "Pastel2", "Set1", "Set2", "Set3"]
 
-_brewer(scale; palette="Blues", direction=1, kwargs...) =
+_brewer(scale, names=(); palette="Blues", direction=1, kwargs...) =
     let scheme = brewer_palette(palette)
-        _discrete_palette(scale;
+        _discrete_palette(scale, names;
             palette=direction < 0 ? reverse(scheme) : scheme,
             spread=!(string(palette) in _qualitative), kwargs...)
     end
 
-_distiller(scale; palette="Blues", direction=-1, kwargs...) =
+_distiller(scale, names=(); palette="Blues", direction=-1, kwargs...) =
     let scheme = brewer_palette(palette)
-        _continuous_palette(scale; palette=direction < 0 ? reverse(scheme) : scheme, kwargs...)
+        _continuous_palette(scale, names; palette=direction < 0 ? reverse(scheme) : scheme, kwargs...)
     end
 
 for (name, scale) in (("color", "color"), ("colour", "color"), ("fill", "fill"))
     f(s) = Symbol("scale_", name, "_", s)
     @eval begin
-        $(f("gradient"))(; low="#132B43", high="#56B1F7", kwargs...) =
-            _continuous_palette($scale; palette=[low, high], kwargs...)
-        $(f("gradient2"))(; low="#832424", mid="white", high="#3A3A98", midpoint=0, kwargs...) =
-            _continuous_palette($scale; palette=[low, mid, high], midpoint=midpoint, kwargs...)
-        $(f("gradientn"))(; colors=nothing, colours=colors, kwargs...) =
-            _continuous_palette($scale; palette=colours, kwargs...)
-        $(f("viridis_c"))(; option="viridis", kwargs...) =
-            _continuous_palette($scale; palette=Symbol(option), kwargs...)
-        $(f("viridis_d"))(; option="viridis", kwargs...) =
-            _discrete_palette($scale; palette=Symbol(option), spread=true, kwargs...)
-        $(f("brewer"))(; kwargs...) = _brewer($scale; kwargs...)
-        $(f("distiller"))(; kwargs...) = _distiller($scale; kwargs...)
+        $(f("gradient"))(names...; low="#132B43", high="#56B1F7", kwargs...) =
+            _continuous_palette($scale, names; palette=[low, high], kwargs...)
+        $(f("gradient2"))(names...; low="#832424", mid="white", high="#3A3A98", midpoint=0, kwargs...) =
+            _continuous_palette($scale, names; palette=[low, mid, high], midpoint=midpoint, kwargs...)
+        $(f("gradientn"))(names...; colors=nothing, colours=colors, kwargs...) =
+            _continuous_palette($scale, names; palette=colours, kwargs...)
+        $(f("viridis_c"))(names...; option="viridis", kwargs...) =
+            _continuous_palette($scale, names; palette=Symbol(option), kwargs...)
+        $(f("viridis_d"))(names...; option="viridis", kwargs...) =
+            _discrete_palette($scale, names; palette=Symbol(option), spread=true, kwargs...)
+        $(f("brewer"))(names...; kwargs...) = _brewer($scale, names; kwargs...)
+        $(f("distiller"))(names...; kwargs...) = _distiller($scale, names; kwargs...)
         export $(f("gradient")), $(f("gradient2")), $(f("gradientn")), $(f("viridis_c")),
             $(f("viridis_d")), $(f("brewer")), $(f("distiller"))
     end
+end
+
+for name in ("color", "colour", "fill"), s in ("gradient", "gradient2", "gradientn", "viridis_c", "viridis_d", "brewer", "distiller")
+    f = Symbol("scale_", name, "_", s)
+    @eval $f(plot::GGPlot, names...; kwargs...) = plot + $f(names...; kwargs...)
 end
 
 """

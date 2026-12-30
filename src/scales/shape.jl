@@ -8,6 +8,8 @@ const _shape_names = Dict{String,Any}(
 to_marker(x) = x
 to_marker(x::AbstractString) = get(_shape_names, x, Symbol(x))
 
+is_shape(x) = !(x isa AbstractString) || haskey(_shape_names, x) || haskey(Makie.default_marker_map(), Symbol(x))
+
 const _default_shapes = [:circle, :cross, :utriangle, :rect, :pentagon, :hexagon]
 
 """
@@ -40,13 +42,13 @@ end
 scale_shape = color_scale_template(
     "shape",
     shape_scale_to_ggoptions,
-    "discrete"
+    "discrete"; known=[_guide_scale_options; :values], isvalue=is_shape
 )
 
 scale_shape_discrete = color_scale_template(
     "shape",
     shape_scale_to_ggoptions,
-    "discrete"
+    "discrete"; known=[_guide_scale_options; :values], isvalue=is_shape
 )
 
 @testitem "shape scale" setup=[TidierPlotsSetup] begin

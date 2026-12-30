@@ -168,6 +168,15 @@ function as_GridLayout(plot::GGPlot)
     caption = pop!(opt, :caption, "")
     limits = Any[pop!(opt, :x_limits, nothing), pop!(opt, :y_limits, nothing)]
     ranges = Any[Float64[], Float64[]]
+    position_opt = Dict{Symbol,Any}(k => pop!(opt, k) for k in (:x_oob, :y_oob, :x_binned, :y_binned) if haskey(opt, k))
+    position_opt[:x_limits], position_opt[:y_limits] = limits
+    edges = Dict{Symbol,Vector{Float64}}()
+    for axis in (:x, :y)
+        bins = binned_edges(plot, position_opt, axis)
+        isnothing(bins) && continue
+        edges[axis] = bins
+        get!(opt, Symbol(axis, :ticks), bins[2:end-1])
+    end
     geographic = nothing # whether maps are in longitude and latitude, if there are any
     date_axes = Dict{Symbol,Bool}() # axes that show dates, and whether these are all whole days
 
@@ -207,6 +216,8 @@ function as_GridLayout(plot::GGPlot)
         # these are added when the statistic of the geom has been calculated
         stat_aes = filter(p -> is_after_stat(p.second), aes_dict)
         filter!(p -> !is_after_stat(p.second), aes_dict)
+
+        isnothing(plot_data) || (plot_data = scale_positions!(aes_dict, plot_data, position_opt, edges))
 
         # drawing never changes the geom, so that a plot can be drawn more than once
         args_dict = resolve_position!(copy(geom.args))

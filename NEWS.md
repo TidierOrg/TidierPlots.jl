@@ -11,6 +11,10 @@ Data and aesthetics
 - `geom_segment`, `geom_rect` and `geom_polygon` accept calculated aesthetics, such as `@aes(xend = x + 1)` (#236)
 - `ggplot()` accepts positional aesthetics, as in `ggplot(df, @aes(x, y))`, and data can be any table, such as a NamedTuple of vectors. Titles show the expression of a calculation, and "count" or "density" for values that a geom calculates (#241)
 
+Scales
+
+- Scales raise an error for arguments that they do not have. The first argument of a scale can be its name, as in `scale_x_continuous("Length")`. Position scales have `transform` (also as text, such as `"log10"`), `minor_breaks`, `oob` ("keep", "censor" or "squish"), a vector of `labels`, functions for `breaks`, and `guide = "none"`. New: `scale_x_binned` and `scale_y_binned` (#244)
+
 ## v1.1.0
 
 New geoms

@@ -101,7 +101,7 @@ end
 
 @testitem "issues 191 and 213 regression check" setup=[TidierPlotsSetup, IssueSetup] begin
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point(alpha=0.5)
-    for (smooth, bands) in (geom_smooth() => 0, geom_smooth(se=true) => 3,
+    for (smooth, bands) in (geom_smooth(se=false) => 0, geom_smooth(se=true) => 3,
         geom_smooth(method="lm") => 3, geom_smooth(method="lm", se=false) => 0)
         lines = layers(p + smooth, :Lines)
         @test length(lines) == 3
@@ -177,7 +177,7 @@ end
     x = only(layers(p, :Scatter)).args[1]
     @test tick_labels(p, extrema(x)...) == ["2020-01-01", "2020-01-03", "2020-01-05", "2020-01-07", "2020-01-09"]
     # curves are calculated correctly this far from zero
-    line = only(layers(p + geom_smooth(), :Lines))
+    line = only(layers(p + geom_smooth(se=false), :Lines))
     @test line.args[2] ≈ range(1, 10, length=200) rtol = 1e-6
 end
 

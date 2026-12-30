@@ -38,6 +38,7 @@ Geoms
 - Layers that consist of several parts, such as `geom_crossbar`, are drawn in the order that they are added, instead of last
 - `geom_contour` and `geom_contour_filled` draw the contours of `z`. The density of points is only drawn by `geom_density_2d` and `geom_density_2d_filled` (#221)
 - `geom_density_2d` has contours that do not continue at the opposite edge, and `bins`, `binwidth`, `contour_var`, `adjust`, `h`, `n`, `after_stat(level)` and `contour = false` (#222)
+- `geom_smooth` has a band by default, more methods ("gam", "glm" and functions), `formula`, `method_args`, `fullrange`, `n` and `xseq`, fits on the scale of the axes, and refuses unknown methods. `geom_quantile` has `method = "rqss"` (#233)
 
 ## v1.1.0
 

@@ -69,6 +69,10 @@ function run_post_function(f, aes_dict, args_dict, required_aes, aes_df)
         end
         if hasproperty(df, :group)
             for col in setdiff(propertynames(part), propertynames(df), Symbol.(req), _x_positions, _y_positions, [:weight])
+                if nrow(df) == 0
+                    df[!, col] = part[1:0, col]
+                    continue
+                end
                 values = Dict{Any,Any}()
                 constant = true
                 for (g, v) in zip(part.group, part[!, col])

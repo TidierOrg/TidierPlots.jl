@@ -50,14 +50,46 @@ function quantile_line(x, y, q, w=ones(length(x)))
     return minimum(y) + intercept(b) * sy - slope * middle, slope
 end
 
+"""
+Internal function. A spline for a quantile, with a penalty of `lambda` for its curvature. It is found with weighted least
+squares, with weights that turn squares into the quantile loss.
+"""
+function quantile_spline(x, y, q, w, x̂; lambda=1, k=20)
+    lo, hi = extrema(x)
+    lo < hi || return fill(quantile(y, q), length(x̂))
+    B, D = spline_basis(x, lo, hi, k), second_differences(k)
+    center, size = sum(y) / length(y), max(maximum(y) - minimum(y), eps())
+    v = (y .- center) ./ size
+    w = w ./ (sum(w) / length(w))
+    β = (B' * (w .* B) + 1e-6I) \ (B' * (w .* v))
+    for _ in 1:200
+        r = v .- B * β
+        u = w .* [e > 0 ? q : 1 - q for e in r] ./ max.(abs.(r), 1e-5)
+        bend = D * β
+        P = D' * (D ./ max.(abs.(bend), 1e-4)) .* lambda
+        new = (B' * (u .* B) + P + 1e-9I) \ (B' * (u .* v))
+        done = maximum(abs, new .- β) < 1e-7
+        β = new
+        done && break
+    end
+    return spline_basis(x̂, lo, hi, k) * β .* size .+ center
+end
+
 function stat_quantile(aes_dict, args_dict, required_aes, plot_data)
     x, y = Float64.(plot_data.x), Float64.(plot_data.y)
     w = row_weights(plot_data)
     ends = collect(extrema(x))
+    method, lambda = string(pop!(args_dict, :method, "rq")), pop!(args_dict, :lambda, 1)
+    method in ("rq", "rqss") || throw(ArgumentError("The method of geom_quantile should be \"rq\" or \"rqss\", not \"$method\""))
     parts = map(collect(pop!(args_dict, :quantiles, [0.25, 0.5, 0.75]))) do q
-        a, b = quantile_line(x, y, q, w)
-        part = DataFrame(x=ends, y=a .+ b .* ends, quantile=Float64(q))
-        part.group = fill(string(first(plot_data.group), "\x1f", q), 2)
+        if method == "rqss"
+            at = collect(range(ends...; length=100))
+            part = DataFrame(x=at, y=quantile_spline(x, y, q, w, at; lambda), quantile=Float64(q))
+        else
+            a, b = quantile_line(x, y, q, w)
+            part = DataFrame(x=ends, y=a .+ b .* ends, quantile=Float64(q))
+        end
+        part.group = fill(string(first(plot_data.group), "\x1f", q), nrow(part))
         part
     end
     out = reduce(vcat, parts)
@@ -72,7 +104,7 @@ end
     geom_quantile(aes(...), ...)
     geom_quantile(plot::GGPlot, aes(...), ...)
 
-Fit straight lines to quantiles of `y`, with quantile regression. For example, about a quarter of
+Fit straight lines or curves to quantiles of `y`, with quantile regression. For example, about a quarter of
 the data is below the line for the quantile 0.25.
 
 # Required Aesthetics
@@ -87,6 +119,8 @@ the data is below the line for the quantile 0.25.
 # Optional Arguments
 
 - `quantiles=[0.25, 0.5, 0.75]`: the quantiles to draw
+- `method`: "rq" for lines (default), or "rqss" for smooth curves
+- `lambda=1`: how smooth the curves of "rqss" are
 - `color` / `colour`, `linewidth`, `linestyle` / `linetype`, `alpha`
 
 # Examples

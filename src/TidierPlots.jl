@@ -39,7 +39,7 @@ using Statistics
 
 # for confidence bands, quantile plots and jitter
 using Distributions: Normal, TDist
-using LinearAlgebra: I, norm, pinv, tr
+using LinearAlgebra: I, Symmetric, dot, norm, pinv, rank, tr
 using Random
 
 # for tests
@@ -229,6 +229,10 @@ export facet_wrap, facet_grid
 export labs, xlab, ylab, ggtitle, get_labs, get_alt_text, lims, xlim, ylim, expand_limits, expansion, c, guides
 export guide_legend, guide_bins, guide_colorbar, guide_colourbar, guide_colorsteps, guide_coloursteps, guide_none, guide_custom
 export guide_axis, guide_axis_logticks
+
+# formulas for geom_smooth
+
+export @formula
 export label_bytes, label_currency, label_date, label_log, label_number, label_ordinal, label_percent, label_pvalue, label_scientific, label_wrap
 export scale_x_continuous, scale_y_continuous, scale_x_binned, scale_y_binned
 export scale_x_discrete, scale_y_discrete

@@ -12,7 +12,7 @@ function geom_template(name::AbstractString,
     function geom_function(args...; kwargs...)
         aes_dict, args_dict = extract_geom_aes(args, kwargs)
         args_dict["geom_name"] = name
-        args_dict = merge(args_dict, extra_args)
+        args_dict = merge(extra_args, args_dict)
 
         return build_geom(aes_dict, args_dict,
             required_aes,

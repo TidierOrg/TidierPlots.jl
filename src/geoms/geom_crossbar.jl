@@ -12,10 +12,7 @@ Draw a box from `ymin` to `ymax`, with a line at `y`.
 
 # Required Aesthetics
 
-- `x`
-- `y`
-- `ymin`
-- `ymax`
+- `x`, `y`, `ymin` and `ymax`, or `x`, `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 

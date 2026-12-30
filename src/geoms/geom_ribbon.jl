@@ -12,9 +12,7 @@ Displays a filled area between ymin and ymax.
 
 # Required Aesthetics
 
-- `x`
-- `ymin`
-- `ymax`
+- `x`, `ymin` and `ymax`, or `y`, `xmin` and `xmax`
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -23,9 +21,11 @@ Displays a filled area between ymin and ymax.
 
 # Optional Arguments
 
-- `color` / `colour`
+- `color` / `colour`: of the outline
+- `outline_type`: which lines are drawn if there is a `color`: "both" (default), "upper", "lower" or "full"
 - `fill`
 - `alpha`
+- `orientation`: "y" for a layer along the y-axis
 
 # Examples
 
@@ -55,10 +55,10 @@ function handle_ribbon(aes_dict::Dict{Symbol,Pair},
     return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
 end
 
-geom_ribbon = geom_template("geom_ribbon", ["x", "ymin", "ymax"], :Band;
+geom_ribbon = geom_template("geom_ribbon", ["x", "ymin", "ymax"], :Ribbon;
     pre_function = handle_ribbon,
-    special_aes = Dict(:fill => :color),
-    grouping_aes = [:color, :colour, :fill])
+    special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
+    grouping_aes = [:color, :strokecolor])
 
 @testitem "geom_ribbon" setup = [TidierPlotsSetup] begin
     xs = collect(range(0, 2pi, length=30))

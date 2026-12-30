@@ -12,9 +12,7 @@ Displays a vertical line from ymin to ymax (without whiskers).
 
 # Required Aesthetics
 
-- `x`
-- `ymin`
-- `ymax`
+- `x`, `ymin` and `ymax`, or `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 

@@ -246,12 +246,20 @@ function as_GridLayout(plot::GGPlot)
         stat_aes = filter(p -> is_after_stat(p.second), aes_dict)
         filter!(p -> !is_after_stat(p.second), aes_dict)
 
+        # drawing never changes the geom, so that a plot can be drawn more than once
+        args_dict = resolve_position!(copy(geom.args))
+        sideways = !isnothing(plot_data) && is_sideways(geom_name, aes_dict, args_dict, plot_data)
+        layer_axes = Dict{Symbol,Any}() # options for the axes that this layer adds
+
         isnothing(plot_data) || (plot_data = discrete_positions!(aes_dict, scale_positions!(aes_dict, plot_data, position_opt, edges), categories))
 
         isnothing(plot_data) || (plot_data = remove_missing(aes_dict, plot_data, geom_name, get(geom.args, "na_rm", false)))
 
-        # drawing never changes the geom, so that a plot can be drawn more than once
-        args_dict = resolve_position!(copy(geom.args))
+        # until the layer is drawn, its x and y have changed places
+        if sideways
+            aes_dict, stat_aes = swap_aes(aes_dict), swap_aes(stat_aes)
+            swap_arguments!(args_dict)
+        end
         facet_cols = isnothing(facets) ? Symbol[] : facet_columns(facets)
         in_data = [c for c in facet_cols if hasproperty(plot_data, c)]
         args_dict["facet_cols"] = in_data
@@ -327,7 +335,10 @@ function as_GridLayout(plot::GGPlot)
         end
 
         # dates are numbers from here on, and the axis turns them back into dates
-        mergewith!(&, date_axes, dates_to_numbers!(aes_df), pop!(args_dict, "date_axes", Dict{Symbol,Bool}()))
+        for found in (dates_to_numbers!(aes_df), pop!(args_dict, "date_axes", Dict{Symbol,Bool}())), (axis, whole) in found
+            sideways && (axis = _swapped_aes[axis])
+            date_axes[axis] = get(date_axes, axis, true) & whole
+        end
 
         # if there are no grouping aesthetics and no manually specified group, everything is part of the same group.
         # Otherwise, make a grouping column out of the grouping aesthetics if one doesn't already exist
@@ -350,7 +361,7 @@ function as_GridLayout(plot::GGPlot)
         aes_dict, stat_args, required_aes, aes_df =
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
         apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)
-        merge!(axis_options, get(stat_args, :axis_options, Dict{Symbol,Any}()))
+        merge!(layer_axes, get(stat_args, :axis_options, Dict{Symbol,Any}()))
         merge!(axis_titles, computed_titles(geom_name, raw_aes, geom.args), axis_titles)
         visual = get(stat_args, :visual, visual)
         supported_kwargs = accepted_options_by_type(visual)
@@ -367,7 +378,7 @@ function as_GridLayout(plot::GGPlot)
 
         merge!(args_dict_makie, get(stat_args, :makie_options, Dict{Symbol,Any}()))
 
-        aes_df = apply_position!(aes_df, Dict{Any,Any}(string(k) => v for (k, v) in stat_args), visual, axis_options)
+        aes_df = apply_position!(aes_df, Dict{Any,Any}(string(k) => v for (k, v) in stat_args), visual, layer_axes)
 
         verbose[] && println("Built aes df:")
         verbose[] && @glimpse(aes_df)
@@ -426,7 +437,7 @@ function as_GridLayout(plot::GGPlot)
             if nonmissingtype(eltype(values)) <: Union{AbstractString,CategoricalValue}
                 cats = values isa CategoricalArray ? values : CategoricalArray(values)
                 values isa CategoricalArray || (palette[Symbol(a)] = CategoricalArray)
-                axis_options[Symbol(string(first(string(a))) * "ticks")] = (collect(1:length(levels(cats))), string.(levels(cats)))
+                layer_axes[Symbol(string(first(string(a))) * "ticks")] = (collect(1:length(levels(cats))), string.(levels(cats)))
             end
         end
 
@@ -505,18 +516,20 @@ function as_GridLayout(plot::GGPlot)
 
             options = merge(args_dict_makie, optional_aes_data)
             specs = visual == :Geometry ? geometry_layers(only(required_aes_data), options, has_fill) :
+                    visual == :Ribbon ? ribbon_layers(required_aes_data, options) :
                     [LayerSpec(visual, required_aes_data, options)]
+            sideways && (specs = flip_layer.(specs))
             append!(get!(layers, key.facet, LayerSpec[]), specs)
 
             if visual == :Geometry
                 for parts in only(required_aes_data), p in corners(parts), i in 1:2
-                    push!(ranges[i], p[i])
+                    push!(ranges[sideways ? 3 - i : i], p[i])
                 end
             end
 
             if required_aes == ["points"]
                 for i in 1:2, r in required_aes_data[1]
-                    append!(ranges[i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) :
+                    append!(ranges[sideways ? 3 - i : i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) :
                                        r isa Makie.Polygon ? extrema(p -> p[i], r.exterior) : (r[i],))
                 end
             end
@@ -524,12 +537,13 @@ function as_GridLayout(plot::GGPlot)
                 startswith(a, prefix) && a != "z" || continue
                 v = required_aes_data[findfirst(==(a), required_aes)]
                 eltype(v) <: Number || continue
-                append!(ranges[i], filter(isfinite, v))
+                append!(ranges[sideways ? 3 - i : i], filter(isfinite, v))
                 # stacked bars are as high as their sum
-                visual == :BarPlot && i == 2 && append!(ranges[i],
+                visual == :BarPlot && i == 2 && append!(ranges[sideways ? 1 : 2],
                     vcat(0, [sum(v[required_aes_data[1] .== x]) for x in unique(required_aes_data[1])]))
             end
         end
+        merge!(axis_options, sideways ? flip_options!(layer_axes) : layer_axes)
     end
 
     # invisible lines make room for the values of expand_limits

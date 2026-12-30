@@ -43,9 +43,7 @@ Represents data as a vertical interval.
 
 # Required Aesthetics
 
-- `x`
-- `ymin`
-- `ymax`
+- `x`, `ymin` and `ymax`, or `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 

@@ -23,6 +23,7 @@ end
 function accepted_options_by_type(type::Symbol)
     # geometries are drawn as a combination of these
     type == :Geometry && return union(accepted_options_by_type.((:Poly, :Lines, :Scatter))...)
+    type == :Ribbon && return union(accepted_options_by_type(:Band), (:strokecolor, :strokewidth, :linewidth, :linestyle, :outline_type))
     lowercase_type = Symbol(lowercase(string(type)))
     return Makie.attribute_names(Plot{getfield(Makie, lowercase_type)})
 end

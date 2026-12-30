@@ -24,6 +24,8 @@ Displays a filled area from 0 to y.
 
 - `color` / `colour`
 - `fill`
+- `orientation`: "y" for a layer along the y-axis
+- `outline_type`: which lines are drawn if there is a `color`: "upper" (default), "lower", "both" or "full"
 - `position`: "stack" (default), "fill" or "identity"
 - `alpha`
 
@@ -58,11 +60,12 @@ function handle_area(aes_dict::Dict{Symbol,Pair},
     return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
 end
 
-geom_area = geom_template("geom_area", ["x", "y"], :Band;
+geom_area = geom_template("geom_area", ["x", "y"], :Ribbon;
     pre_function = handle_area,
     post_function = stat_align,
-    special_aes = Dict(:fill => :color),
-    grouping_aes = [:color, :colour, :fill])
+    special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
+    extra_args = Dict{Any,Any}("outline_type" => "upper"),
+    grouping_aes = [:color, :strokecolor])
 
 @testitem "geom_area" setup = [TidierPlotsSetup] begin
     xs = collect(range(0, 2pi, length=30))

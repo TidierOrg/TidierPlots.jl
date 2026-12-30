@@ -12,10 +12,7 @@ Displays a point with a vertical line from ymin to ymax.
 
 # Required Aesthetics
 
-- `x`
-- `y`
-- `ymin`
-- `ymax`
+- `x`, `y`, `ymin` and `ymax`, or `x`, `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 

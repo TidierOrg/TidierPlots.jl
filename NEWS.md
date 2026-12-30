@@ -53,6 +53,7 @@ Geoms
 - New: `geom_dotplot` (#217)
 - New: `geom_map`, `map_data`, `coord_quickmap`, and `coord_map` with 17 projections or your own function (#219)
 - New: shapes by number (0 to 25) or character, line types by number or as strings such as "1343", `distribution` and `dparams` in `geom_qq` and `geom_qq_line`, and `outside` in `geom_rug` (#239)
+- `facet_wrap` and `facet_grid` accept several variables, functions of columns with `vars` or `@vars`, and formulas. The rows and columns of `facet_grid` can be given without names. Combinations and levels that are not in the data have no panel in `facet_wrap`, and unknown arguments are errors (#253)
 
 ## v1.1.0
 

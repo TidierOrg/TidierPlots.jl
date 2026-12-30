@@ -17,15 +17,15 @@ struct Geom
     grouping_aes::Vector{Symbol}
 end
 
-struct FacetOptions
-    rows::Union{Symbol,Nothing}
-    cols::Union{Symbol,Nothing}
-    wrap::Union{Symbol,Nothing}
-    nrow::Union{Integer,Nothing}
-    ncol::Union{Integer,Nothing}
-    free_x::Bool
-    free_y::Bool
-    labels::Symbol
+Base.@kwdef struct FacetOptions
+    wrap::Bool = false # the variables of facet_wrap are in `cols`
+    rows::Vector = []
+    cols::Vector = []
+    nrow::Union{Integer,Nothing} = nothing
+    ncol::Union{Integer,Nothing} = nothing
+    free_x::Bool = false
+    free_y::Bool = false
+    labels::Symbol = :all # where the strips are
 end
 
 struct GGPlot

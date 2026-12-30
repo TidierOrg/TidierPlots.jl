@@ -213,6 +213,7 @@ export stat_identity, stat_count, stat_bin, stat_density, stat_boxplot, stat_yde
 export stat_qq, stat_qq_line, stat_ecdf, stat_unique, stat_bin_2d, stat_bin2d, stat_bin_hex, stat_binhex
 export stat_summary, stat_summary_bin, stat_summary_2d, stat_summary2d, stat_summary_hex
 export mean_se, mean_cl_normal, mean_cl_boot, mean_sdl, median_hilow
+export vars, @vars
 export geom_map, map_data, coord_map, coord_quickmap
 export annotate, annotation_custom, annotation_raster, annotation_logticks, annotation_map, annotation_borders
 export geom_function, stat_function

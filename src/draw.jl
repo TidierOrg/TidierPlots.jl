@@ -151,36 +151,8 @@ function shown_range(data, limits, i)
     return lo < hi ? (lo, hi) : (hi, lo)
 end
 
-facet_columns(f::FacetOptions) = isnothing(f.wrap) ?
-                                 Symbol[c for c in (f.rows, f.cols) if !isnothing(c)] : [f.wrap]
-
-_facet_label(x) = x isa AbstractFloat && isinteger(x) ? string(Int(x)) : string(x)
-_facet_levels(v) = v isa CategoricalArray ? _facet_label.(levels(v)) : _facet_label.(sort(unique(v)))
-
-function facet_values(df::DataFrame, f::FacetOptions)
-    isnothing(f.wrap) || return _facet_label.(df[!, f.wrap])
-    side(col) = isnothing(col) ? fill("", nrow(df)) : _facet_label.(df[!, col])
-    return collect(zip(side(f.rows), side(f.cols)))
-end
-
-# every facet, in the order they are drawn
-function facet_names(plot::GGPlot)
-    f = plot.facet_options
-    cols = facet_columns(f)
-    sources = [d for d in vcat([g.data for g in plot.geoms], [plot.data]) if !isnothing(d) && nrow(d) > 0]
-    levels_of(col) = unique(reduce(vcat, [_facet_levels(d[!, col]) for d in sources if hasproperty(d, col)]; init=String[]))
-    for col in cols
-        any(d -> hasproperty(d, col), sources) ||
-            throw(ArgumentError("Facet variable $col was not found in the data."))
-    end
-    isnothing(f.wrap) || return levels_of(f.wrap)
-    rows = isnothing(f.rows) ? [""] : levels_of(f.rows)
-    columns = isnothing(f.cols) ? [""] : levels_of(f.cols)
-    return [(r, c) for r in rows for c in columns]
-end
-
 function as_GridLayout(plot::GGPlot)
-    plot = turn_layers(plot)
+    plot = prepare_facets(turn_layers(plot))
     layers = Dict{Tuple,Vector{LayerSpec}}()
     axis_options = Dict{Symbol,Any}()
     guides = Guides()
@@ -225,16 +197,7 @@ function as_GridLayout(plot::GGPlot)
     facet_positions, facet_labels, facet_boxes = Dict{Any,Tuple}(), Dict(), Dict()
     if !isnothing(facets)
         names_in_order = facet_names(plot)
-        facet_positions, facet_labels, facet_boxes =
-            position_facets(names_in_order, facets.nrow, facets.ncol, facets.labels)
-        # a grid with only rows or only columns has labels on one side
-        if isnothing(facets.wrap)
-            unused = vcat(isnothing(facets.rows) ? [Makie.Left(), Makie.Right()] : [],
-                isnothing(facets.cols) ? [Makie.Top(), Makie.Bottom()] : [])
-            for d in (facet_labels, facet_boxes)
-                filter!(p -> !(p.first[3] in unused), d)
-            end
-        end
+        facet_positions, facet_boxes, facet_labels = position_facets(names_in_order, facets)
         for name in names_in_order
             layers[facet_positions[name]] = LayerSpec[]
         end
@@ -344,24 +307,13 @@ function as_GridLayout(plot::GGPlot)
         # aes is a symbol, the target column name
         # rule is a pair, the source columns and function to apply
         aes_df_list = DataFrame[select(plot_data, rule[1] => rule[2] => aes) for (aes, rule) in aes_dict_makie]
-        if !isnothing(facets) && in_data == facet_cols
-            push!(aes_df_list, DataFrame(facet=facet_values(plot_data, facets)))
-        end
         isempty(aes_df_list) && continue
         aes_df = hcat(aes_df_list...)
 
-        # a layer without the facet variables is repeated in every facet that it matches
-        if !isnothing(facets) && in_data != facet_cols
-            own = facet_values(plot_data, FacetOptions(
-                facets.rows in in_data ? facets.rows : nothing, facets.cols in in_data ? facets.cols : nothing,
-                nothing, nothing, nothing, false, false, :none))
-            aes_df = reduce(vcat, map(facet_names(plot)) do name
-                rows = isnothing(facets.wrap) ?
-                       [(r == "" || r == name[1]) && (c == "" || c == name[2]) for (r, c) in own] : trues(nrow(aes_df))
-                part = aes_df[rows, :]
-                part.facet = fill(name, nrow(part))
-                part
-            end)
+        if !isnothing(facets)
+            panel, rows = facet_rows(plot_data, facets, names_in_order)
+            aes_df = aes_df[rows, :]
+            aes_df.facet = panel
         end
 
         for col in intersect([:x, :y], propertynames(aes_df))
@@ -721,8 +673,8 @@ function as_GridLayout(plot::GGPlot)
     end
 
     content = Any[p => axis for (p, axis) in zip(positions, axes)]
-    append!(content, collect(facet_labels))
     append!(content, collect(facet_boxes))
+    append!(content, collect(facet_labels))
     append!(content, insets)
     links = (;)
     if !isnothing(facets) && !(coord.kind in (:polar, :map))

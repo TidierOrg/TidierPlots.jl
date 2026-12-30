@@ -57,6 +57,7 @@ Geoms
 - New: the `labeller` argument of facets, with `label_value`, `label_both`, `label_context`, `label_wrap_gen`, `as_labeller` and `labeller` (#254)
 - Facets have one title for each axis, and axes only at the edges when scales are fixed. New arguments: `space`, `axes`, `axis_labels`, `as_table`, `drop`, `margins` (`facet_grid`), `dir` and `strip_position` (`facet_wrap`). `facet_wrap` chooses a grid that is close to a square, free scales in `facet_grid` are shared by a row or column, free axes only show their own categories, and `switch = "x"` and `"y"` are no longer confused. New: `facet_null` (#255)
 - New: `coord_transform`, and the arguments `expand`, `reverse` and `ratio` of coords. `geom_boxplot`, `geom_bin_2d`, `geom_hex` and `geom_quantile` calculate their statistics on the scale of the axis, like other geoms. Boxplots work with `coord_polar` (#256)
+- New: `coord_radial` (parts of circles, with a hole, limits, and text that follows the angle), `guide_axis_theta`, and `start` and `direction` in `coord_polar`. Limits and transformed scales work with polar coordinates (#257)
 
 ## v1.1.0
 

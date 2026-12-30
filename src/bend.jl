@@ -115,7 +115,7 @@ end
 Internal function. The plots of a layer, on axes that are not straight. `place` turns a point of the data into one of the plot, or
 one with `NaN` if it can't be seen. `breaks(p, q)` is whether a line can't be drawn between two points of the data.
 """
-function bend_layer(l::LayerSpec, place, ranges; breaks=(p, q) -> false)
+function bend_layer(l::LayerSpec, place, ranges; breaks=(p, q) -> false, within=p -> true)
     step = Tuple(max(r[2] - r[1], 1e-9) / 100 for r in ranges)
     placed(points) = Point2f[place(p) for p in points]
     out = Makie.PlotSpec[]
@@ -147,7 +147,8 @@ function bend_layer(l::LayerSpec, place, ranges; breaks=(p, q) -> false)
                 push!(at, p)
             end
             n = length(points)
-            push!(out, Makie.PlotSpec(:Lines, placed(at); (name => v isa AbstractVector && length(v) == n && name != :linestyle ? v[index] : v
+            line = Point2f[within(p) ? place(p) : Point2f(NaN) for p in at]
+            push!(out, Makie.PlotSpec(:Lines, line; (name => v isa AbstractVector && length(v) == n && name != :linestyle ? v[index] : v
                                                           for (name, v) in k)...))
         elseif s.visual == :ArrowPath
             points, lengths, at = Point2d.(s.args[1], s.args[2]), Int[], Point2d[]
@@ -161,8 +162,9 @@ function bend_layer(l::LayerSpec, place, ranges; breaks=(p, q) -> false)
             end
             push!(out, Makie.PlotSpec(:ArrowPath, placed(at); merge(k, Dict{Symbol,Any}(:lengths => lengths))...))
         else
-            points = placed(Point2d.(Float64.(s.args[1]), Float64.(s.args[2])))
-            keep = findall(p -> all(isfinite, p), points)
+            data = Point2d.(Float64.(s.args[1]), Float64.(s.args[2]))
+            points = placed(data)
+            keep = findall(i -> all(isfinite, points[i]) && within(data[i]), eachindex(points))
             isempty(keep) && continue
             n = length(points)
             push!(out, Makie.PlotSpec(s.visual, points[keep]; (name => v isa AbstractVector && length(v) == n ? v[keep] : v for (name, v) in k)...))

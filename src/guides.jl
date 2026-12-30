@@ -147,6 +147,8 @@ function guides(; kwargs...)
     for (k, v) in kwargs
         if k in (:x, :y)
             merge!(opt, axis_guide_options(k, v))
+        elseif k in (:theta, :r)
+            opt[Symbol(:_, k, :_guide)] = to_axis_guide(v)
         elseif v isa Guide && v.kind == :custom
             legend[k] = guide_entry(v)
         else

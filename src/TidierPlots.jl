@@ -56,6 +56,7 @@ include("convert.jl")
 include("coords.jl")
 include("bend.jl")
 include("coord_options.jl")
+include("polar.jl")
 include("contours.jl")
 include("dates.jl")
 include("density.jl")
@@ -219,6 +220,7 @@ export mean_se, mean_cl_normal, mean_cl_boot, mean_sdl, median_hilow
 export vars, @vars
 export label_value, label_both, label_context, label_wrap_gen, as_labeller, labeller
 export coord_transform
+export coord_radial, guide_axis_theta
 export geom_map, map_data, coord_map, coord_quickmap
 export annotate, annotation_custom, annotation_raster, annotation_logticks, annotation_map, annotation_borders
 export geom_function, stat_function

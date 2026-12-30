@@ -1,3 +1,12 @@
+Base.@kwdef struct PolarOptions
+    start::Float64 = 0.0 # clockwise from the top
+    stop::Float64 = 2π
+    direction::Int = 1
+    inner::Float64 = 0.0
+    rotate::Bool = false
+    r_axis::Any = true # true, false or a place on the other axis
+end
+
 Base.@kwdef struct CoordOptions
     kind::Symbol = :cartesian # :cartesian, :polar or :map
     flip::Bool = false
@@ -9,6 +18,7 @@ Base.@kwdef struct CoordOptions
     expand::Any = nothing # which sides have a margin
     reverse::String = "none"
     transform::Tuple = (identity, identity) # after the statistics
+    polar::PolarOptions = PolarOptions()
 end
 
 _coord(; kwargs...) = AxisOptions(Dict{Symbol,Any}(:coord => CoordOptions(; kwargs...)), Dict(), Dict())
@@ -73,29 +83,7 @@ Fix the length of one `y` unit relative to one `x` unit.
 coord_fixed(; ratio=1, kwargs...) = coord_cartesian(; ratio, kwargs...)
 coord_equal = coord_fixed
 
-"""
-    coord_polar(; theta = "x")
-    coord_polar(plot::GGPlot; theta = "x")
-
-Draw the plot in polar coordinates, with the aesthetic named by `theta` as the angle. Angles
-start at the top and run clockwise.
-
-Points, lines, bars, areas, tiles, rectangles, segments, and text are supported.
-
-# Examples
-
-```julia
-df = DataFrame(part = ["a", "b", "c"], n = [3, 5, 2]);
-# a pie chart is one stacked bar with y as the angle
-ggplot(df, @aes(x = "", y = n, fill = part)) + geom_col(width = 1) + coord_polar(theta = "y")
-```
-"""
-function coord_polar(; theta="x")
-    Symbol(theta) in (:x, :y) || throw(ArgumentError("theta should be \"x\" or \"y\", not $theta"))
-    return _coord(kind=:polar, theta=Symbol(theta))
-end
-
-for f in (:coord_cartesian, :coord_flip, :coord_fixed, :coord_polar)
+for f in (:coord_cartesian, :coord_flip, :coord_fixed)
     @eval $f(plot::GGPlot; kwargs...) = plot + $f(; kwargs...)
 end
 
@@ -235,63 +223,6 @@ function bar_rectangles(l::LayerSpec)
         left = left .+ each .* (k[:dodge] .- 1)
     end
     return [(left[i], left[i] + each, lo[i], hi[i]) for i in eachindex(x)]
-end
-
-# Draws the circular axis on an ordinary one, which works in every kind of layout. Everything is
-# scaled so that the largest radius is 1
-function polar_axis(layers::Vector{LayerSpec}, coord::CoordOptions, opt::Dict, ranges, look)
-    is_x = coord.theta == :x
-    (t0, t1), (r0, r1) = is_x ? ranges : reverse(ranges)
-    place(theta, r) = Point2f(r * sin(theta), r * cos(theta)) # clockwise, from the top
-    angle(v) = 2π * (v - t0) / (t1 - t0)
-    radius(v) = clamp((v - r0) / (r1 - r0), 0, 1)
-    circle(r) = [place(t, r) for t in range(0, 2π; length=181)]
-
-    function ticks(key, lo, hi)
-        given = get(opt, key, nothing)
-        given isa Tuple && return collect(given[1]), string.(given[2])
-        given isa AbstractVector{<:Real} && return given, string.(given)
-        return Makie.get_ticks(something(given, Makie.WilkinsonTicks(5)), identity,
-            get(opt, Symbol(string(key)[1:1] * "tickformat"), Makie.automatic), lo, hi)
-    end
-    tv, tl = ticks(is_x ? :xticks : :yticks, t0, t1)
-    rv, rl = ticks(is_x ? :yticks : :xticks, r0, r1)
-    # the first and last angle are the same place
-    near(a, b, span) = abs(a - b) < 1e-6 * span
-    st, sr = t1 - t0, r1 - r0
-    shown_t = [i for i in eachindex(tv) if t0 - 1e-6st <= tv[i] <= t1 + 1e-6st &&
-               !(near(tv[i], t1, st) && any(v -> near(v, t0, st), tv))]
-    shown_r = [i for i in eachindex(rv) if r0 - 1e-6sr <= rv[i] <= r1 + 1e-6sr]
-
-    grid = (; color=look(:xgridcolor, RGBA(0, 0, 0, 0.12)), linewidth=look(:xgridwidth, 1))
-    text = (; fontsize=look(:xticklabelsize, 14), color=look(:xticklabelcolor, :black))
-    plots = Makie.PlotSpec[Makie.PlotSpec(:Poly, circle(1); color=look(:backgroundcolor, :white))]
-    for i in shown_r
-        push!(plots, Makie.PlotSpec(:Lines, circle(radius(rv[i])); grid...))
-    end
-    for i in shown_t
-        push!(plots, Makie.PlotSpec(:Lines, [Point2f(0, 0), place(angle(tv[i]), 1)]; grid...))
-    end
-    bent(p) = is_x ? place(angle(p[1]), radius(p[2])) : place(angle(p[2]), radius(p[1]))
-    foreach(l -> append!(plots, bend_layer(l, bent, ranges)), layers)
-    for i in shown_t
-        a = angle(tv[i])
-        push!(plots, Makie.PlotSpec(:Text, [place(a, 1.04)]; text=[tl[i]],
-            align=((1 - sin(a)) / 2, (1 - cos(a)) / 2), text...))
-    end
-    for i in shown_r
-        push!(plots, Makie.PlotSpec(:Text, [place(0, radius(rv[i]))]; text=[rl[i]],
-            align=(:right, :center), offset=(-4, 0), text...))
-    end
-
-    labels = Dict{Symbol,Any}(k => v for (k, v) in opt if k in (:xlabel, :ylabel) || startswith(string(k), "title") || startswith(string(k), "subtitle"))
-    !is_x && ((labels[:xlabel], labels[:ylabel]) = (get(labels, :ylabel, ""), get(labels, :xlabel, "")))
-    return Makie.SpecApi.Axis(; plots=plots, aspect=DataAspect(), limits=((-1.3, 1.3), (-1.2, 1.2)),
-        backgroundcolor=:transparent, topspinevisible=false, bottomspinevisible=false,
-        leftspinevisible=false, rightspinevisible=false,
-        xticksvisible=false, yticksvisible=false, xticklabelsvisible=false, yticklabelsvisible=false,
-        xgridvisible=false, ygridvisible=false, xminorgridvisible=false, yminorgridvisible=false,
-        labels...)
 end
 
 # data range of the drawn layers in x and y

@@ -618,6 +618,7 @@ function as_GridLayout(plot::GGPlot)
     end
 
     apply_coord!(axis_options, coord)
+    polar_guides!(axis_options, coord)
     if any(f -> f isa Function && f !== identity, coord.transform)
         shown = Tuple(shown_range(r, nothing, i) for (i, r) in enumerate(ranges))
         for (p, panel) in layers
@@ -690,7 +691,8 @@ function as_GridLayout(plot::GGPlot)
     elseif coord.kind == :polar
         all_layers = reduce(vcat, (layers[p] for p in positions))
         span = drawn_ranges(all_layers, axis_options)
-        axes = [polar_axis(layers[p], coord, axis_options, span, look) for p in positions]
+        pixels = 150 / ceil(sqrt(length(positions)))
+        axes = [polar_axis(layers[p], coord, axis_options, span, look; pixels) for p in positions]
     else
         axes = [Makie.SpecApi.Axis(plots=Makie.PlotSpec[_makie(l) for l in layers[p]];
             merge(axis_options, panel_options[p])...) for p in positions]

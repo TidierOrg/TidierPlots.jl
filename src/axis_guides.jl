@@ -44,11 +44,47 @@ function guide_axis_logticks(; kwargs...)
     return guide
 end
 
+"""
+    guide_axis_theta(; title, angle)
+
+Options for the labels of the angle in [`coord_polar`](@ref) and [`coord_radial`](@ref).
+
+# Arguments
+
+- `title`: the title of the axis
+- `angle`: the angle of labels in degrees, relative to the circle. Labels with an angle of 0 follow the circle, and with 90 they point
+  to its middle. By default all labels are horizontal
+
+# Examples
+
+```julia
+penguins = penguins_data();
+ggplot(penguins, @aes(species, fill = species)) + geom_bar() + coord_radial() + guides(theta = guide_axis_theta(angle = 0))
+```
+"""
+function guide_axis_theta(; title=_not_given, angle=nothing)
+    guide = guide_axis(; title)
+    isnothing(angle) || (guide.options[:relative_angle] = angle)
+    return guide
+end
+
+# guides for the angle and radius belong to x or y, depending on the coord
+function polar_guides!(opt, coord)
+    for (name, axis) in ((:theta, coord.theta), (:r, coord.theta == :x ? :y : :x))
+        guide = pop!(opt, Symbol(:_, name, :_guide), nothing)
+        isnothing(guide) || coord.kind != :polar || merge!(opt, axis_guide_options(axis, guide))
+    end
+    # labels can't follow the circle if there is none
+    coord.kind == :polar || foreach(k -> delete!(opt, k), (:x_label_angle, :y_label_angle))
+    return opt
+end
+
 to_axis_guide(g::Guide) = g.kind in (:axis, :none) ? g :
                           throw(ArgumentError("The guide of an axis should be a guide_axis, not a guide for a legend."))
 function to_axis_guide(g)
     string(g) == "none" && return guide_none()
     string(g) == "axis" && return guide_axis()
+    string(g) == "axis_theta" && return guide_axis_theta()
     string(g) == "axis_logticks" && return guide_axis_logticks()
     throw(ArgumentError("The guide of an axis should be \"axis\", \"axis_logticks\", \"none\" or a guide_axis, not $(repr(g))"))
 end
@@ -76,6 +112,7 @@ function axis_guide_options(axis, g)
             set(:ticklabelalign, (:center, angle > 0 ? :bottom : :top))
         end
     end
+    haskey(o, :relative_angle) && set(:_label_angle, o[:relative_angle])
     if o[:minor_ticks]
         set(:minorticksvisible, true)
         get(o, :logticks, false) && set(:minorticks, Makie.IntervalsBetween(9))

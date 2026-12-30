@@ -1,14 +1,3 @@
-"""
-Sets which scales will get legends or colorbars. Use the name of the scale and either the string "legend" or "colorbar" to add a guide.
-"""
-function guides(args...; kwargs...)
-    return AxisOptions(
-        Dict{Symbol,Any}(),
-        Dict(),
-        Dict(k => Dict{Symbol,Any}(:guide => Symbol(v)) for (k, v) in Dict(kwargs))
-    )
-end
-
 # one key of a legend: how `value` of an aesthetic looks in one geom
 struct LegendEntry
     title::String
@@ -23,9 +12,11 @@ end
 struct Guides
     entries::Vector{LegendEntry}
     colorbars::Dict{String,Dict{Symbol,Any}}
+    options::Dict{String,Dict{Symbol,Any}} # the options of functions such as guide_legend, by title
+    custom::Vector{Dict{Symbol,Any}}
 end
 
-Guides() = Guides(LegendEntry[], Dict{String,Dict{Symbol,Any}}())
+Guides() = Guides(LegendEntry[], Dict{String,Dict{Symbol,Any}}(), Dict{String,Dict{Symbol,Any}}(), Dict{Symbol,Any}[])
 
 # whole numbers are written without decimals
 _legend_label(x) = string(x)
@@ -54,8 +45,26 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
     guide = Symbol(get(options, :guide, :auto))
     guide == :auto && (guide = continuous && a in _color_aes ? :colorbar : :legend)
     title = string(something(get(options, :name, a), ""))
+    look = get(options, :guide_options, Dict{Symbol,Any}())
+    guide == :none || merge!(get!(guides.options, title, Dict{Symbol,Any}()), look)
+    if guide in (:colorbar, :colorsteps) && !(a in _color_aes)
+        guide = guide == :colorbar ? :none : :bins
+    end
+    # numbers that are shown as bins
+    if guide in (:colorsteps, :bins) && continuous
+        options = merge(options, Dict(:type => "binned"))
+        if guide == :colorsteps
+            smooth = options[:lookup]
+            options[:lookup] = function (v)
+                edges = scale_bins(options, (minimum(v), maximum(v)))
+                bin(x) = clamp(searchsortedfirst(edges, x) - 1, 1, length(edges) - 1)
+                middles = [(edges[bin(x)] + edges[bin(x)+1]) / 2 for x in v]
+                return smooth(vcat(edges[1], edges[end], middles))[3:end]
+            end
+        end
+    end
 
-    if guide == :colorbar && a in _color_aes
+    if guide in (:colorbar, :colorsteps)
         lo, hi = minmax(numeric_limits(options, original)...)
         bar = get(guides.colorbars, title, nothing)
         if !isnothing(bar)
@@ -63,7 +72,7 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
         end
         lo == hi && (hi = lo + (lo == 0 ? 1 : abs(lo) * 0.1))
         f = scale_transformation(options)
-        n = get(options, :type, "") == "binned" ? 512 : 64
+        n = get(options, :type, "") == "binned" ? 512 : get(look, :nbin, 64)
         at = f === identity ? collect(range(lo, hi; length=n)) : Makie.inverse_transform(f).(range(f(lo), f(hi); length=n))
         lookup = get(options, :lookup, _default_continuous_palette)
         bar = guides.colorbars[title] = Dict{Symbol,Any}(:colormap => _opaque.(lookup(at)), :limits => (lo, hi))
@@ -72,7 +81,15 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
             breaks = scale_breaks(options, (lo, hi))
             bar[:ticks] = (breaks, guide_labels(options, breaks))
         end
-    elseif guide == :legend
+        if get(look, :reverse, false)
+            breaks = haskey(bar, :ticks) ? first(bar[:ticks]) : scale_breaks(options, (lo, hi))
+            delete!(bar, :scale)
+            # a Colorbar can't be reversed, so its values are negative
+            bar[:ticks] = (-f.(breaks), guide_labels(options, breaks))
+            bar[:colormap] = reverse(bar[:colormap])
+            bar[:limits] = (-f(hi), -f(lo))
+        end
+    elseif guide in (:legend, :bins)
         element = _legend_geom_elements[geom_name]
         base = Dict{Symbol,Any}(_legend_geom_symbols[geom_name])
         base[:color] = RGB(0, 0, 0)
@@ -203,6 +220,11 @@ function legend_groups(guides::Guides)
         labels = collect(keys(order))
         sort!(labels; by=l -> ismissing(order[l]) ? (3, 0.0, l) : order[l] isa Number ? (0, Float64(order[l]), l) :
                               order[l] isa CategoricalValue ? (1, Float64(levelcode(order[l])), l) : (2, 0.0, l))
+        look = get(guides.options, title, Dict{Symbol,Any}())
+        get(look, :reverse, false) && reverse!(labels)
+        override = Dict{Symbol,Any}(get(_ggplot_to_makie, k, k) => k in (:shape, :marker) ? to_marker(v) :
+                                    k in (:linetype, :linestyle) ? to_linestyle(v) : v
+                                    for (k, v) in pairs(get(look, :override_aes, (;))))
         elements = map(labels) do label
             # aesthetics of the same geom share one key, and different geoms are drawn together
             found = []
@@ -215,6 +237,7 @@ function legend_groups(guides::Guides)
                     k in (:marker, :markersize, :linestyle) && v in (:circle, 12, nothing) && continue
                     options[k] = v
                 end
+                merge!(options, override)
                 push!(found, first(es).element(; options...))
             end
             unique!(e -> (typeof(e), string(e.attributes)), found)
@@ -225,26 +248,67 @@ function legend_groups(guides::Guides)
     return groups
 end
 
-# the legends and colorbars as one layout, or `nothing` if there are none
-function guides_layout(guides::Guides, position::Symbol)
-    horizontal = position in (:top, :bottom)
-    parts = []
-    groups = legend_groups(guides)
-    if !isempty(groups)
-        look = horizontal ? (; orientation=:horizontal, titleposition=:left, tellheight=true, tellwidth=false) : (;)
-        push!(parts, Makie.SpecApi.Legend(
-            [g[3] for g in groups], [g[2] for g in groups], [g[1] for g in groups]; look...))
+"""
+Internal function. The layouts with legends and colorbars, by their place on the page.
+"""
+function guides_layouts(guides::Guides, position)
+    parts = Dict{Any,Vector{Any}}()
+    option(title, k, default) = get(get(guides.options, title, Dict{Symbol,Any}()), k, default)
+    order(title) = (n = option(title, :order, 0); n == 0 ? 99 : n)
+    is_horizontal(title, place) = option(title, :direction, place in (:top, :bottom) ? :horizontal : :vertical) == :horizontal
+    # inside of the plot, legends do not take up space
+    inside(place) = place isa Tuple ? (; halign=place[1], valign=place[2], tellwidth=false, tellheight=false) : (;)
+    add(place, order, size, block) = push!(get!(parts, place, []), (order, size, block))
+
+    groups = sort(legend_groups(guides); by=g -> order(g[1]), alg=Base.Sort.DEFAULT_STABLE)
+    own_layout(title) = any(k -> haskey(get(guides.options, title, Dict()), k), (:nrow, :ncol, :direction)) || order(title) != 99
+    legends = []
+    for (title, labels, elements) in groups
+        place = option(title, :position, position)
+        place == :none && continue
+        same = findfirst(l -> l.place == place && !l.own, legends)
+        if own_layout(title) || isnothing(same)
+            push!(legends, (; place, own=own_layout(title), order=order(title), groups=[(title, labels, elements)]))
+        else
+            push!(legends[same].groups, (title, labels, elements))
+        end
+    end
+    for l in legends
+        title, n = l.groups[1][1], length(l.groups[1][2])
+        horizontal = is_horizontal(title, l.place)
+        look = Dict{Symbol,Any}()
+        horizontal && merge!(look, Dict(:orientation => :horizontal, :titleposition => :left, :tellheight => true, :tellwidth => false))
+        rows, columns = option(title, :nrow, nothing), option(title, :ncol, nothing)
+        if horizontal
+            isnothing(rows) && !isnothing(columns) && (rows = cld(n, columns))
+            isnothing(rows) || (look[:nbanks] = rows)
+        else
+            isnothing(columns) && !isnothing(rows) && (columns = cld(n, rows))
+            isnothing(columns) || (look[:nbanks] = columns)
+        end
+        add(l.place, l.order, sum(length(g[2]) + 1 for g in l.groups), Makie.SpecApi.Legend(
+            [g[3] for g in l.groups], [g[2] for g in l.groups], [g[1] for g in l.groups]; look..., inside(l.place)...))
     end
     for title in sort(collect(keys(guides.colorbars)))
-        look = horizontal ? (; vertical=false, flipaxis=false, tellwidth=false, width=200) : (;)
-        push!(parts, Makie.SpecApi.Colorbar(; guides.colorbars[title]..., label=title, look...))
+        place = option(title, :position, position)
+        place == :none && continue
+        look = is_horizontal(title, place) ? (; vertical=false, flipaxis=false, tellwidth=false, width=200) :
+               place isa Tuple ? (; height=150) : (;)
+        add(place, order(title), 0, Makie.SpecApi.Colorbar(; guides.colorbars[title]..., label=title, look..., inside(place)...))
     end
-    isempty(parts) && return nothing
-    # long legends leave no room for a colorbar below them
-    side_by_side = horizontal || (length(parts) > 1 && sum(length(g[2]) + 1 for g in groups; init=0) > 7)
-    return Makie.SpecApi.GridLayout(
-        [(side_by_side ? (1, i) : (i, 1)) => part for (i, part) in enumerate(parts)])
+    for options in guides.custom
+        place = get(options, :position, position)
+        place == :none || add(place, get(options, :order, 0) == 0 ? 99 : options[:order], 1, options[:block])
+    end
+
+    return Dict{Any,Any}(map(collect(parts)) do (place, found)
+        sort!(found; by=first, alg=Base.Sort.DEFAULT_STABLE)
+        # long legends leave no room for a colorbar below them
+        side_by_side = place in (:top, :bottom) || (length(found) > 1 && sum(p[2] for p in found) > 7)
+        place => Makie.SpecApi.GridLayout([(side_by_side ? (1, i) : (i, 1)) => p[3] for (i, p) in enumerate(found)])
+    end)
 end
+
 
 @testitem "legend operations" setup=[TidierPlotsSetup] begin
     g = ggplot() + guides(color="legend")

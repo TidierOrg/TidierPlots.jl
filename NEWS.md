@@ -22,6 +22,7 @@ Scales
 - New: `scale_x_date`, `scale_x_datetime` and `scale_x_time`, also for `y`, with breaks such as `date_breaks = "2 weeks"` and labels such as `date_labels = "%b %d"`. Dates can be mapped to colors and sizes, with `scale_color_date` and others, and axes show times of the day (#246)
 - `lims` works for categories and for the other scales, such as `lims(color = ["b", "a"])`, and limits from high to low reverse an axis. New: `xlim`, `ylim`, `expand_limits`, and `expansion(mult, add)` for the `expand` of a scale (#243)
 - `labs` has `tag`, `alt`, `alt_insight` and `dictionary`, and `nothing` removes a title. New: `xlab`, `ylab`, `ggtitle`, `get_labs` and `get_alt_text` (#242)
+- New: `guide_legend`, `guide_bins`, `guide_colorbar`, `guide_colorsteps`, `guide_none` and `guide_custom`, for `guides` or the `guide` of a scale, with options such as `position`, `nrow`, `reverse`, `order` and `override_aes`. `guides` accepts `colour`, and a legend for numbers shows a few round ones (#251)
 
 ## v1.1.0
 

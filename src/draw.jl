@@ -177,7 +177,7 @@ function as_GridLayout(plot::GGPlot)
 
     opt = copy(plot.axis_options.opt)
     coord = pop!(opt, :coord, CoordOptions())
-    legend_position = Symbol(pop!(opt, :legend_position, :right))
+    legend_position = legend_place(pop!(opt, :legend_position, :right))
     caption = pop!(opt, :caption, "")
     tag = pop!(opt, :tag, "")
     dictionary = pop!(opt, :dictionary, nothing)
@@ -598,11 +598,14 @@ function as_GridLayout(plot::GGPlot)
     isnothing(aspect) || (axis_options[:aspect] = aspect)
 
     isempty(layers) && (layers[(1, 1)] = LayerSpec[])
-    legend = legend_position == :none ? nothing : guides_layout(guides, legend_position)
+    for options in values(plot.axis_options.legend_options)
+        get(options, :guide, :auto) == :custom && push!(guides.custom, options[:guide_options])
+    end
+    legends = legend_position == :none ? Dict{Any,Any}() : guides_layouts(guides, legend_position)
 
     # titles are written once, above the facets or a legend at the top
     title_text = [(k, pop!(axis_options, k)) for k in (:title, :subtitle)
-                  if haskey(axis_options, k) && (!isnothing(facets) || (!isnothing(legend) && legend_position == :top) || coord.kind == :polar)]
+                  if haskey(axis_options, k) && (!isnothing(facets) || haskey(legends, :top) || coord.kind == :polar)]
     theme_axis = haskey(plot.theme, :Axis) ? plot.theme.Axis : Makie.Attributes()
     look(k, default) = haskey(axis_options, k) ? axis_options[k] :
                        haskey(theme_axis, k) ? Makie.to_value(theme_axis[k]) : default
@@ -627,10 +630,10 @@ function as_GridLayout(plot::GGPlot)
     end
     panels = Makie.SpecApi.GridLayout([content...]; links...)
 
-    isnothing(legend) && isempty(title_text) && caption == "" && tag == "" && return panels
+    isempty(legends) && isempty(title_text) && caption == "" && tag == "" && return panels
 
     # rows of the page: titles, top legend, panels, bottom legend, caption
-    row, column = 1, legend_position == :left && !isnothing(legend) ? 2 : 1
+    row, column = 1, haskey(legends, :left) ? 2 : 1
     page = Any[]
     if tag != ""
         push!(page, (row, 1) => Makie.SpecApi.Label(; text=tag, tellwidth=false, halign=:left, font=:bold,
@@ -644,23 +647,26 @@ function as_GridLayout(plot::GGPlot)
             font=look(k == :title ? :titlefont : :subtitlefont, k == :title ? :bold : :regular)))
         row += 1
     end
-    if !isnothing(legend) && legend_position == :top
-        push!(page, (row, column) => legend)
+    if haskey(legends, :top)
+        push!(page, (row, column) => legends[:top])
         row += 1
     end
     main = row
     push!(page, (row, column) => panels)
-    if !isnothing(legend) && legend_position == :bottom
+    if haskey(legends, :bottom)
         row += 1
-        push!(page, (row, column) => legend)
+        push!(page, (row, column) => legends[:bottom])
     end
     if caption != ""
         row += 1
         push!(page, (row, column) => Makie.SpecApi.Label(; text=caption, tellwidth=false, halign=:right, justification=:right,
             fontsize=0.8 * look(:xlabelsize, 14), color=look(:subtitlecolor, :black)))
     end
-    if !isnothing(legend) && legend_position in (:left, :right)
-        push!(page, (main, legend_position == :left ? 1 : 2) => legend)
+    haskey(legends, :left) && push!(page, (main, 1) => legends[:left])
+    haskey(legends, :right) && push!(page, (main, column + 1) => legends[:right])
+    for (place, layout) in legends
+        # each block has its own place inside of the panels
+        place isa Tuple && append!(page, [(main, column) => block for (_, block) in layout.content])
     end
     return Makie.SpecApi.GridLayout([page...]; links...)
 end

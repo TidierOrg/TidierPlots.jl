@@ -223,7 +223,7 @@ function aesthetic_scale(options::Dict)
     options = Dict{Symbol,Any}(options)
     options[:build] = build_lookup
     options[:lookup] = build_lookup(options)
-    haskey(options, :guide) && (options[:guide] = Symbol(something(options[:guide], :none)))
+    haskey(options, :guide) && merge!(options, guide_entry(options[:guide]))
     get(options, :type, "") == "identity" && get!(options, :guide, :none)
     attribute = _scale_attributes[options[:scale]]
     return AxisOptions(Dict(), Dict(attribute => options[:lookup]), Dict(attribute => options))

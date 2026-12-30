@@ -1,10 +1,11 @@
 Base.@kwdef struct CoordOptions
-    kind::Symbol = :cartesian # :cartesian or :polar
+    kind::Symbol = :cartesian # :cartesian, :polar or :map
     flip::Bool = false
-    ratio::Union{Nothing,Real} = nothing
+    ratio::Union{Nothing,Real,Symbol} = nothing # :map is the ratio in the middle of a map
     xlim::Union{Nothing,Tuple} = nothing
     ylim::Union{Nothing,Tuple} = nothing
     theta::Symbol = :x
+    projection::Any = nothing
 end
 
 _coord(; kwargs...) = AxisOptions(Dict{Symbol,Any}(:coord => CoordOptions(; kwargs...)), Dict(), Dict())
@@ -202,53 +203,6 @@ function bar_rectangles(l::LayerSpec)
     return [(left[i], left[i] + each, lo[i], hi[i]) for i in eachindex(x)]
 end
 
-# every polar layer as (visual, x values, y values, kwargs), one entry per shape
-function polar_shapes(l::LayerSpec)
-    pick(v, i, n) = v isa AbstractVector && length(v) == n ? v[i] : v
-    function outline(x0, x1, y0, y1; n=60)
-        t = range(0, 1; length=n)
-        xs = vcat(x0 .+ (x1 - x0) .* t, fill(x1, n), x1 .- (x1 - x0) .* t, fill(x0, n))
-        ys = vcat(fill(y0, n), y0 .+ (y1 - y0) .* t, fill(y1, n), y1 .- (y1 - y0) .* t)
-        return xs, ys
-    end
-    keep(v, k) = Dict{Symbol,Any}(p for p in k if p.first in accepted_options_by_type(v))
-    if l.visual == :BarPlot || (l.visual == :Poly && l.args[1] isa AbstractVector{<:Rect2})
-        rects = l.visual == :BarPlot ? bar_rectangles(l) :
-                [(r.origin[1], r.origin[1] + r.widths[1], r.origin[2], r.origin[2] + r.widths[2]) for r in l.args[1]]
-        n = length(rects)
-        return map(1:n) do i
-            k = Dict{Symbol,Any}(p.first => pick(p.second, i, n) for p in keep(:Poly, l.kwargs))
-            (:Poly, outline(rects[i]...)..., k)
-        end
-    elseif l.visual == :Poly && !(l.args[1] isa AbstractVector{<:Makie.Polygon})
-        # a single polygon. Its edges are curved
-        points = l.args[1]
-        xs, ys = Float64[], Float64[]
-        for (p, q) in zip(points, vcat(points[2:end], points[1:1])), t in range(0, 1; length=41)[1:end-1]
-            push!(xs, p[1] + t * (q[1] - p[1]))
-            push!(ys, p[2] + t * (q[2] - p[2]))
-        end
-        return [(:Poly, xs, ys, l.kwargs)]
-    elseif l.visual == :Band
-        x, lo, hi = l.args
-        return [(:Poly, vcat(x, reverse(x)), vcat(lo, reverse(hi)), keep(:Poly, l.kwargs))]
-    elseif l.visual == :Lines
-        # follow the curve between points, as ggplot2 does
-        x, y = l.args
-        k = l.kwargs
-        get(k, :color, nothing) isa AbstractVector && return [(:Lines, x, y, k)]
-        xs, ys = Float64[x[1]], Float64[y[1]]
-        for i in 2:length(x), t in range(0, 1; length=21)[2:end]
-            push!(xs, x[i-1] + t * (x[i] - x[i-1]))
-            push!(ys, y[i-1] + t * (y[i] - y[i-1]))
-        end
-        return [(:Lines, xs, ys, k)]
-    elseif l.visual in (:Scatter, :Text, :TextLabel, :LineSegments, :ArrowPath)
-        return [(l.visual, l.args[1], l.args[2], l.kwargs)]
-    end
-    throw(ArgumentError("coord_polar does not support this geom (drawn with $(l.visual))"))
-end
-
 # Draws the circular axis on an ordinary one, which works in every kind of layout. Everything is
 # scaled so that the largest radius is 1
 function polar_axis(layers::Vector{LayerSpec}, coord::CoordOptions, opt::Dict, ranges, look)
@@ -284,10 +238,8 @@ function polar_axis(layers::Vector{LayerSpec}, coord::CoordOptions, opt::Dict, r
     for i in shown_t
         push!(plots, Makie.PlotSpec(:Lines, [Point2f(0, 0), place(angle(tv[i]), 1)]; grid...))
     end
-    for l in layers, (v, x, y, k) in polar_shapes(l)
-        theta, r = is_x ? (x, y) : (y, x)
-        push!(plots, Makie.PlotSpec(v, place.(angle.(theta), radius.(r)); k...))
-    end
+    bent(p) = is_x ? place(angle(p[1]), radius(p[2])) : place(angle(p[2]), radius(p[1]))
+    foreach(l -> append!(plots, bend_layer(l, bent, ranges)), layers)
     for i in shown_t
         a = angle(tv[i])
         push!(plots, Makie.PlotSpec(:Text, [place(a, 1.04)]; text=[tl[i]],
@@ -313,7 +265,8 @@ function drawn_ranges(layers, opt::Dict)
     xs, ys = Float64[], Float64[]
     disc_x = haskey(opt, :xticks) && opt[:xticks] isa Tuple && last(opt[:xticks]) isa AbstractVector{<:AbstractString}
     disc_y = haskey(opt, :yticks) && opt[:yticks] isa Tuple && last(opt[:yticks]) isa AbstractVector{<:AbstractString}
-    for l in layers, (_, x, y, _) in polar_shapes(l)
+    for l in layers
+        x, y = spec_ranges(l)
         append!(xs, x)
         append!(ys, y)
     end
@@ -353,8 +306,8 @@ end
     @test plot_will_render(ggplot(df, aes(x=:g, y=:v, fill=:g)) + geom_col() + coord_polar())
     @test plot_will_render(ggplot(df, aes(x=:v, y=:hi)) + geom_point() + geom_line() + coord_polar(theta="y"))
     @test_throws ArgumentError coord_polar(theta="z")
-    @test_throws ArgumentError TidierPlots.draw_ggplot(
-        ggplot(penguins, @aes(x = species, y = bill_length_mm)) + geom_violin() + coord_polar())
+    @test plot_will_render(ggplot(penguins, @aes(x = species, y = bill_length_mm)) + geom_violin() + coord_polar())
+    @test_throws "Dotplot layers" TidierPlots.draw_ggplot(ggplot(df, @aes(v)) + geom_dotplot(binwidth=1) + coord_polar())
 end
 
 

@@ -48,11 +48,10 @@ end
     @test plot_will_render(band + coord_polar())
 
     triangle = ggplot(DataFrame(x=[0, 1, 0.5], y=[0, 0, 1]), aes(x=:x, y=:y)) + geom_polygon()
-    shape = only(TidierPlots.polar_shapes(TidierPlots.LayerSpec(:Poly, Any[Point2f[(0, 0), (1, 0), (0.5, 1)]], Dict{Symbol,Any}())))
+    shape = TidierPlots.munched(Point2d[(0, 0), (1, 0), (0.5, 1)], (0.025, 0.025); closed=true)
     # the edges can curve, and go through the corners
-    @test length(shape[2]) == 120
-    @test shape[2][[1, 41, 81]] ≈ [0, 1, 0.5]
-    @test shape[3][[1, 41, 81]] ≈ [0, 0, 1]
+    @test length(shape) == 120
+    @test shape[[1, 41, 81]] ≈ [[0, 0], [1, 0], [0.5, 1]]
     @test plot_will_render(triangle + coord_polar())
 
     # two bars side by side share the width of one

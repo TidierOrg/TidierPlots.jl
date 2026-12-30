@@ -264,7 +264,7 @@ end
     @test plot_images_equal(p, ggplot(squares, @aes(x = lon, y = lat)) + geom_sf(@aes(fill = name)) + labs(x="", y=""))
     @test plot_will_render(p + coord_flip())
     @test plot_will_render(ggplot(squares) + geom_sf(@aes(fill = v), color="white") + scale_fill_viridis_c())
-    @test_throws ArgumentError draw_ggplot(p + coord_polar())
+    @test plot_will_render(p + coord_polar())
 
     # every facet has its own shapes, and the same scale
     f = TidierPlots.as_GridLayout(ggplot(squares) + geom_sf(@aes(fill = name)) + facet_wrap(:name))

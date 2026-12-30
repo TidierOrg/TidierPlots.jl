@@ -51,6 +51,7 @@ Geoms
 - New: `geom_curve` and `geom_spoke`, and an `arrow()` for `geom_segment`, `geom_path`, `geom_line` and `geom_step`. `lineend` and `linejoin` can be used for lines (#218)
 - New: `annotate`, `annotation_custom` for insets, `annotation_raster`, `annotation_logticks`, `annotation_map` and `annotation_borders`. `-Inf` and `Inf` are the edges of the plot in all geoms (#215)
 - New: `geom_dotplot` (#217)
+- New: `geom_map`, `map_data`, `coord_quickmap`, and `coord_map` with 17 projections or your own function (#219)
 
 ## v1.1.0
 

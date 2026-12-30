@@ -665,7 +665,7 @@ function as_GridLayout(plot::GGPlot)
     if is_map || !isnothing(coord.ratio)
         (x0, x1), (y0, y1) = (shown_range(r, get(axis_options, :limits, nothing), i) for (i, r) in enumerate(ranges))
         middle = (y0 + y1) / 2
-        ratio = !isnothing(coord.ratio) ? coord.ratio : geographic && abs(middle) < 89 ? 1 / cosd(middle) : 1
+        ratio = coord.ratio isa Real ? coord.ratio : (geographic === true || coord.ratio == :map) && abs(middle) < 89 ? 1 / cosd(middle) : 1
         aspect = ratio == 1 ? DataAspect() :
                  AxisAspect(((x1 - x0) / ((y1 - y0) * ratio))^(coord.flip ? -1 : 1))
     end
@@ -700,7 +700,14 @@ function as_GridLayout(plot::GGPlot)
                        haskey(theme_axis, k) ? Makie.to_value(theme_axis[k]) : default
 
     positions = sort(collect(keys(layers)))
-    if coord.kind == :polar
+    if coord.kind == :map
+        data = [spec_ranges(l) for p in positions for l in layers[p]]
+        shown = Tuple(shown_range(Float64[x for r in data for x in r[i]], get(axis_options, :limits, nothing), i) for i in 1:2)
+        # there is nothing beyond the poles
+        shown = (shown[1], (max(shown[2][1], -90.0), min(shown[2][2], 90.0)))
+        place, breaks = place_functions(coord.projection, sum(shown[1]) / 2)
+        axes = [map_axis(layers[p], place, breaks, shown, axis_options, look; format=plain_degrees) for p in positions]
+    elseif coord.kind == :polar
         all_layers = reduce(vcat, (layers[p] for p in positions))
         span = drawn_ranges(all_layers, axis_options)
         axes = [polar_axis(layers[p], coord, axis_options, span, look) for p in positions]
@@ -714,7 +721,7 @@ function as_GridLayout(plot::GGPlot)
     append!(content, collect(facet_boxes))
     append!(content, insets)
     links = (;)
-    if !isnothing(facets) && coord.kind != :polar
+    if !isnothing(facets) && !(coord.kind in (:polar, :map))
         free_x, free_y = coord.flip ? (facets.free_y, facets.free_x) : (facets.free_x, facets.free_y)
         free_x || (links = (; links..., xaxislinks=axes))
         free_y || (links = (; links..., yaxislinks=axes))

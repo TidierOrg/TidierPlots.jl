@@ -53,11 +53,12 @@ function ribbon_layers(data, kwargs::Dict)
     line = Dict{Symbol,Any}(k => v for (k, v) in kwargs if k == :linestyle)
     line[:color] = kwargs[:strokecolor]
     line[:linewidth] = get(kwargs, :linewidth, get(kwargs, :strokewidth, 1))
+    lines(a, b) = Symbol(get(kwargs, :direction, :x)) == :y ? Any[b, a] : Any[a, b]
     if type == "full"
-        return push!(layers, LayerSpec(:Lines, Any[[x; reverse(x); x[1]], [lower; reverse(upper); lower[1]]], line))
+        return push!(layers, LayerSpec(:Lines, lines([x; reverse(x); x[1]], [lower; reverse(upper); lower[1]]), line))
     end
-    type in ("lower", "both") && push!(layers, LayerSpec(:Lines, Any[x, lower], copy(line)))
-    type in ("upper", "both") && push!(layers, LayerSpec(:Lines, Any[x, upper], copy(line)))
+    type in ("lower", "both") && push!(layers, LayerSpec(:Lines, lines(x, lower), copy(line)))
+    type in ("upper", "both") && push!(layers, LayerSpec(:Lines, lines(x, upper), copy(line)))
     return layers
 end
 

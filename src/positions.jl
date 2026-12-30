@@ -278,7 +278,9 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
     position = get(args_dict, "position", "identity")
     has_facet = hasproperty(df, :facet)
 
-    if visual == :BarPlot
+    if visual == :Ribbon && hasproperty(df, :y) && !hasproperty(df, :lower)
+        df = place_area!(df, args_dict)
+    elseif visual == :BarPlot
         df = place_bars!(df, args_dict, ticks)
     elseif position in ("stack", "fill") && !(visual in (:Ribbon, :Poly)) && hasproperty(df, :x) && hasproperty(df, :y)
         df = stack_rows!(df, args_dict, position == "fill")

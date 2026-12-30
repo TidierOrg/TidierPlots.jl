@@ -61,6 +61,7 @@ include("density.jl")
 include("draw.jl")
 include("draw_key.jl")
 include("extract_aes.jl")
+include("labellers.jl")
 include("facets.jl")
 include("geom.jl")
 include("ggplot.jl")
@@ -214,6 +215,7 @@ export stat_qq, stat_qq_line, stat_ecdf, stat_unique, stat_bin_2d, stat_bin2d, s
 export stat_summary, stat_summary_bin, stat_summary_2d, stat_summary2d, stat_summary_hex
 export mean_se, mean_cl_normal, mean_cl_boot, mean_sdl, median_hilow
 export vars, @vars
+export label_value, label_both, label_context, label_wrap_gen, as_labeller, labeller
 export geom_map, map_data, coord_map, coord_quickmap
 export annotate, annotation_custom, annotation_raster, annotation_logticks, annotation_map, annotation_borders
 export geom_function, stat_function

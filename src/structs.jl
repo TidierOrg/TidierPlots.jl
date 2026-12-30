@@ -26,6 +26,7 @@ Base.@kwdef struct FacetOptions
     free_x::Bool = false
     free_y::Bool = false
     labels::Symbol = :all # where the strips are
+    labeller::Any = nothing
 end
 
 struct GGPlot

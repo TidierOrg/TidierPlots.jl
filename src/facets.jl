@@ -73,6 +73,8 @@ variables, and all combinations of the variables exist in the data. If you have 
   as `@formula(year ~ drv)`. Use a zero in formulas for a side without variables: `@formula(0 ~ drv)`
 - `scales`: are the scales the same in all panels ("fixed", the default) or "free", "free_x", "free_y"?
 - `switch`: move the labels from their default "top and right". Options: "x", "y", "both"
+- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref), [`label_context`](@ref),
+  [`label_wrap_gen`](@ref), a `Dict`, a function, or [`labeller`](@ref) to use a different one for each variable
 
 # Examples
 
@@ -85,7 +87,7 @@ p + facet_grid(@formula(sex ~ species))
 p + facet_grid(vars(:species, :sex), :island)
 ```
 """
-function facet_grid(args...; rows=nothing, cols=nothing, scales="fixed", switch=nothing, labels=:topright, kwargs...)
+function facet_grid(args...; rows=nothing, cols=nothing, scales="fixed", switch=nothing, labels=:topright, labeller=label_value, kwargs...)
     check_facet_options("facet_grid", kwargs)
     length(args) > 2 && throw(ArgumentError("Too many arguments to facet_grid"))
     if length(args) == 1 && args[1] isa GLM.StatsModels.FormulaTerm
@@ -100,7 +102,7 @@ function facet_grid(args...; rows=nothing, cols=nothing, scales="fixed", switch=
         throw(ArgumentError("switch should be \"x\", \"y\" or \"both\", not \"$switch\""))
     end)
     free_x, free_y = free_scales(scales)
-    return FacetOptions(; rows, cols, free_x, free_y, labels=Symbol(labels))
+    return FacetOptions(; rows, cols, free_x, free_y, labels=Symbol(labels), labeller)
 end
 
 function check_facet_options(name, kwargs)
@@ -117,6 +119,8 @@ end
 - `facets`: a column, several in a vector or [`vars`](@ref), or a formula such as `@formula(0 ~ cyl + drv)`
 - `nrow`, `ncol`: the number of rows and columns
 - `scales`: are the scales the same in all panels ("fixed", the default) or "free", "free_x", "free_y"?
+- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref), [`label_context`](@ref),
+  [`label_wrap_gen`](@ref), a `Dict`, a function, or [`labeller`](@ref) to use a different one for each variable
 
 # Examples
 
@@ -129,13 +133,13 @@ p + facet_wrap([:species, :sex])
 p + facet_wrap(@vars(heavy = body_mass_g > 4000), scales = "free")
 ```
 """
-function facet_wrap(args...; facets=nothing, nrow=nothing, ncol=isnothing(nrow) ? 3 : nothing, scales="fixed", labels=:all, kwargs...)
+function facet_wrap(args...; facets=nothing, nrow=nothing, ncol=isnothing(nrow) ? 3 : nothing, scales="fixed", labels=:all, labeller=label_value, kwargs...)
     check_facet_options("facet_wrap", kwargs)
     length(args) > 1 && throw(ArgumentError("Too many arguments to facet_wrap. Use vars(...) or a vector for several variables."))
     wrap = facet_vars(isempty(args) ? facets : args[1])
     isempty(wrap) && throw(ArgumentError("Specify facet variable with 'facets' keyword argument or as the only positional argument (i.e. facet_wrap(:colname))"))
     free_x, free_y = free_scales(scales)
-    return FacetOptions(; wrap=true, cols=wrap, nrow, ncol, free_x, free_y, labels=Symbol(labels))
+    return FacetOptions(; wrap=true, cols=wrap, nrow, ncol, free_x, free_y, labels=Symbol(labels), labeller)
 end
 
 facet_wrap(plot::GGPlot, args...; kwargs...) = plot + facet_wrap(args...; kwargs...)
@@ -237,9 +241,6 @@ function facet_rows(df::DataFrame, f::FacetOptions, names)
     return panel, rows
 end
 
-# the text of a strip: one line for each variable
-strip_text(values_) = join(values_, "\n")
-
 function strip_blocks(place, text; rotation=0.0)
     return place => Makie.SpecApi.Label(text=text, padding=(8, 10, 8, 10), rotation=rotation), place => Makie.SpecApi.Box()
 end
@@ -260,8 +261,8 @@ Internal function. Given the names of panels, returns their positions, and the b
 """
 function position_facets(names, f::FacetOptions)
     boxes, labels = Dict{Tuple,Any}(), Dict{Tuple,Any}()
-    function add(place, values_, rotation=0.0)
-        label, box = strip_blocks(place, strip_text(values_); rotation)
+    function add(place, side, values_, rotation=0.0)
+        label, box = strip_blocks(place, strip_text(f.labeller, side, getfield(f, side), values_); rotation)
         push!(labels, label)
         push!(boxes, box)
     end
@@ -269,7 +270,7 @@ function position_facets(names, f::FacetOptions)
         rows, cols = wrap_size(length(names), f.nrow, f.ncol)
         positions = Dict{Any,Tuple}(name => (cld(i, cols), mod1(i, cols)) for (i, name) in enumerate(names))
         for (name, p) in positions
-            (f.labels == :all || f.labels == :top && p[1] == 1) && add((p..., Makie.Top()), name[2])
+            (f.labels == :all || f.labels == :top && p[1] == 1) && add((p..., Makie.Top()), :cols, name[2])
         end
         return positions, boxes, labels
     end
@@ -278,13 +279,13 @@ function position_facets(names, f::FacetOptions)
     if !isempty(f.cols) && f.labels != :none
         top = f.labels in (:topleft, :topright)
         for (j, c) in enumerate(col_names)
-            add((top ? 1 : length(row_names), j, top ? Makie.Top() : Makie.Bottom()), c)
+            add((top ? 1 : length(row_names), j, top ? Makie.Top() : Makie.Bottom()), :cols, c)
         end
     end
     if !isempty(f.rows) && f.labels != :none
         right = f.labels in (:topright, :bottomright)
         for (i, r) in enumerate(row_names)
-            add((i, right ? length(col_names) : 1, right ? Makie.Right() : Makie.Left()), r, right ? 3π / 2 : π / 2)
+            add((i, right ? length(col_names) : 1, right ? Makie.Right() : Makie.Left()), :rows, r, right ? 3π / 2 : π / 2)
         end
     end
     return positions, boxes, labels

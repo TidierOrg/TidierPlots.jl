@@ -128,7 +128,7 @@ const _stats = Dict{String,Statistic}(
     "density_2d_filled" => Statistic(without_contours((a...) -> compute_density_grid(a...; filled=true)), "density_2d_filled", [:x, :y]),
     "unique" => Statistic(compute_unique, "point", Symbol[]))
 
-const _stat_aliases = Dict("bin2d" => "bin_2d", "binhex" => "bin_hex", "hex" => "bin_hex", "density2d" => "density_2d",
+const _stat_aliases = Dict("bin2d" => "bin_2d", "binhex" => "bin_hex", "hex" => "bin_hex", "summary2d" => "summary_2d", "density2d" => "density_2d",
     "density2d_filled" => "density_2d_filled", "ydens" => "ydensity", "violin" => "ydensity")
 
 function stat_name(stat)
@@ -146,7 +146,7 @@ const _own_stats = Dict{String,Tuple{String,Union{Nothing,String}}}(
     "geom_violin" => ("ydensity", nothing), "geom_violin_quantiles" => ("ydensity", nothing),
     "geom_smooth" => ("smooth", "geom_line"), "geom_smooth_band" => ("smooth", "geom_ribbon"),
     "geom_quantile" => ("quantile", "geom_path"), "geom_count" => ("sum", "geom_point"), "geom_qq" => ("qq", "geom_point"),
-    "geom_qq_line" => ("qq_line", "geom_path"), "geom_bin_2d" => ("bin_2d", "geom_tile"), "geom_hex" => ("bin_hex", nothing),
+    "geom_qq_line" => ("qq_line", "geom_path"), "geom_bin_2d" => ("bin_2d", "geom_tile"), "geom_hex" => ("bin_hex", "geom_hexagons"),
     "geom_contour" => ("contour", "geom_path"), "geom_contour_filled" => ("contour_filled", "geom_polygon"),
     "geom_density_2d" => ("density_2d", "geom_path"), "geom_density_2d_filled" => ("density_2d_filled", "geom_polygon"))
 
@@ -251,7 +251,7 @@ function calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
     data = DataFrame()
     aesthetics = Dict{Symbol,Pair}()
     needed = Symbol.(geom.required_aes)
-    geom_name in ("geom_col", "geom_tile", "geom_rect") && append!(needed, [:width, :height])
+    geom_name in ("geom_col", "geom_tile", "geom_rect", "geom_hexagons") && append!(needed, [:width, :height])
     for col in setdiff(propertynames(out), [:facet])
         hidden = Symbol("__stat_", col)
         data[!, hidden] = out[!, col]
@@ -269,7 +269,7 @@ function calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
     end
     for (k, variable) in stat.defaults
         k == :y && (hasproperty(out, :y) || (aesthetics[:y] = variable => identity))
-        fits = k == :size ? geom_name == "geom_point" : k == :fill ? geom_name in ("geom_tile", "geom_rect", "geom_polygon", "geom_col") : false
+        fits = k == :size ? geom_name == "geom_point" : k == :fill ? geom_name in ("geom_tile", "geom_rect", "geom_polygon", "geom_col", "geom_hexagons") : false
         if fits && !haskey(raw_aes, k) && !haskey(args_dict, string(k))
             aesthetics[k] = variable => identity
             raw_aes[k] = after_stat(variable)
@@ -327,25 +327,30 @@ const _stat_docs = Dict(
     "ecdf" => ("The share of the data that is at or below each value of `x`", "geom_ecdf", "`ecdf`, `n`"),
     "unique" => ("The data without repeated rows", "geom_point", "none"))
 
-for (f, stat) in (:stat_count => "count", :stat_bin => "bin", :stat_density => "density", :stat_boxplot => "boxplot",
-    :stat_ydensity => "ydensity", :stat_smooth => "smooth", :stat_quantile => "quantile", :stat_sum => "sum", :stat_qq => "qq",
-    :stat_qq_line => "qq_line", :stat_bin_2d => "bin_2d", :stat_bin_hex => "bin_hex", :stat_contour => "contour",
-    :stat_contour_filled => "contour_filled", :stat_density_2d => "density_2d", :stat_density_2d_filled => "density_2d_filled",
-    :stat_ecdf => "ecdf", :stat_unique => "unique")
-    @eval $f(args...; geom=$(_stats[stat].geom), kwargs...) = stat_layer($stat, geom, args...; kwargs...)
+"""
+Internal function. Adds a statistic, and the function `stat_name` that makes layers of it.
+"""
+function define_stat(name, stat::Statistic, docs)
+    _stats[name] = stat
+    f, geom = Symbol("stat_", name), stat.geom
+    @eval $f(args...; geom=$geom, kwargs...) = stat_layer($name, geom, args...; kwargs...)
     @eval $f(plot::GGPlot, args...; kwargs...) = plot + $f(args...; kwargs...)
-    text, documented, variables = _stat_docs[stat]
-    text = """
-        $f(aes(...); geom = "$(_stats[stat].geom)", ...)
-        $f(plot::GGPlot, aes(...); geom = "$(_stats[stat].geom)", ...)
+    @eval @doc $docs $f
+    return
+end
+
+for (name, (text, documented, variables)) in _stat_docs
+    stat = _stats[name]
+    define_stat(name, stat, """
+        stat_$name(aes(...); geom = "$(stat.geom)", ...)
+        stat_$name(plot::GGPlot, aes(...); geom = "$(stat.geom)", ...)
 
     $text, drawn with any geom. See [`$documented`](@ref) for the options of the calculation. The other options are the ones of
-    the geom. The same layer can be written as a geom with `stat = "$stat"`.
+    the geom. The same layer can be written as a geom with `stat = "$name"`.
 
-    Aesthetics: $(isempty(_stats[stat].required) ? "the ones of the geom" : join(string.("`", _stats[stat].required, "`"), ", ")).
+    Aesthetics: $(isempty(stat.required) ? "the ones of the geom" : join(string.("`", stat.required, "`"), ", ")).
     Calculated variables, for [`after_stat`](@ref): $variables.
-    """
-    @eval @doc $text $f
+    """)
 end
 const stat_bin2d = stat_bin_2d
 const stat_binhex = stat_bin_hex

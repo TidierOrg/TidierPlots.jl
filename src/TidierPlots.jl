@@ -139,6 +139,7 @@ include("geoms/geom_waterfall.jl")
 include("geoms/geom_voronoi.jl")
 
 include("layer_stats.jl")
+include("summaries.jl")
 
 # theming
 
@@ -198,6 +199,8 @@ export geom_freqpoly
 export geom_bin_2d, geom_bin2d
 export stat_identity, stat_count, stat_bin, stat_density, stat_boxplot, stat_ydensity, stat_smooth, stat_quantile, stat_sum
 export stat_qq, stat_qq_line, stat_ecdf, stat_unique, stat_bin_2d, stat_bin2d, stat_bin_hex, stat_binhex
+export stat_summary, stat_summary_bin, stat_summary_2d, stat_summary2d, stat_summary_hex
+export mean_se, mean_cl_normal, mean_cl_boot, mean_sdl, median_hilow
 export stat_contour, stat_contour_filled, stat_density_2d, stat_density2d, stat_density_2d_filled, stat_density2d_filled
 export geom_sf
 export geom_hex

@@ -42,6 +42,7 @@ Geoms
 - `geom_smooth` has a band by default, more methods ("gam", "glm" and functions), `formula`, `method_args`, `fullrange`, `n` and `xseq`, fits on the scale of the axes, and refuses unknown methods. `geom_quantile` has `method = "rqss"` (#233)
 - `geom_text` and `geom_label` have `hjust`, `vjust`, `angle`, `family`, `fontface`, `lineheight`, `check_overlap`, `parse` and `size_unit`, and a scale for `size`. Text is centered by default (#234)
 - New: `stat_count`, `stat_bin`, `stat_density`, `stat_boxplot`, `stat_smooth` and other statistics, which can be drawn with any `geom`. All geoms can use a `stat`, and `geom_boxplot(stat = "identity")` draws boxes that are already calculated (#224)
+- New: `stat_summary`, `stat_summary_bin`, `stat_summary_2d` and `stat_summary_hex`, and the functions `mean_se`, `mean_cl_normal`, `mean_cl_boot`, `mean_sdl` and `median_hilow` (#225)
 
 ## v1.1.0
 

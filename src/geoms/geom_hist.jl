@@ -54,7 +54,7 @@ ggplot(df, @aes(x = counts)) +
 ```
 """
 geom_histogram = geom_template("geom_histogram", ["x"], :BarPlot;
-    post_function=stat_bin,
+    post_function=compute_bin,
     grouping_aes=[:color, :strokecolor],
     special_aes=Dict(
         :fill => :color,
@@ -109,7 +109,7 @@ ggplot(penguins, @aes(x = bill_length_mm, color = species)) + geom_freqpoly(binw
 ```
 """
 geom_freqpoly = geom_template("geom_freqpoly", ["x"], :Lines;
-    post_function=stat_freqpoly, grouping_aes=[:color, :colour])
+    post_function=compute_freqpoly, grouping_aes=[:color, :colour])
 
 @testitem "histogram groups" setup=[TidierPlotsSetup] begin
     p = ggplot(penguins, @aes(x = bill_length_mm, fill = species))

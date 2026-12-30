@@ -62,7 +62,7 @@ end
 
 geom_area = geom_template("geom_area", ["x", "y"], :Ribbon;
     pre_function = handle_area,
-    post_function = stat_align,
+    post_function = compute_align,
     special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
     extra_args = Dict{Any,Any}("outline_type" => "upper"),
     grouping_aes = [:color, :strokecolor])
@@ -85,14 +85,14 @@ end
     df = DataFrame(x=[1.0, 3, 1, 2, 3], lower=0.0, upper=[2.0, 4, 1, 1, 2],
         color=["a", "a", "b", "b", "b"], group=["a", "a", "b", "b", "b"])
     args = Dict{Symbol,Any}()
-    out = TidierPlots.stat_align(Dict(), args, ["x", "lower", "upper"], df)[4]
+    out = TidierPlots.compute_align(Dict(), args, ["x", "lower", "upper"], df)[4]
     # "a" is on top of "b", and has a value where only "b" has data
     @test out[out.group.=="b", :upper] == [1, 1, 2]
     @test out[out.group.=="a", :x] == [1, 2, 3]
     @test out[out.group.=="a", :lower] == [1, 1, 2]
     @test out[out.group.=="a", :upper] == [3, 4, 6]
     args[:position] = "fill"
-    out = TidierPlots.stat_align(Dict(), args, ["x", "lower", "upper"], df)[4]
+    out = TidierPlots.compute_align(Dict(), args, ["x", "lower", "upper"], df)[4]
     @test out[out.group.=="a", :upper] ≈ [1, 1, 1]
     p = ggplot(df, aes(x=:x, y=:upper, fill=:color))
     @test plot_will_render(p + geom_area())

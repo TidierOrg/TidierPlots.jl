@@ -1,4 +1,4 @@
-function stat_arrows(aes_dict, args_dict, required_aes, plot_data)
+function compute_arrows(aes_dict, args_dict, required_aes, plot_data)
     out = copy(plot_data)
     out.u, out.v = out.xend .- out.x, out.yend .- out.y
     return (aes_dict, args_dict, ["x", "y", "u", "v"], out)
@@ -33,7 +33,7 @@ ggplot(df, @aes(x = x, y = y, xend = xend, yend = yend)) + geom_arrows()
 ```
 """
 geom_arrows = geom_template("geom_arrows", ["x", "y", "xend", "yend"], :Arrows2D;
-    post_function=stat_arrows, special_aes=Dict(:linewidth => :shaftwidth))
+    post_function=compute_arrows, special_aes=Dict(:linewidth => :shaftwidth))
 
 """
     geom_bracket(aes(...), ...)

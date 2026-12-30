@@ -1,4 +1,4 @@
-function stat_sort_by_x(aes_dict::Dict{Symbol,Pair},
+function compute_sort_by_x(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T, Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
     perm = sortperm(plot_data[!, :x])
@@ -45,7 +45,7 @@ ggplot(df, @aes(x = x, y = y)) + geom_line()
 ```
 """
 geom_line = geom_template("geom_line", ["x", "y"], :Lines;
-    post_function = stat_sort_by_x,
+    post_function = compute_sort_by_x,
     grouping_aes = [:color, :colour]
 )
 
@@ -123,7 +123,7 @@ ggplot(df, @aes(x = x, y = y)) + geom_step()
 """
 geom_step = geom_template("geom_step", ["x", "y"], :Stairs;
     pre_function = handle_step,
-    post_function = stat_sort_by_x,
+    post_function = compute_sort_by_x,
     grouping_aes = [:color, :colour]
 )
 

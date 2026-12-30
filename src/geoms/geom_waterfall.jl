@@ -1,4 +1,4 @@
-function stat_waterfall(aes_dict, args_dict, required_aes, plot_data)
+function compute_waterfall(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     w = pop!(args_dict, :width, 0.9 * args_dict[:data_resolution][:x])
     out = sort!(discrete_to_position!(copy(plot_data), :x, ticks), :x)
@@ -38,7 +38,7 @@ ggplot(df, @aes(x = month, y = change, fill = sign)) + geom_waterfall()
 ```
 """
 geom_waterfall = geom_template("geom_waterfall", ["x", "y"], :Poly;
-    post_function=stat_waterfall,
+    post_function=compute_waterfall,
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor))
 
 @testitem "geom_waterfall" setup = [TidierPlotsSetup] begin

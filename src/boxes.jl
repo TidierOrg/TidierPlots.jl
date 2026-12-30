@@ -141,7 +141,7 @@ end
 
 violin_side(d, args_dict) = Symbol(get(d, :side, get(args_dict, :side, :both)))
 
-function stat_violin(aes_dict, args_dict, required_aes, plot_data)
+function compute_violin(aes_dict, args_dict, required_aes, plot_data)
     white_boxes!(args_dict, plot_data)
     places, shapes = violin_shapes(plot_data, args_dict, box_places!(plot_data, aes_dict, args_dict))
     out = map(zip(places, shapes)) do (p, s)
@@ -159,7 +159,7 @@ end
 weighted_quantile(y, w, q) = allequal(w) ? quantile(y, q) : quantile(y, Makie.StatsBase.weights(w), q)
 
 # lines from one side of a violin to the other
-function stat_violin_quantiles(aes_dict, args_dict, required_aes, plot_data)
+function compute_violin_quantiles(aes_dict, args_dict, required_aes, plot_data)
     quantiles = pop!(args_dict, :quantiles)
     places, shapes = violin_shapes(plot_data, args_dict, box_places!(plot_data, aes_dict, args_dict))
     out = DataFrame[]
@@ -193,7 +193,7 @@ function handle_boxplot(aes_dict, args_dict, required_aes, plot_data)
     return handle_boxes(aes_dict, args_dict, required_aes, plot_data)
 end
 
-function stat_boxplot(aes_dict, args_dict, required_aes, plot_data)
+function compute_boxplot(aes_dict, args_dict, required_aes, plot_data)
     white_boxes!(args_dict, plot_data)
     places = box_places!(plot_data, aes_dict, args_dict)
     vary = pop!(args_dict, :varwidth, false)

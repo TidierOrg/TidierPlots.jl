@@ -129,7 +129,7 @@ function bin_groups(args_dict, plot_data, range)
     return out, edges
 end
 
-function stat_bin(aes_dict, args_dict, required_aes, plot_data)
+function compute_bin(aes_dict, args_dict, required_aes, plot_data)
     out, edges = bin_groups(args_dict, plot_data, args_dict[:data_range][:x])
     position = string(get(args_dict, :position, "stack"))
     if length(unique(out.code)) > 1
@@ -151,7 +151,7 @@ function stat_bin(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["x", "y"], select!(out, Not(:code)))
 end
 
-function stat_freqpoly(aes_dict, args_dict, required_aes, plot_data)
+function compute_freqpoly(aes_dict, args_dict, required_aes, plot_data)
     out, edges = bin_groups(args_dict, plot_data, args_dict[:data_range][:x])
     # lines start and end at zero
     first_x, last_x = edges[1] - (edges[2] - edges[1]) / 2, edges[end] + (edges[end] - edges[end-1]) / 2
@@ -165,7 +165,7 @@ function stat_freqpoly(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-function stat_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
+function compute_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
     lo, hi = args_dict[:data_range][:x]
     pad = pop!(args_dict, :pad, true) ? 0.05 * (hi - lo) : 0
     order = sortperm(plot_data.x)
@@ -185,7 +185,7 @@ function plotting_positions(n)
     return ((1:n) .- a) ./ (n + 1 - 2a)
 end
 
-function stat_qq(aes_dict, args_dict, required_aes, plot_data)
+function compute_qq(aes_dict, args_dict, required_aes, plot_data)
     y = sort(Float64.(plot_data.sample))
     out = DataFrame(x=quantile.(Normal(), plotting_positions(length(y))), y=y)
     out.sample, out.theoretical = copy(out.y), copy(out.x)
@@ -194,7 +194,7 @@ function stat_qq(aes_dict, args_dict, required_aes, plot_data)
 end
 
 # a line through the first and third quartiles
-function stat_qq_line(aes_dict, args_dict, required_aes, plot_data)
+function compute_qq_line(aes_dict, args_dict, required_aes, plot_data)
     y = Float64.(plot_data.sample)
     q = quantile(y, [0.25, 0.75])
     z = quantile.(Normal(), [0.25, 0.75])
@@ -206,7 +206,7 @@ function stat_qq_line(aes_dict, args_dict, required_aes, plot_data)
 end
 
 # number of rows at each location
-function stat_sum(aes_dict, args_dict, required_aes, plot_data)
+function compute_sum(aes_dict, args_dict, required_aes, plot_data)
     plot_data = copy(plot_data)
     plot_data.__weight = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
     out = combine(groupby(plot_data, setdiff(propertynames(plot_data), [:weight, :__weight])), :__weight => sum => :markersize)
@@ -216,7 +216,7 @@ function stat_sum(aes_dict, args_dict, required_aes, plot_data)
 end
 
 # stack areas. All groups get a value at every x between their first and last one
-function stat_align(aes_dict, args_dict, required_aes, plot_data)
+function compute_align(aes_dict, args_dict, required_aes, plot_data)
     position = string(get(args_dict, :position, "stack"))
     groups = unique(plot_data.group)
     if length(groups) < 2 || !(position in ("stack", "fill"))
@@ -261,7 +261,7 @@ function _rectangles(x, y, w, h)
             zip(x, w isa AbstractVector ? w : fill(w, length(x)), y, h isa AbstractVector ? h : fill(h, length(y)))]
 end
 
-function stat_tile(aes_dict, args_dict, required_aes, plot_data)
+function compute_tile(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     out = discrete_to_position!(copy(plot_data), :x, ticks)
     out = discrete_to_position!(out, :y, ticks)
@@ -282,7 +282,7 @@ function count_variables!(out)
     return out
 end
 
-function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
+function compute_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
     edges = map(enumerate((:x, :y))) do (i, col)
@@ -329,7 +329,7 @@ function dodged(plot_data, at, args_dict, ticks, width)
     return out, width
 end
 
-function stat_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
+function compute_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     w = pop!(args_dict, :width, 0.9 * args_dict[:data_resolution][:x])
     out, w = dodged(plot_data, :x, args_dict, ticks, w)
@@ -337,7 +337,7 @@ function stat_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["points"], select!(out, Not(intersect([:x, :y, :ymin, :ymax], propertynames(out)))))
 end
 
-function stat_crossbar_middle(aes_dict, args_dict, required_aes, plot_data)
+function compute_crossbar_middle(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     w = pop!(args_dict, :width, 0.9 * args_dict[:data_resolution][:x])
     middle, w = dodged(plot_data, :x, args_dict, ticks, w)
@@ -360,10 +360,10 @@ end
 
     args = Dict{Symbol,Any}(:data_range => Dict(:x => (0.0, 4.0)), :bins => 2)
     df = DataFrame(x=[0.0, 1, 3, 4], color=["b", "b", "a", "b"], group=["b", "b", "a", "b"])
-    _, _, _, out = TidierPlots.stat_bin(Dict(), copy(args), ["x"], df)
+    _, _, _, out = TidierPlots.compute_bin(Dict(), copy(args), ["x"], df)
     @test out.y == [0, 1, 2, 1] # "a" and then "b", in the same bins
     @test out.stack == [1, 1, 2, 2]
     args[:normalization] = :pdf
-    _, _, _, out = TidierPlots.stat_bin(Dict(), args, ["x"], df)
+    _, _, _, out = TidierPlots.compute_bin(Dict(), args, ["x"], df)
     @test sum(out.y[1:2]) * 2 ≈ 1
 end

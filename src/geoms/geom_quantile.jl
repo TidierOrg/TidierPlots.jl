@@ -75,7 +75,7 @@ function quantile_spline(x, y, q, w, x̂; lambda=1, k=20)
     return spline_basis(x̂, lo, hi, k) * β .* size .+ center
 end
 
-function stat_quantile(aes_dict, args_dict, required_aes, plot_data)
+function compute_quantile(aes_dict, args_dict, required_aes, plot_data)
     x, y = Float64.(plot_data.x), Float64.(plot_data.y)
     w = row_weights(plot_data)
     ends = collect(extrema(x))
@@ -132,7 +132,7 @@ ggplot(penguins, @aes(x = bill_length_mm, y = body_mass_g)) +
 ```
 """
 geom_quantile = geom_template("geom_quantile", ["x", "y"], :Lines;
-    post_function=by_group(stat_quantile), grouping_aes=[:color, :colour])
+    post_function=by_group(compute_quantile), grouping_aes=[:color, :colour])
 
 @testitem "geom_quantile" setup = [TidierPlotsSetup] begin
     rng = MersenneTwister(1)

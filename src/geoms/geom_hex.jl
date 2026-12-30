@@ -23,7 +23,7 @@ function hexagon((i, j), x0, y0, w, h)
                           ((0, 2 / 3), (-1 / 2, 1 / 3), (-1 / 2, -1 / 3), (0, -2 / 3), (1 / 2, -1 / 3), (1 / 2, 1 / 3))])
 end
 
-function stat_hex(aes_dict, args_dict, required_aes, plot_data)
+function compute_hex(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
     (x0, w), (y0, h) = map(enumerate((:x, :y))) do (i, col)
@@ -75,14 +75,14 @@ ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_hex(bins = 
 ```
 """
 geom_hex = geom_template("geom_hex", ["x", "y"], :Poly;
-    post_function=stat_hex,
+    post_function=compute_hex,
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor))
 
 @testitem "geom_hex" setup = [TidierPlotsSetup] begin
     # centers belong to their own hexagon, and rows are shifted
     @test TidierPlots.hex_index([0, 1, 0.5, 0.45], [0, 0, 1, 0.1], 0, 0, 1, 1) == [(0, 0), (1, 0), (0, 1), (0, 0)]
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm))
-    out(bins) = TidierPlots.stat_hex(Dict(), Dict{Symbol,Any}(:bins => bins, :data_range =>
+    out(bins) = TidierPlots.compute_hex(Dict(), Dict{Symbol,Any}(:bins => bins, :data_range =>
             Dict(:x => extrema(penguins.bill_length_mm), :y => extrema(penguins.bill_depth_mm))), ["x", "y"],
         DataFrame(x=penguins.bill_length_mm, y=penguins.bill_depth_mm, group=1))[4]
     # every observation is counted once

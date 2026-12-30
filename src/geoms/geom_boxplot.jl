@@ -96,7 +96,7 @@ ggplot(penguins, aes(x=:bill_length_mm, y=:body_mass_g, group=:bill_length_mm =>
 """
 geom_boxplot = geom_template("geom_boxplot", ["x", "y"], :BoxPlot;
     pre_function=handle_boxplot,
-    post_function=stat_boxplot,
+    post_function=compute_boxplot,
     grouping_aes=[:strokecolor, :color, :dodge],
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor, :linewidth => :strokewidth))
 

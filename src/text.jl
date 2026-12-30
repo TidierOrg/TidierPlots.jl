@@ -51,7 +51,7 @@ const _size_units = Dict("px" => 1.0, "pt" => 4 / 3, "mm" => 96 / 25.4, "cm" => 
 # aesthetics of text that Makie does not have
 const _text_aes = (:hjust, :vjust, :angle, :family, :fontface, :lineheight)
 
-function stat_text(aes_dict, args_dict, required_aes, plot_data)
+function compute_text(aes_dict, args_dict, required_aes, plot_data)
     # for geom_label, Makie has other names
     name(k) = args_dict[:geom_name] == "geom_label" ? Symbol(:text_, k) : k
     n = nrow(plot_data)

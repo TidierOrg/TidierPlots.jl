@@ -1,7 +1,7 @@
 """
-    stat_ecdf(aes(...), ...)
-    stat_ecdf(plot::GGPlot, aes(...), ...)
-    geom_ecdf(...)
+    geom_ecdf(aes(...), ...)
+    geom_ecdf(plot::GGPlot, aes(...), ...)
+    stat_ecdf(aes(...); geom = "step", ...)
 
 Draw the empirical cumulative distribution: the share of the data that is at or below each value.
 
@@ -25,14 +25,13 @@ penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, color = species)) + stat_ecdf()
 ```
 """
-stat_ecdf = geom_template("stat_ecdf", ["x"], :Stairs;
-    post_function=by_group(stat_ecdf_steps), grouping_aes=[:color, :colour])
-geom_ecdf = stat_ecdf
+geom_ecdf = geom_template("stat_ecdf", ["x"], :Stairs;
+    post_function=by_group(compute_ecdf_steps), grouping_aes=[:color, :colour])
 
 @testitem "stat_ecdf" setup = [TidierPlotsSetup] begin
     df = DataFrame(x=[1.0, 2, 2, 4], group=1)
     args = Dict{Symbol,Any}(:data_range => Dict(:x => (1.0, 4.0)), :pad => false)
-    out = TidierPlots.stat_ecdf_steps(Dict(), args, ["x"], df)[4]
+    out = TidierPlots.compute_ecdf_steps(Dict(), args, ["x"], df)[4]
     @test out.x == [1, 1, 2, 4, 4]
     @test out.y == [0, 0.25, 0.75, 1, 1]
     p = ggplot(penguins, @aes(x = bill_length_mm, color = species))

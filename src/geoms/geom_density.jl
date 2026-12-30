@@ -48,7 +48,7 @@ ggplot(penguins, @aes(x = bill_length_mm, y = after_stat(count), fill = species)
 ```
 """
 geom_density = geom_template("geom_density", ["x"], :Ribbon;
-    post_function=stat_density,
+    post_function=compute_density,
     extra_args=Dict{Any,Any}("outline_type" => "upper"),
     grouping_aes=[:color, :strokecolor, :linestyle],
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor))

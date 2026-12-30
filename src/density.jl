@@ -61,7 +61,7 @@ function default_outline!(args_dict, plot_data)
     return args_dict
 end
 
-function stat_density(aes_dict, args_dict, required_aes, plot_data)
+function compute_density(aes_dict, args_dict, required_aes, plot_data)
     n, trim, options = density_options!(args_dict)
     f, inverse = scale_functions(args_dict, :x)
     default_outline!(args_dict, plot_data)
@@ -92,7 +92,7 @@ function place_area!(df, args_dict)
     df.lower, df.upper = zero(Float64.(df.y)), Float64.(df.y)
     if get(args_dict, "position", "identity") in ("stack", "fill")
         args = Dict{Symbol,Any}(Symbol(k) => v for (k, v) in args_dict)
-        df = last(run_post_function(stat_align, Dict{Symbol,Pair}(), args, ["x", "lower", "upper"], select(df, Not(:y))))
+        df = last(run_post_function(compute_align, Dict{Symbol,Pair}(), args, ["x", "lower", "upper"], select(df, Not(:y))))
     end
     return df
 end

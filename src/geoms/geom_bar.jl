@@ -1,5 +1,5 @@
 # number the rows at each position, so that rows without a group are stacked
-function stat_stack_rows(aes_dict, args_dict, required_aes, plot_data)
+function compute_stack_rows(aes_dict, args_dict, required_aes, plot_data)
     if pop!(args_dict, :stack_rows, false)
         at = required_aes[1] == "x" ? :x : :y
         if length(unique(plot_data[!, at])) < nrow(plot_data)
@@ -16,35 +16,6 @@ function add_proportions(counts::DataFrame, by)
     share(n) = n ./ sum(n)
     isempty(by) && return transform(counts, :count => share => :prop)
     return transform(groupby(counts, by), :count => share => :prop)
-end
-
-# geoms that draw one thing for each row can also show the counts of geom_bar
-const _count_geoms = ("geom_text", "geom_label", "geom_point", "geom_line", "geom_path", "geom_step", "geom_col")
-
-"""
-Internal function. Evaluates the `stat` argument of a geom, before its other functions. With "count", the
-rows are counted for each combination of the columns in `aes_dict`, as in `geom_bar`.
-"""
-function handle_stat(aes_dict, args_dict, plot_data)
-    haskey(args_dict, "stat") || return (aes_dict, args_dict, plot_data)
-    stat, geom_name = string(pop!(args_dict, "stat")), args_dict["geom_name"]
-    stat == (geom_name == "geom_bar" ? "count" : "identity") && return (aes_dict, args_dict, plot_data)
-    stat == "identity" && geom_name == "geom_bar" &&
-        throw(ArgumentError("geom_bar counts rows. Use geom_col for stat = \"identity\"."))
-    stat == "count" && geom_name in _count_geoms ||
-        throw(ArgumentError("stat = \"$stat\" is not supported in $geom_name."))
-    haskey(aes_dict, :x) == haskey(aes_dict, :y) &&
-        throw(ArgumentError("stat = \"count\" requires either an x or y aesthetic, but not both."))
-
-    at, counted = haskey(aes_dict, :x) ? (:x, :y) : (:y, :x)
-    weight = pop!(aes_dict, :weight, nothing)
-    groups = unique(reduce(vcat, [source_columns(v) for v in values(aes_dict)]; init=args_dict["facet_cols"]))
-    counts = isnothing(weight) ? (nrow => :count) : (weight[1] => (w -> sum(weight[2](w))) => :count)
-    plot_data = combine(groupby(plot_data, groups; sort=true), counts)
-    plot_data = add_proportions(plot_data, setdiff(groups, source_columns(aes_dict[at])))
-    aes_dict[counted] = :count => identity
-    args_dict["computed"] = [:count, :prop]
-    return (aes_dict, args_dict, plot_data)
 end
 
 function handle_position(aes_dict::Dict{Symbol,Pair},
@@ -207,7 +178,7 @@ ggplot(df) +
 ```
 """
 geom_col = geom_template("geom_col", ["x", "y"], :BarPlot;      pre_function=handle_position,
-    post_function=stat_stack_rows,
+    post_function=compute_stack_rows,
     special_aes=Dict(
         :fill => :color,
         :color => :strokecolor,

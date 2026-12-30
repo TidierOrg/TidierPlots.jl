@@ -110,7 +110,8 @@ const _computed_axes = Dict("geom_bar" => "count", "geom_histogram" => "count", 
     "geom_density" => "density", "stat_ecdf" => "ecdf")
 
 function computed_titles(geom_name, raw_aes, args)
-    string(get(args, "stat", "")) == "count" && (geom_name = "geom_bar")
+    stat = string(get(args, "stat", ""))
+    geom_name = get(Dict("count" => "geom_bar", "bin" => "geom_bar", "density" => "geom_density", "ecdf" => "stat_ecdf"), stat, geom_name)
     haskey(_computed_axes, geom_name) || return Dict{Symbol,Any}()
     sideways = haskey(raw_aes, :y) && !is_after_stat(raw_aes[:y]) || Symbol(get(args, "direction", :none)) == (geom_name == "geom_density" ? :y : :x)
     axis = sideways ? :x : :y
@@ -235,6 +236,7 @@ function as_GridLayout(plot::GGPlot)
     end
 
     for (layer, geom) in enumerate(plot.geoms)
+        geom = with_stat(geom)
         geom_name = geom.args["geom_name"]
         verbose[] && println("Preparing geom: $geom_name.")
 
@@ -281,7 +283,8 @@ function as_GridLayout(plot::GGPlot)
         in_data = [c for c in facet_cols if hasproperty(plot_data, c)]
         args_dict["facet_cols"] = in_data
 
-        aes_dict, args_dict, plot_data = handle_stat(aes_dict, args_dict, plot_data)
+        args_dict["scales"] = Dict(axis => get(opt, Symbol(sideways ? _swapped_aes[axis] : axis, :scale), identity) for axis in (:x, :y))
+        aes_dict, args_dict, plot_data = calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
 
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
@@ -376,7 +379,6 @@ function as_GridLayout(plot::GGPlot)
         # after all edits have been made, apply the post_function. It can use options that
         # are not passed to Makie
         stat_args = Dict{Symbol,Any}(Symbol(k) => v for (k, v) in args_dict)
-        stat_args[:scales] = Dict(axis => get(opt, Symbol(sideways ? _swapped_aes[axis] : axis, :scale), identity) for axis in (:x, :y))
         aes_dict, stat_args, required_aes, aes_df =
             run_post_function(geom.post_function, aes_dict, stat_args, required_aes, aes_df)
         apply_after_stat!(aes_df, stat_aes, ggplot_to_makie_geom, geom_name)

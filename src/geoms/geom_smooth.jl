@@ -183,7 +183,7 @@ smooth_method(m::Union{Function,Type}) = m
 smooth_method(m) = lowercase(string(m)) in ("auto", keys(_smooth_methods)...) ? lowercase(string(m)) :
                    throw(ArgumentError("There is no method \"$m\" for geom_smooth. Use one of \"auto\", $(join(repr.(sort(collect(keys(_smooth_methods)))), ", ")), or a function."))
 
-function stat_smooth(aes_dict, args_dict, required_aes, plot_data)
+function compute_smooth(aes_dict, args_dict, required_aes, plot_data)
     method = smooth_method(something(get(args_dict, :method, nothing), "auto"))
     groups = groupby(plot_data, :group)
     method == "auto" && (method = maximum(nrow, groups) < 1000 ? "loess" : "gam")
@@ -295,7 +295,7 @@ function geom_smooth(args...; kwargs...)
     line_args = Dict{Any,Any}(k => v for (k, v) in args_dict if !(k in ("fill", "alpha")))
     haskey(args_dict, "alpha") && !se && (line_args["alpha"] = args_dict["alpha"])
     line = build_geom(copy(aes_dict), line_args, ["x", "y"], :Lines;
-        post_function=stat_smooth, grouping_aes=[:color, :colour, :fill])
+        post_function=compute_smooth, grouping_aes=[:color, :colour, :fill])
     se || return line
 
     band_args = Dict{Any,Any}(k => v for (k, v) in args_dict if !(k in ("linewidth", "linetype", "linestyle")))
@@ -306,7 +306,7 @@ function geom_smooth(args...; kwargs...)
     band_args["geom_name"] = "geom_smooth_band"
     band = build_geom(copy(aes_dict), band_args, ["x", "lower", "upper"], :Band;
         special_aes=haskey(band_args, "fill") ? Dict(:fill => :color, :color => :__line, :colour => :__line) : Dict(),
-        post_function=stat_smooth, grouping_aes=[:color, :colour, :fill, :__line])
+        post_function=compute_smooth, grouping_aes=[:color, :colour, :fill, :__line])
     return [band, line]
 end
 
@@ -420,7 +420,7 @@ end
     x = collect(0.0:9)
     y = [3.0, 1, 4, 1, 5, 9, 2, 6, 5, 3]
     for method in ("loess", "lm", "gam", "glm")
-        fit(shift) = TidierPlots.stat_smooth(Dict(), Dict{Symbol,Any}(:se => true, :method => method), ["x", "y"], DataFrame(x=x .+ shift, y=y, group=1))[4]
+        fit(shift) = TidierPlots.compute_smooth(Dict(), Dict{Symbol,Any}(:se => true, :method => method), ["x", "y"], DataFrame(x=x .+ shift, y=y, group=1))[4]
         for col in (:y, :lower, :upper)
             @test fit(0)[!, col] ≈ fit(737425)[!, col] rtol = 1e-6
         end

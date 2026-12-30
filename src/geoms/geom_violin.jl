@@ -66,7 +66,7 @@ function geom_violin(args...; kwargs...)
     special = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor, :linewidth => :strokewidth)
     grouping = [:strokecolor, :color, :dodge]
     violin = build_geom(aes_dict, args_dict, ["x", "y"], :Poly;
-        pre_function=handle_boxes, post_function=stat_violin, special_aes=special, grouping_aes=grouping)
+        pre_function=handle_boxes, post_function=compute_violin, special_aes=special, grouping_aes=grouping)
     isnothing(quantiles) && return violin
 
     look = ("color", "colour", "strokecolor", "strokecolour", "linewidth", "strokewidth", "linetype", "alpha")
@@ -76,7 +76,7 @@ function geom_violin(args...; kwargs...)
     line_args["geom_name"] = "geom_violin_quantiles"
     line_args["quantiles"] = quantiles isa Real ? [quantiles] : collect(quantiles)
     lines = build_geom(copy(aes_dict), line_args, ["x", "y"], :LineSegments;
-        pre_function=handle_boxes, post_function=stat_violin_quantiles, grouping_aes=[:fill, :color, :dodge])
+        pre_function=handle_boxes, post_function=compute_violin_quantiles, grouping_aes=[:fill, :color, :dodge])
     return [violin, lines]
 end
 

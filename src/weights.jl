@@ -10,7 +10,7 @@ Internal function. Warns about aesthetics of a layer that it does not use. Aesth
 """
 function warn_unused_aes(geom, geom_name, makie_names, visual, required_aes, args_dict)
     geom_name in _secondary_geoms && return
-    get(args_dict, "stat", get(geom.args, "stat", nothing)) == "count" && return
+    get(geom.args, "stat", "identity") == "identity" || return
     known = union(accepted_options_by_type(visual), Symbol.(required_aes), Symbol.(geom.required_aes), geom.grouping_aes,
         _internal_geom_options, [:fill, :color, :colour, :points, :alpha])
     geom_name in ("geom_text", "geom_label") && union!(known, _text_aes)

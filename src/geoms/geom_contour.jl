@@ -50,9 +50,9 @@ p + geom_contour_filled()
 ```
 """
 geom_contour = geom_template("geom_contour", ["x", "y", "z"], :Lines;
-    pre_function=handle_contour, post_function=stat_surface(false), grouping_aes=[:linestyle, :color])
+    pre_function=handle_contour, post_function=compute_surface(false), grouping_aes=[:linestyle, :color])
 
 geom_contour_filled = geom_template("geom_contour_filled", ["x", "y", "z"], :Poly;
-    pre_function=handle_contour, post_function=stat_surface(true), grouping_aes=[:color],
+    pre_function=handle_contour, post_function=compute_surface(true), grouping_aes=[:color],
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor, :linewidth => :strokewidth))
 @doc (@doc geom_contour) geom_contour_filled

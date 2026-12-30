@@ -17,13 +17,13 @@ function _stat_errorbar(args_dict, plot_data, at, lo, hi)
     return p, q, out
 end
 
-function stat_errorbar(aes_dict, args_dict, required_aes, plot_data)
+function compute_errorbar(aes_dict, args_dict, required_aes, plot_data)
     p, q, out = _stat_errorbar(args_dict, plot_data, :x, :ymin, :ymax)
     out.x, out.y = p, q
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-function stat_errorbarh(aes_dict, args_dict, required_aes, plot_data)
+function compute_errorbarh(aes_dict, args_dict, required_aes, plot_data)
     p, q, out = _stat_errorbar(args_dict, plot_data, :y, :xmin, :xmax)
     out.x, out.y = q, p
     return (aes_dict, args_dict, ["x", "y"], out)
@@ -79,7 +79,7 @@ function geom_errorbar(args...; kwargs...)
     if haskey(args_dict, "width")
         # the width is in data units, which Rangebars does not support
         return build_geom(aes_dict, args_dict, ["x", "ymin", "ymax"], :LineSegments;
-            post_function=stat_errorbar, grouping_aes=[:color, :colour])
+            post_function=compute_errorbar, grouping_aes=[:color, :colour])
     end
 
     return build_geom(aes_dict, args_dict,
@@ -145,7 +145,7 @@ function geom_errorbarh(args...; kwargs...)
     if haskey(args_dict, "width")
         # the width is in data units, which Rangebars does not support
         return build_geom(aes_dict, args_dict, ["y", "xmin", "xmax"], :LineSegments;
-            post_function=stat_errorbarh, grouping_aes=[:color, :colour])
+            post_function=compute_errorbarh, grouping_aes=[:color, :colour])
     end
     args_dict["errorbar_direction"] = :x
 

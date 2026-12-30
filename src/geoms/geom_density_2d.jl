@@ -10,7 +10,7 @@ function density_grid(x, y, w, xs, ys; h=nothing, adjust=1)
     return kernel(ys, y, bandwidth(y, 2)) * (w .* kernel(xs, x, bandwidth(x, 1))')
 end
 
-function stat_density_grid(aes_dict, args_dict, required_aes, plot_data; filled)
+function compute_density_grid(aes_dict, args_dict, required_aes, plot_data; filled)
     all(k -> hasproperty(plot_data, k), (:x, :y)) || throw(ArgumentError("$(args_dict[:geom_name]) needs the aesthetics x and y"))
     n, variable = pop!(args_dict, :n, 100), string(pop!(args_dict, :contour_var, "density"))
     variable in ("density", "ndensity", "count") ||
@@ -121,10 +121,10 @@ p + geom_density_2d(@aes(size = after_stat(density)), contour = false, n = 20)
 ```
 """
 geom_density_2d = geom_template("geom_density_2d", ["x", "y"], :Lines;
-    post_function=WholeLayer((args...) -> stat_density_grid(args...; filled=false)), grouping_aes=[:linestyle, :color])
+    post_function=WholeLayer((args...) -> compute_density_grid(args...; filled=false)), grouping_aes=[:linestyle, :color])
 
 geom_density_2d_filled = geom_template("geom_density_2d_filled", ["x", "y"], :Poly;
-    post_function=WholeLayer((args...) -> stat_density_grid(args...; filled=true)), grouping_aes=[:color],
+    post_function=WholeLayer((args...) -> compute_density_grid(args...; filled=true)), grouping_aes=[:color],
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor, :linewidth => :strokewidth))
 
 @doc (@doc geom_density_2d) geom_density_2d_filled

@@ -1,4 +1,4 @@
-function stat_stem(aes_dict, args_dict, required_aes, plot_data)
+function compute_stem(aes_dict, args_dict, required_aes, plot_data)
     baseline = pop!(args_dict, :baseline, 0)
     out = repeat(plot_data, inner=2)
     y = Vector{Float64}(out.y)
@@ -41,7 +41,7 @@ function geom_stem(args...; kwargs...)
     aes_dict, line_args = extract_aes(args, filter(k -> !(first(k) in only_points), kwargs))
     line_args["geom_name"] = "geom_stem"
     lines = build_geom(filter(p -> !(p.first in only_points), aes_dict), line_args, ["x", "y"], :LineSegments;
-        post_function=stat_stem, grouping_aes=[:color, :colour])
+        post_function=compute_stem, grouping_aes=[:color, :colour])
     _, point_args = extract_aes(args, filter(k -> !(first(k) in only_lines), kwargs))
     point_args = Dict{Any,Any}(point_args)
     point_args["geom_name"] = "geom_point"
@@ -80,7 +80,7 @@ ggplot(df, @aes(x = x, y = y, color = g)) + geom_pointline(size = 15)
 ```
 """
 geom_pointline = geom_template("geom_pointline", ["x", "y"], :ScatterLines;
-    post_function=stat_sort_by_x, grouping_aes=[:color, :colour])
+    post_function=compute_sort_by_x, grouping_aes=[:color, :colour])
 
 @testitem "geom_stem and geom_pointline" setup = [TidierPlotsSetup] begin
     df = DataFrame(x=[3, 1, 2, 3], y=[1, -3, 2, 5], g=["a", "a", "a", "b"])

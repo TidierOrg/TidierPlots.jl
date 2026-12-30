@@ -58,7 +58,7 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
 ```
 """
 geom_text = geom_template("geom_text", ["x", "y"], :Text;
-    post_function=stat_text,
+    post_function=compute_text,
     special_aes=Dict(:label => :text, :size => :fontsize))
 
 
@@ -139,7 +139,7 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
 """
 geom_label = geom_template("geom_label", ["x", "y"], :TextLabel;
     pre_function=handle_label,
-    post_function=stat_text,
+    post_function=compute_text,
     special_aes=Dict(
         :label => :text, :size => :fontsize,
         :color => :text_color, :colour => :text_color,
@@ -207,6 +207,5 @@ end
     @test plot_images_equal(p, ggplot(df, aes(x=:x)) + geom_col(stat="count"))
 
     @test_throws ArgumentError draw_ggplot(p + geom_text(aes(y=:n, label=after_stat(:count)), stat="count"))
-    @test_throws "geom_col" draw_ggplot(ggplot(df, aes(x=:x)) + geom_bar(stat="identity"))
-    @test_throws ArgumentError draw_ggplot(ggplot(df, aes(x=:n)) + geom_density(stat="count"))
+    @test_throws ArgumentError draw_ggplot(p + geom_text(aes(label=:n), stat="nonsense"))
 end

@@ -29,9 +29,11 @@ function is_sideways(geom_name, aes_dict, args_dict, plot_data)
         return string(pop!(args_dict, "orientation")) == "y"
     end
     given(k) = haskey(aes_dict, k) && !is_after_stat(aes_dict[k])
-    geom_name in _one_axis_geoms && return given(:y) && !given(:x)
+    stat = string(get(args_dict, "stat", "identity"))
+    kind = stat == "identity" ? :none : _stats[stat].orientation
+    (geom_name in _one_axis_geoms || kind == :one) && return given(:y) && !given(:x)
     geom_name in _range_geoms && return given(:xmin) && given(:xmax) && !given(:ymin) && !given(:ymax)
-    if geom_name in _category_geoms && given(:y)
+    if (geom_name in _category_geoms || kind == :category) && given(:y)
         category(k) = _is_discrete(evaluate_aes(aes_dict[k], plot_data))
         return category(:y) && !(given(:x) && category(:x))
     end

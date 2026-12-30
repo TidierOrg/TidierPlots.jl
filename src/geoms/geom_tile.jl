@@ -5,9 +5,9 @@ function handle_tile(aes_dict, args_dict, required_aes, plot_data)
     return (Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if k != :z), args_dict, ["x", "y"], plot_data)
 end
 
-function stat_tile_or_heatmap(aes_dict, args_dict, required_aes, plot_data)
+function compute_tile_or_heatmap(aes_dict, args_dict, required_aes, plot_data)
     get(args_dict, :visual, :Heatmap) == :Poly || return (aes_dict, args_dict, required_aes, plot_data)
-    return stat_tile(aes_dict, args_dict, required_aes, plot_data)
+    return compute_tile(aes_dict, args_dict, required_aes, plot_data)
 end
 
 """
@@ -74,7 +74,7 @@ ggplot(df, @aes(x = x, y = y, z = z)) + geom_tile()
 """
 geom_tile = geom_template("geom_tile", ["x", "y", "z"], :Heatmap;
     pre_function=handle_tile,
-    post_function=stat_tile_or_heatmap,
+    post_function=compute_tile_or_heatmap,
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor))
 
 @testitem "geom_tile with fill" setup=[TidierPlotsSetup] begin

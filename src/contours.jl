@@ -111,7 +111,7 @@ end
 surfaces_of(plot_data) = [(rows = parentindices(g)[1]; (row_constants(plot_data, rows), surface(g.x, g.y, g.z)...))
                           for g in groupby(plot_data, intersect([:group, :facet], propertynames(plot_data)))]
 
-stat_surface(filled) = WholeLayer(function (aes_dict, args_dict, required_aes, plot_data)
+compute_surface(filled) = WholeLayer(function (aes_dict, args_dict, required_aes, plot_data)
     z = filter(isfinite, Float64.(collect(skipmissing(plot_data.z))))
     isempty(z) && throw(ArgumentError("There are no values of z."))
     required, out = contours_of(surfaces_of(plot_data), extrema(z), args_dict; filled)

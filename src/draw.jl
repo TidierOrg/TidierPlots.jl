@@ -25,6 +25,7 @@ function default_scale(col::Symbol, numeric::Bool, geom_name)
     col == :linestyle && return merge!(options, Dict(:scale => "linetype", :type => "discrete"))
     col == :markersize && geom_name == "geom_count" &&
         return merge!(options, Dict(:scale => "size", :type => "continuous", :range => (5, 25), :area => true))
+    col == :fontsize && return merge!(options, Dict(:scale => "size", :type => numeric ? "continuous" : "discrete", :range => (10, 24)))
     col in (:markersize, :linewidth, :alpha) && return merge!(options, Dict(
         :scale => col == :markersize ? "size" : string(col), :type => numeric ? "continuous" : "discrete"))
     return Dict{Symbol,Any}()
@@ -404,10 +405,10 @@ function as_GridLayout(plot::GGPlot)
             titles[:color] = translate_title(dictionary, aes_title(raw_aes[:fill], :fill))
         end
         geom_name in _binned_geoms && !haskey(raw_aes, :fill) && (titles[:color] = "count")
-        for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :linewidth, :alpha]), propertynames(aes_df))
+        for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :fontsize, :linewidth, :alpha]), propertynames(aes_df))
             keys = col in _color_aes ? color_scale_keys(col, raw_aes, geom.special_aes, geom_name) :
                    col == :marker ? [:shape, col] : col == :linestyle ? [:linetype, col] :
-                   col == :markersize ? [:size, col] : [col]
+                   col in (:markersize, :fontsize) ? [:size, :markersize, col] : [col]
             dates = _is_date(aes_df[!, col])
             numeric = dates || nonmissingtype(eltype(aes_df[!, col])) <: Number
             options = Dict{Symbol,Any}(:name => get(titles, col, string(col)))
@@ -513,7 +514,7 @@ function as_GridLayout(plot::GGPlot)
                 a in supported_kwargs || continue
                 data = group_df[!, a]
                 # for text and labels - strings for these are not categories
-                a in _verbatim_aes && (data = string.(data))
+                a in _verbatim_aes && (data = verbatim.(data))
                 # for geom_density and geom_line
                 if !(a in (:dodge, :stack)) && length(unique(data)) == 1
                     data = first(data)

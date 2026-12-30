@@ -70,7 +70,7 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_boxplot" => Dict(:marker => :rect, :markersize => 12),
   "geom_contour" => Dict(:linestyle => nothing),
   "geom_tile" => Dict(:marker => :rect, :markersize => 12),
-  "geom_text" => Dict(:marker => :circle, :markersize => 12),
+  "geom_text" => Dict(:marker => 'a', :markersize => 16),
   "geom_label" => Dict(:marker => :rect, :markersize => 12),
   "geom_density" => Dict(:marker => :rect, :markersize => 12),
   "geom_hline" => Dict(:linestyle => nothing),
@@ -266,3 +266,5 @@ const _internal_geom_options = Symbol[
 # aesthetics that should not be treated as categorical variables
 
 const _verbatim_aes = [:label, :text]
+verbatim(x::Union{Makie.LaTeXString,Makie.RichText}) = x
+verbatim(x) = string(x)

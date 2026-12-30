@@ -77,6 +77,7 @@ include("positions.jl")
 include("themes.jl")
 include("show.jl")
 include("stats.jl")
+include("text.jl")
 include("util.jl")
 include("weights.jl")
 

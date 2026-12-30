@@ -13,6 +13,7 @@ function warn_unused_aes(geom, geom_name, makie_names, visual, required_aes, arg
     get(args_dict, "stat", get(geom.args, "stat", nothing)) == "count" && return
     known = union(accepted_options_by_type(visual), Symbol.(required_aes), Symbol.(geom.required_aes), geom.grouping_aes,
         _internal_geom_options, [:fill, :color, :colour, :points, :alpha])
+    geom_name in ("geom_text", "geom_label") && union!(known, _text_aes)
     unused = [k for k in keys(geom.aes) if k == :weight ? !(geom_name in _weight_geoms) : !(k in known || get(makie_names, k, k) in known)]
     isempty(unused) || @warn "$geom_name does not use the aesthetic$(length(unused) == 1 ? "" : "s") $(join(sort(unused), ", "))."
     return

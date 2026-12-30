@@ -100,7 +100,7 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
         for (label, order, value) in (continuous ? continuous_keys : category_keys)(options, original, drawn)
             key = copy(base)
             # outlines have no swatch of their own
-            key[a in _color_aes ? :color : a] = value
+            key[a in _color_aes ? :color : a == :fontsize ? :markersize : a] = value
             push!(guides.entries, LegendEntry(title, label, order, layer, element, key))
         end
     end

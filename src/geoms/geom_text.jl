@@ -18,23 +18,26 @@ Plot text on a graph.
 
 # Optional Aesthetics (see [`aes`](@ref))
 
-- `color` / `colour`
+- `color` / `colour`, `size`, `alpha`, `angle`, `hjust`, `vjust`, `family`, `fontface`
 
 # Optional Arguments
 
-- `color` / `colour`
-- `colormap` / `palette`
-- `align`: tuple of positions (e.g. `(:left, :bottom)`)
-- `font`
-- `justification`
-- `rotation`
-- `fontsize` / `size`
-- `strokewidth`
-- `strokecolor`
-- `glowwidth` / `glow`
-- `glowcolor` / `glowcolour`
-- `word_wrap_width`
-- `alpha`
+- `hjust`, `vjust`: the place of the text relative to the point, from 0 (the text starts at the point) to 1 (it ends there).
+  They can also be "left", "center", "right", "top" or "bottom", or "inward" or "outward" to align the text to the middle or
+  the edges of the plot. The default is 0.5
+- `align`: both of these as a tuple (e.g. `(:left, :bottom)`)
+- `nudge_x`, `nudge_y`: move the text by a distance, in data units
+- `angle`: in degrees
+- `size` / `fontsize`: the height of the text. The default is 14
+- `size_unit`: the unit of `size`: "px" (default), "pt", "mm", "cm", "in" or "pc"
+- `family`: "sans", "serif", "mono" or the name of a font
+- `fontface`: "plain", "bold", "italic" or "bold.italic"
+- `lineheight`: the distance between lines of text
+- `parse`: whether labels are math in LaTeX notation, such as `"x^2"`
+- `check_overlap`: leave out labels that would cover an earlier one. The size of the text is estimated, for a plot of 500 by
+  400 pixels
+- `color` / `colour`, `alpha`
+- `strokewidth`, `strokecolor`, `glowwidth` / `glow`, `glowcolor` / `glowcolour`, `word_wrap_width`
 - `stat`: with "count", the rows at each `x` or `y` are counted as in `geom_bar`. Use the results with [`after_stat`](@ref)
 
 # Examples
@@ -55,6 +58,7 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
 ```
 """
 geom_text = geom_template("geom_text", ["x", "y"], :Text;
+    post_function=stat_text,
     special_aes=Dict(:label => :text, :size => :fontsize))
 
 
@@ -94,23 +98,26 @@ The text is drawn on a box, which can be changed with `fill`, `padding`, `corner
 
 # Optional Aesthetics (see [`aes`](@ref))
 
-- `color` / `colour`
+- `color` / `colour`, `size`, `alpha`, `angle`, `hjust`, `vjust`, `family`, `fontface`, `fill`
 
 # Optional Arguments
 
-- `color` / `colour`
-- `colormap` / `palette`
-- `align`: tuple of positions (e.g. `(:left, :bottom)`)
-- `font`
-- `justification`
-- `rotation`
-- `fontsize` / `size`
-- `strokewidth`
-- `strokecolor`
-- `glowwidth` / `glow`
-- `glowcolor` / `glowcolour`
-- `word_wrap_width`
-- `alpha`
+- `hjust`, `vjust`: the place of the text relative to the point, from 0 (the text starts at the point) to 1 (it ends there).
+  They can also be "left", "center", "right", "top" or "bottom", or "inward" or "outward" to align the text to the middle or
+  the edges of the plot. The default is 0.5
+- `align`: both of these as a tuple (e.g. `(:left, :bottom)`)
+- `nudge_x`, `nudge_y`: move the text by a distance, in data units
+- `angle`: in degrees
+- `size` / `fontsize`: the height of the text. The default is 14
+- `size_unit`: the unit of `size`: "px" (default), "pt", "mm", "cm", "in" or "pc"
+- `family`: "sans", "serif", "mono" or the name of a font
+- `fontface`: "plain", "bold", "italic" or "bold.italic"
+- `lineheight`: the distance between lines of text
+- `parse`: whether labels are math in LaTeX notation, such as `"x^2"`
+- `check_overlap`: leave out labels that would cover an earlier one. The size of the text is estimated, for a plot of 500 by
+  400 pixels
+- `color` / `colour`, `alpha`, `fill`
+- `strokewidth`, `strokecolor`, `glowwidth` / `glow`, `glowcolor` / `glowcolour`, `word_wrap_width`
 - `stat`: with "count", the rows at each `x` or `y` are counted as in `geom_bar`. Use the results with [`after_stat`](@ref)
 
 # Examples
@@ -132,6 +139,7 @@ ggplot(df, @aes(x=x, y=y, color=t)) +
 """
 geom_label = geom_template("geom_label", ["x", "y"], :TextLabel;
     pre_function=handle_label,
+    post_function=stat_text,
     special_aes=Dict(
         :label => :text, :size => :fontsize,
         :color => :text_color, :colour => :text_color,
@@ -153,7 +161,7 @@ geom_label = geom_template("geom_label", ["x", "y"], :TextLabel;
               :Text,
               penguins.bill_length_mm,
               penguins.bill_depth_mm;
-              text=String.(penguins.species))
+              text=String.(penguins.species), align=(:center, :center))
           ]
         )
       )

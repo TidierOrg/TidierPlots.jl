@@ -82,7 +82,7 @@ function continuous_scale_to_ggoptions(args_dict::Dict)
                                               minor isa Integer ? Makie.IntervalsBetween(minor) : minor)
     end
 
-    given("limits") && set("_limits", isnothing(args_dict["limits"]) ? nothing : Tuple(args_dict["limits"]))
+    given("limits") && merge!(opt, limit_options(Symbol(scale), args_dict["limits"]))
     if given("oob")
         oob = Symbol(args_dict["oob"])
         oob in _out_of_bounds || throw(ArgumentError("oob should be \"keep\", \"censor\" or \"squish\", not \"$oob\""))
@@ -91,7 +91,8 @@ function continuous_scale_to_ggoptions(args_dict::Dict)
 
     if given("expand")
         e = args_dict["expand"]
-        set("autolimitmargin", e isa Real ? (e, e) : Tuple(e))
+        e isa Expansion || (e = expansion(mult=e))
+        e.add == (0, 0) ? set("autolimitmargin", e.mult) : set("_expand", e)
     end
 
     given("position") && set("axisposition", Symbol(args_dict["position"]))

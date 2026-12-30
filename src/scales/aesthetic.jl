@@ -50,7 +50,7 @@ function discrete_lookup(options::Dict, pick)
         nonmissingtype(eltype(input)) <: Colorant && nonmissingtype(eltype(input)) !== Union{} && return input
         na = missing_value(options)
         cats = as_categories(input)
-        found = scale_key.(levels(cats))
+        found = union(scale_key.(levels(cats)), scale_key.(get(options, :include, [])))
         values = get(options, :values, nothing)
         if !isnothing(values) && is_dict(values)
             table = Dict{String,Any}(k => parse_value(scale, v) for (k, v) in to_dict(values))
@@ -77,6 +77,7 @@ function numeric_limits(options::Dict, values)
     limits = get(options, :limits, nothing)
     (isnothing(limits) || any(isnothing, limits)) || return limits
     known = filter(x -> !is_missing(x) && isfinite(x), collect(values))
+    append!(known, date_number.(get(options, :include, [])))
     data = isempty(known) ? (0.0, 1.0) : extrema(known)
     return isnothing(limits) ? data : (something(limits[1], data[1]), something(limits[2], data[2]))
 end

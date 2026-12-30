@@ -184,9 +184,13 @@ function as_GridLayout(plot::GGPlot)
     position_opt = Dict{Symbol,Any}(k => pop!(opt, k) for k in (:x_oob, :y_oob, :x_binned, :y_binned) if haskey(opt, k))
     position_opt[:x_limits], position_opt[:y_limits] = limits
     discrete_opt = Dict{Symbol,Dict{Symbol,Any}}(axis => pop!(opt, Symbol(axis, :_discrete), Dict{Symbol,Any}()) for axis in (:x, :y))
+    included = Dict{Symbol,Vector{Any}}(axis => pop!(opt, Symbol(axis, :_include), Any[]) for axis in (:x, :y))
+    expansions = Any[pop!(opt, :x_expand, nothing), pop!(opt, :y_expand, nothing)]
     categories = Dict{Symbol,Vector{String}}()
     for axis in (:x, :y)
-        domain = axis_categories(plot, axis, discrete_opt[axis])
+        texts = filter(_is_category, included[axis])
+        filter!(!_is_category, included[axis])
+        domain = axis_categories(plot, axis, isempty(texts) ? discrete_opt[axis] : merge(discrete_opt[axis], Dict(:include => texts)))
         isnothing(domain) || (categories[axis] = domain)
     end
     edges = Dict{Symbol,Vector{Float64}}()
@@ -508,9 +512,20 @@ function as_GridLayout(plot::GGPlot)
                 append!(ranges[i], filter(isfinite, v))
                 # stacked bars are as high as their sum
                 visual == :BarPlot && i == 2 && append!(ranges[i],
-                    [sum(v[required_aes_data[1] .== x]) for x in unique(required_aes_data[1])])
+                    vcat(0, [sum(v[required_aes_data[1] .== x]) for x in unique(required_aes_data[1])]))
             end
         end
+    end
+
+    # invisible lines make room for the values of expand_limits
+    for (i, (axis, visual)) in enumerate((:x => :VLines, :y => :HLines))
+        isempty(included[axis]) && continue
+        at = Float64.(date_number.(included[axis]))
+        append!(ranges[i], at)
+        foreach(l -> push!(l, LayerSpec(visual, Any[at], Dict{Symbol,Any}(:color => RGBA(0, 0, 0, 0)))), values(layers))
+    end
+    for i in 1:2
+        isnothing(expansions[i]) || (limits[i] = expanded_limits(expansions[i], limits[i], ranges[i]))
     end
 
     # rename and correct types on all axis options

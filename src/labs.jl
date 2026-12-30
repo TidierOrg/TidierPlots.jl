@@ -21,45 +21,6 @@ function labs(plot::GGPlot, args...; kwargs...)
     return plot + labs(args...; kwargs...)
 end
 
-function lims(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
-
-    lims_dict = Dict{Symbol,Any}()
-
-    if haskey(args_dict, "x")
-        if haskey(args_dict, "y")
-            lims_dict[:limits] = (
-                (args_dict["x"][1], args_dict["x"][2]),
-                (args_dict["y"][1], args_dict["y"][2])
-            )
-        else
-            lims_dict[:limits] = (
-                (args_dict["x"][1], args_dict["x"][2]),
-                nothing
-            )
-        end
-    else
-        if haskey(args_dict, "y")
-            lims_dict[:limits] = (
-                nothing,
-                (args_dict["y"][1], args_dict["y"][2])
-            )
-        else
-            lims_dict[:limits] = (
-                nothing,
-                nothing
-            )
-        end
-    end
-
-    return AxisOptions(lims_dict, Dict(), Dict())
-end
-
-function lims(plot::GGPlot, args...; kwargs...)
-    return plot + lims(args...; kwargs...)
-end
-
-
 @testitem "lims" setup=[TidierPlotsSetup] begin
     t = ggplot(penguins) +
         geom_point(@aes(x = bill_length_mm, y = bill_depth_mm))
@@ -111,11 +72,11 @@ end
 
     lm = lims(ggplot(), x=(30, 60))
 
-    @test lm.axis_options.opt[:limits] == ((30, 60), nothing)
+    @test lm.axis_options.opt == Dict(:x_limits => (30, 60))
 
     no_limits = lims()
 
-    @test no_limits.opt[:limits] == (nothing, nothing)
+    @test isempty(no_limits.opt)
 end
 
 

@@ -20,6 +20,7 @@ Scales
 - `size`, `linewidth` and `alpha` have a scale and a legend when they are mapped without one, and their legends show round numbers. `scale_size` makes the area of a point follow its value, with sizes from 5 to 20. New: `scale_size_area`, `scale_radius`, `scale_size_binned`, `scale_size_discrete`, `scale_linewidth_binned`, `scale_linewidth_discrete`, `scale_alpha_binned`, `scale_alpha_discrete`, `scale_shape_binned` and `scale_shape(solid = false)` (#250)
 - New: `scale_x_discrete` and `scale_y_discrete` choose, order and label the categories on an axis. All layers share the categories of an axis, missing values are a category, and levels that are not in the data are left out unless `drop = false` (#245)
 - New: `scale_x_date`, `scale_x_datetime` and `scale_x_time`, also for `y`, with breaks such as `date_breaks = "2 weeks"` and labels such as `date_labels = "%b %d"`. Dates can be mapped to colors and sizes, with `scale_color_date` and others, and axes show times of the day (#246)
+- `lims` works for categories and for the other scales, such as `lims(color = ["b", "a"])`, and limits from high to low reverse an axis. New: `xlim`, `ylim`, `expand_limits`, and `expansion(mult, add)` for the `expand` of a scale (#243)
 
 ## v1.1.0
 

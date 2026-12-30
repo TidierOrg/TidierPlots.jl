@@ -63,6 +63,7 @@ include("geom.jl")
 include("ggplot.jl")
 include("ggsave.jl")
 include("labs.jl")
+include("lims.jl")
 include("label_functions.jl")
 include("legend.jl")
 include("patchwork.jl")
@@ -211,7 +212,7 @@ export facet_wrap, facet_grid
 
 # scales
 
-export labs, lims, c, guides
+export labs, lims, xlim, ylim, expand_limits, expansion, c, guides
 export label_bytes, label_currency, label_date, label_log, label_number, label_ordinal, label_percent, label_pvalue, label_scientific, label_wrap
 export scale_x_continuous, scale_y_continuous, scale_x_binned, scale_y_binned
 export scale_x_discrete, scale_y_discrete

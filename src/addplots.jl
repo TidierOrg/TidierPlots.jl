@@ -37,7 +37,10 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
         l = item isa AxisOptions ? item.legend_options :
             item.axis_options.legend_options
 
-        opt = merge(opt, o)
+        # these can be set by more than one function
+        shared = Dict{Symbol,Any}(k => k in (:x_include, :y_include) ? vcat(opt[k], o[k]) : merge(opt[k], o[k])
+                                  for k in (:x_include, :y_include, :x_discrete, :y_discrete) if haskey(opt, k) && haskey(o, k))
+        opt = merge(opt, o, shared)
 
         for (scale, options) in p
             palette[scale] = options

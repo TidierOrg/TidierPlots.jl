@@ -71,6 +71,7 @@ function axis_categories(plot::GGPlot, axis, options::Dict)
         end
     end
     found || return nothing
+    append!(domain, scale_key.(get(options, :include, [])))
     # the order is the one of the first layer, and other layers add to it
     domain = unique(domain)
     limits = get(options, :limits, nothing)

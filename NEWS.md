@@ -3,6 +3,7 @@
 ## v1.2.0
 
 - `geom_sf` draws maps from a column of points, lines or polygons that support GeoInterface.jl (#212)
+- More geoms (#180): `geom_hex`, `geom_quantile`, `geom_beeswarm`, `geom_arrows`, `geom_bracket`, `geom_hspan`, `geom_vspan`, `geom_stem`, `geom_pointline`, `geom_waterfall`, `geom_voronoi`, `geom_blank`, and `geom_ecdf` (another name for `stat_ecdf`)
 - `coord_fixed` with a `ratio` other than 1 takes the limits of the axes into account
 
 ## v1.1.0

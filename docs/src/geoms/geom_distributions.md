@@ -52,3 +52,23 @@ ggplot(penguins, @aes(x = species, y = island)) + geom_count()
 ```@example geom_distributions
 ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_bin_2d()
 ```
+
+
+## geom_hex
+
+```@example geom_distributions
+ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_hex(bins = 15)
+```
+
+## geom_beeswarm
+
+```@example geom_distributions
+ggplot(penguins, @aes(x = species, y = body_mass_g, color = species)) + geom_beeswarm()
+```
+
+## geom_quantile
+
+```@example geom_distributions
+ggplot(penguins, @aes(x = bill_length_mm, y = body_mass_g, color = species)) +
+    geom_point(alpha = 0.3) + geom_quantile(quantiles = [0.1, 0.5, 0.9])
+```

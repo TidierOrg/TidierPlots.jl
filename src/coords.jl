@@ -111,6 +111,14 @@ function flip_layer(l::LayerSpec)
     elseif v == :VLines
         v = :HLines
         k = _rename(k, :ymin => :xmin, :ymax => :xmax)
+    elseif v == :HSpan
+        v = :VSpan
+        k = _rename(k, :xmin => :ymin, :xmax => :ymax)
+    elseif v == :VSpan
+        v = :HSpan
+        k = _rename(k, :ymin => :xmin, :ymax => :xmax)
+    elseif v in (:Arrows2D, :Bracket)
+        a = Any[a[2], a[1], a[4], a[3]]
     elseif v == :Poly
         a = Any[_swap(x) for x in a]
     elseif v == :ABLines

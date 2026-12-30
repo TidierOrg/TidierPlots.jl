@@ -1,6 +1,7 @@
 """
     stat_ecdf(aes(...), ...)
     stat_ecdf(plot::GGPlot, aes(...), ...)
+    geom_ecdf(...)
 
 Draw the empirical cumulative distribution: the share of the data that is at or below each value.
 
@@ -26,6 +27,7 @@ ggplot(penguins, @aes(x = bill_length_mm, color = species)) + stat_ecdf()
 """
 stat_ecdf = geom_template("stat_ecdf", ["x"], :Stairs;
     post_function=by_group(stat_ecdf_steps), grouping_aes=[:color, :colour])
+geom_ecdf = stat_ecdf
 
 @testitem "stat_ecdf" setup = [TidierPlotsSetup] begin
     df = DataFrame(x=[1.0, 2, 2, 4], group=1)

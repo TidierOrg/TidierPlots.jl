@@ -115,6 +115,14 @@ include("geoms/geom_qq.jl")
 include("geoms/geom_ecdf.jl")
 include("geoms/geom_bin_2d.jl")
 include("geoms/geom_sf.jl")
+include("geoms/geom_hex.jl")
+include("geoms/geom_quantile.jl")
+include("geoms/geom_beeswarm.jl")
+include("geoms/geom_arrows.jl")
+include("geoms/geom_span.jl")
+include("geoms/geom_stem.jl")
+include("geoms/geom_waterfall.jl")
+include("geoms/geom_voronoi.jl")
 
 # theming
 
@@ -174,6 +182,16 @@ export geom_freqpoly
 export geom_bin_2d, geom_bin2d
 export stat_ecdf
 export geom_sf
+export geom_hex
+export geom_quantile
+export geom_beeswarm
+export geom_arrows, geom_bracket
+export geom_hspan, geom_vspan
+export geom_stem, geom_pointline
+export geom_waterfall
+export geom_voronoi
+export geom_blank
+export geom_ecdf
 
 # positions
 

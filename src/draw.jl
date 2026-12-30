@@ -1,5 +1,8 @@
 # geoms with points that can have a fill and an outline
-const _point_geoms = ("geom_point", "geom_jitter", "geom_quasirandom")
+const _point_geoms = ("geom_point", "geom_jitter", "geom_quasirandom", "geom_beeswarm")
+
+# geoms that are colored by the number of observations
+const _binned_geoms = ("geom_bin_2d", "geom_hex")
 
 # which color scales apply to a column of colors, from weakest to strongest. Geoms that are
 # filled use Makie's `color` for `fill` and `strokecolor` for `color`. A color scale also applies
@@ -10,7 +13,7 @@ function color_scale_keys(col::Symbol, raw_aes, special_aes::Dict, geom_name)
                                            (col == :color && geom_name in _point_geoms))
     from_fill && return has_color ? [:fill] : [:color, :fill]
     has_color && return unique([:color, col])
-    geom_name == "geom_bin_2d" && return [:color, :fill]
+    geom_name in _binned_geoms && return [:color, :fill]
     return [col]
 end
 
@@ -315,7 +318,7 @@ function as_GridLayout(plot::GGPlot)
             haskey(raw_aes, :color) && (titles[:strokecolor] = titles[:color])
             titles[:color] = string(first(raw_aes[:fill]))
         end
-        geom_name == "geom_bin_2d" && !haskey(raw_aes, :fill) && (titles[:color] = "count")
+        geom_name in _binned_geoms && !haskey(raw_aes, :fill) && (titles[:color] = "count")
         for col in intersect(vcat(_color_aes, [:marker, :linestyle, :markersize, :linewidth, :alpha]), propertynames(aes_df))
             keys = col in _color_aes ? color_scale_keys(col, raw_aes, geom.special_aes, geom_name) :
                    col == :marker ? [:shape, col] : col == :linestyle ? [:linetype, col] :
@@ -438,7 +441,8 @@ function as_GridLayout(plot::GGPlot)
 
             if required_aes == ["points"]
                 for i in 1:2, r in required_aes_data[1]
-                    append!(ranges[i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) : (r[i],))
+                    append!(ranges[i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) :
+                                       r isa Makie.Polygon ? extrema(p -> p[i], r.exterior) : (r[i],))
                 end
             end
             for (i, prefix) in enumerate("xy"), a in required_aes

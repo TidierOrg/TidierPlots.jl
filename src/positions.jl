@@ -165,7 +165,7 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
             amount = get(args_dict, key, 0.4 * resolution(df[!, col]))
             df[!, col] = df[!, col] .+ (2 .* rand(rng, nrow(df)) .- 1) .* amount
         end
-    elseif position == "quasirandom"
+    elseif position in ("quasirandom", "beeswarm")
         at, along = _is_discrete(df.y) && !_is_discrete(df.x) ? (:y, :x) : (:x, :y)
         discrete_to_position!(df, along, ticks)
         discrete_to_position!(df, at, ticks)
@@ -177,9 +177,17 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
         end
         cells = DataFrame(at=df[!, at], group=groups, facet=has_facet ? df.facet : fill(1, nrow(df)))
         moved = Float64.(df[!, at])
+        # the size of a point of 9 pixels, if the panel is about 500 pixels wide and high
+        spacing = get(args_dict, "beeswarm_spacing", 1)
+        extent(v) = (r = maximum(v) - minimum(v); r > 0 ? r : 1.0)
+        diameter = 0.02 * spacing .* (extent(moved), extent(df[!, along]))
         for rows in groupby(cells, [:at, :group, :facet])
             i = parentindices(rows)[1]
-            moved[i] .+= amount .* quasirandom_offsets(df[i, along])
+            if position == "quasirandom"
+                moved[i] .+= amount .* quasirandom_offsets(df[i, along])
+            elseif diameter[1] > 0
+                moved[i] .+= diameter[1] .* beeswarm_offsets(df[i, along] ./ diameter[2])
+            end
         end
         df[!, at] = moved
     elseif position == "fill" && visual == :BarPlot && hasproperty(df, :y)

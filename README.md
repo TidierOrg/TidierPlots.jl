@@ -45,17 +45,19 @@ TidierPlots.jl currently supports the top-level function `ggplot()`, plus:
 
 Geoms:
 
-- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`, `geom_freqpoly`
-- Points: `geom_point`, `geom_jitter`, `geom_count`
-- Lines: `geom_path`, `geom_line`, `geom_step`, `geom_smooth`
-- Reference lines: `geom_hline`, `geom_vline`, `geom_abline`, `geom_segment`
+- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`, `geom_freqpoly`, `geom_waterfall`
+- Points: `geom_point`, `geom_jitter`, `geom_count`, `geom_quasirandom`, `geom_beeswarm`
+- Lines: `geom_path`, `geom_line`, `geom_step`, `geom_smooth`, `geom_quantile`, `geom_pointline`, `geom_stem`
+- Reference lines: `geom_hline`, `geom_vline`, `geom_abline`, `geom_segment`, `geom_hspan`, `geom_vspan`
 - Errors and ranges: `geom_errorbar`, `geom_errorbarh`, `geom_linerange`, `geom_pointrange`, `geom_crossbar`
 - Areas: `geom_area`, `geom_ribbon`
 - Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`, `geom_qq`, `geom_qq_line`, `geom_rug`, `stat_ecdf`
 - Contours: `geom_contour`, `geom_contour_filled`, `geom_density_2d`, `geom_density_2d_filled`
-- Shapes: `geom_tile`, `geom_bin_2d`, `geom_rect`, `geom_polygon`
+- Shapes: `geom_tile`, `geom_bin_2d`, `geom_rect`, `geom_polygon`, `geom_hex`, `geom_voronoi`
 - Maps: `geom_sf`
 - Text: `geom_text`, `geom_label`
+- Annotations: `geom_arrows`, `geom_bracket`
+- Nothing: `geom_blank`
 
 Makie Themes:
 

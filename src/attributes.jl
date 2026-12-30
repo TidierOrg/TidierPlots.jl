@@ -41,7 +41,18 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_quasirandom" => MarkerElement,
   "geom_qq" => MarkerElement,
   "geom_bin_2d" => MarkerElement,
-  "geom_sf" => MarkerElement
+  "geom_sf" => MarkerElement,
+  "geom_hex" => MarkerElement,
+  "geom_beeswarm" => MarkerElement,
+  "geom_hspan" => MarkerElement,
+  "geom_vspan" => MarkerElement,
+  "geom_waterfall" => MarkerElement,
+  "geom_voronoi" => MarkerElement,
+  "geom_quantile" => LineElement,
+  "geom_arrows" => LineElement,
+  "geom_bracket" => LineElement,
+  "geom_stem" => LineElement,
+  "geom_pointline" => LineElement
 );
 
 const _legend_geom_symbols = Dict{String,Dict}(
@@ -88,7 +99,18 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_quasirandom" => Dict(:marker => :circle, :markersize => 12),
   "geom_qq" => Dict(:marker => :circle, :markersize => 12),
   "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12),
-  "geom_sf" => Dict(:marker => :rect, :markersize => 12)
+  "geom_sf" => Dict(:marker => :rect, :markersize => 12),
+  "geom_hex" => Dict(:marker => :rect, :markersize => 12),
+  "geom_beeswarm" => Dict(:marker => :circle, :markersize => 12),
+  "geom_hspan" => Dict(:marker => :rect, :markersize => 12),
+  "geom_vspan" => Dict(:marker => :rect, :markersize => 12),
+  "geom_waterfall" => Dict(:marker => :rect, :markersize => 12),
+  "geom_voronoi" => Dict(:marker => :rect, :markersize => 12),
+  "geom_quantile" => Dict(:linestyle => nothing),
+  "geom_arrows" => Dict(:linestyle => nothing),
+  "geom_bracket" => Dict(:linestyle => nothing),
+  "geom_stem" => Dict(:linestyle => nothing),
+  "geom_pointline" => Dict(:linestyle => nothing)
 );
 
 const _ggplot_to_makie = Dict{Symbol,Symbol}(
@@ -221,7 +243,7 @@ const _internal_geom_options = Symbol[
   :lower,
   :method,
   :nudge_x, :nudge_y,
-  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :quasirandom_width, :seed,
+  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :quasirandom_width, :beeswarm_spacing, :seed,
   :facet_cols, :visual, :stat_options, :axis_options, :makie_options,
   :data_range, :data_resolution, :merge_groups, :default_fill, :value_axis, :optional, :stack_rows,
   :intercept, :slope, :sample, :se, :level, :span,

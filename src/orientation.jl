@@ -17,7 +17,7 @@ end
 
 # geoms that calculate their other axis, geoms with a category on one axis, and geoms with a range
 const _one_axis_geoms = ("geom_histogram", "geom_freqpoly", "geom_density", "stat_ecdf")
-const _category_geoms = ("geom_violin",)
+const _category_geoms = ("geom_violin", "geom_violin_quantiles")
 const _range_geoms = ("geom_linerange", "geom_pointrange", "geom_errorbar", "geom_crossbar", "geom_crossbar_middle", "geom_ribbon")
 
 """

@@ -244,7 +244,7 @@ const _internal_geom_options = Symbol[
   :lower,
   :method,
   :na_rm, :nudge_x, :nudge_y,
-  :position, :dodge_width, :dodge_preserve, :dodge_padding, :position_reverse, :__width, :stack_vjust, :just, :scales, :position_jitter_height, :position_jitter_width, :quasirandom_width, :beeswarm_spacing, :seed,
+  :position, :dodge_width, :dodge_preserve, :dodge_padding, :position_reverse, :__width, :stack_vjust, :just, :scales, :side, :quantiles, :position_jitter_height, :position_jitter_width, :quasirandom_width, :beeswarm_spacing, :seed,
   :facet_cols, :visual, :stat_options, :axis_options, :makie_options,
   :data_range, :data_resolution, :merge_groups, :default_fill, :value_axis, :optional, :stack_rows,
   :show_legend,

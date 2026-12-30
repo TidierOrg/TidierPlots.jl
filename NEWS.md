@@ -32,6 +32,7 @@ Geoms
 - New: `position_dodge2` and `position_jitterdodge`, and `preserve` and `reverse` of `position_dodge`. Unknown positions are an error (#240)
 - Lines, points and text can be stacked, `position_stack` and `position_fill` have `vjust` and `reverse`, bars have `just`, and histograms have `breaks`, a `y` aesthetic, and bins that are equally wide on a transformed scale (#228)
 - `geom_density` calculates densities as R does, has `position`, `adjust`, `bw`, `kernel`, `n`, `trim` and `bounds`, works along `y`, has `after_stat` variables such as `count`, and is drawn as a line without a fill by default (#229)
+- `geom_violin` ends at the data by default, is white, has `scale`, `trim`, `adjust`, `bw`, `kernel` and `draw_quantiles`, and is horizontal if `y` has the categories (#232)
 
 ## v1.1.0
 

@@ -170,6 +170,7 @@ function facet_names(plot::GGPlot)
 end
 
 function as_GridLayout(plot::GGPlot)
+    plot = turn_layers(plot)
     layers = Dict{Tuple,Vector{LayerSpec}}()
     axis_options = Dict{Symbol,Any}()
     guides = Guides()

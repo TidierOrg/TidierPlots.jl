@@ -1,0 +1,179 @@
+# where box plots and violins are, for geoms that summarize the values at each place on the x-axis
+
+# Makie's `orientation = :horizontal` puts the x aesthetic on the vertical axis. Here, that is the same as
+# exchanging x and y in the plot
+function turn_layers(plot::GGPlot)
+    turned = map(plot.geoms) do geom
+        geom.args["geom_name"] in _category_geoms && Symbol(get(geom.args, "orientation", "")) == :horizontal || return false
+        data = isnothing(geom.data) ? plot.data : geom.data
+        mapping = merge(plot.default_aes, geom.aes)
+        haskey(mapping, :y) || return false
+        haskey(mapping, :x) || return true
+        return _is_discrete(evaluate_aes(mapping[:x], data)) || !_is_discrete(evaluate_aes(mapping[:y], data))
+    end
+    any(turned) || return plot
+    everything = all(turned)
+    geoms = map(zip(plot.geoms, turned)) do (geom, is_turned)
+        is_turned || return geom
+        mapping = everything ? geom.aes : merge(plot.default_aes, geom.aes)
+        args = merge(geom.args, Dict("orientation" => "y"))
+        everything || (args["inherit_aes"] = false)
+        Geom(swap_aes(mapping), args, geom.required_aes, geom.special_aes, geom.data, geom.visual, geom.axis_options,
+            geom.pre_function, geom.post_function, geom.grouping_aes)
+    end
+    options = plot.axis_options
+    if everything
+        opt = copy(options.opt)
+        titles = Dict(k => haskey(plot.default_aes, k) ? aes_title(plot.default_aes[k], k) : nothing for k in (:x, :y))
+        if get(opt, :xlabel, nothing) == titles[:x] && get(opt, :ylabel, nothing) == titles[:y]
+            x, y = pop!(opt, :xlabel, nothing), pop!(opt, :ylabel, nothing)
+            isnothing(x) || (opt[:ylabel] = x)
+            isnothing(y) || (opt[:xlabel] = y)
+        end
+        options = AxisOptions(opt, options.palette, options.legend_options)
+    end
+    return GGPlot(geoms, everything ? swap_aes(plot.default_aes) : plot.default_aes, plot.data, options, plot.theme, plot.facet_options)
+end
+
+# a plot of a single variable has one box
+function handle_boxes(aes_dict, args_dict, required_aes, plot_data)
+    if !haskey(aes_dict, :x) && haskey(aes_dict, :y)
+        aes_dict[:x] = source_columns(aes_dict[:y])[1] => (v -> fill("", length(v)))
+    end
+    return (aes_dict, args_dict, required_aes, plot_data)
+end
+
+"""
+Internal function. The places of the boxes or violins in a facet: a vector with, for each of them, the numbers of its rows,
+its center and its width. Every combination of a group and a value of x has its own box, unless there is a `group` aesthetic
+and x is continuous.
+"""
+function box_places!(plot_data, aes_dict, args_dict; padding=0.03)
+    continuous = !_is_discrete(plot_data.x)
+    discrete_to_position!(plot_data, :x, get!(args_dict, :axis_options, Dict{Symbol,Any}()))
+    plot_data.x = Float64.(plot_data.x)
+    gap = pop!(args_dict, :gap, nothing)
+    width = pop!(args_dict, :width, nothing)
+    step = args_dict[:data_resolution][:x]
+    # ggplot2 gives the width of a box without a gap
+    full = isnothing(width) ? step * (1 - something(gap, 0.2)) : width * (1 - something(gap, 0))
+
+    by_x = !(continuous && haskey(aes_dict, :group))
+    keys_ = by_x ? collect(zip(plot_data.x, plot_data.group)) : [(0.0, g) for g in plot_data.group]
+    rows = Dict{Any,Vector{Int}}()
+    foreach(((i, k),) -> push!(get!(rows, k, Int[]), i), enumerate(keys_))
+    codes = group_codes(plot_data)
+    boxes = sort(collect(values(rows)); by=r -> (plot_data.x[r[1]], codes[r[1]]))
+    padding = pop!(args_dict, :dodge_padding, pop!(args_dict, :dodge_gap, padding))
+
+    position = string(get(args_dict, :position, "dodge"))
+    position in ("dodge", "identity", "none") || throw(ArgumentError("$(args_dict[:geom_name]) can't have the position \"$position\"."))
+    if !by_x
+        return map(boxes) do r
+            lo, hi = extrema(plot_data.x[r])
+            (rows=r, center=(lo + hi) / 2, width=isnothing(width) && hi > lo ? 0.9 * (hi - lo) : full)
+        end
+    end
+    firsts = first.(boxes)
+    centers = plot_data.x[firsts]
+    position == "dodge" || return [(rows=r, center=c, width=full) for (r, c) in zip(boxes, centers)]
+    options = Dict{Any,Any}(string(k) => args_dict[k] for k in (:dodge_preserve, :position_reverse) if haskey(args_dict, k))
+    k, n = dodge_places(DataFrame(x=centers), centers, codes[firsts], options)
+    total = get(args_dict, :dodge_width, full)
+    return map(eachindex(boxes)) do i
+        width = n[i] == 1 ? full : full / n[i] * (1 - padding)
+        (rows=boxes[i], center=centers[i] + total * ((k[i] - 0.5) / n[i] - 0.5), width=width)
+    end
+end
+
+# the columns with one value for every box
+function box_constants(plot_data, rows)
+    cols = setdiff(propertynames(plot_data), [:x, :y, :weight, :group])
+    return Dict{Symbol,Any}(c => plot_data[rows[1], c] for c in cols if allequal(isequal(plot_data[rows[1], c]).(plot_data[rows, c])) && isequal(plot_data[rows[1], c], plot_data[rows[end], c]))
+end
+
+function white_boxes!(args_dict, plot_data)
+    default_outline!(args_dict, plot_data)
+    get!(args_dict, :default_fill, RGBA(1, 1, 1, 1))
+    return args_dict
+end
+
+"""
+Internal function. The outlines of violins: the values, and half the width at each of them.
+"""
+function violin_shapes(plot_data, args_dict, places)
+    n, trim, options = density_options!(args_dict)
+    limits = pop!(args_dict, :datalimits, nothing)
+    scale = string(pop!(args_dict, :scale, "area"))
+    scale in ("area", "count", "width") ||
+        throw(ArgumentError("scale should be \"area\", \"count\" or \"width\", not \"$scale\""))
+    f, inverse = scale_functions(args_dict, :y)
+    shapes = map(places) do p
+        d = on_scale(DataFrame(y=plot_data.y[p.rows], weight=row_weights(plot_data)[p.rows]), :y, f)
+        y = Float64.(d.y)
+        # a density needs more than one value
+        length(unique(y)) < 2 && return nothing
+        lo, hi = extrema(y)
+        if !something(trim, limits !== (-Inf, Inf))
+            h = density_bandwidth(y, options.bw) * options.adjust
+            lo, hi = lo - 3h, hi + 3h
+        end
+        if !isnothing(limits)
+            a, b = limits isa Function ? limits(y) : limits
+            lo, hi = max(lo, a), min(hi, b)
+        end
+        at = collect(range(max(lo, options.bounds[1]), min(hi, options.bounds[2]); length=n))
+        (at=at, density=density_at(y, d.weight, at; options...), y=y, weight=d.weight)
+    end
+    if any(isnothing, shapes)
+        @warn "Violins of fewer than two different values are not drawn."
+        keep = findall(!isnothing, shapes)
+        places, shapes = places[keep], shapes[keep]
+    end
+    isempty(shapes) && return places, []
+    highest, most = maximum(maximum(s.density) for s in shapes), maximum(length(s.y) for s in shapes)
+    return places, map(zip(places, shapes)) do (p, s)
+        top = maximum(s.density)
+        size = scale == "area" ? 1 / highest : scale == "width" ? 1 / top : length(s.y) / most / top
+        (at=inverse.(s.at), half=s.density .* size .* p.width ./ 2, y=inverse.(s.y), weight=s.weight)
+    end
+end
+
+violin_side(d, args_dict) = Symbol(get(d, :side, get(args_dict, :side, :both)))
+
+function stat_violin(aes_dict, args_dict, required_aes, plot_data)
+    white_boxes!(args_dict, plot_data)
+    places, shapes = violin_shapes(plot_data, args_dict, box_places!(plot_data, aes_dict, args_dict))
+    out = map(zip(places, shapes)) do (p, s)
+        d = box_constants(plot_data, p.rows)
+        side = violin_side(d, args_dict)
+        left = side == :right ? fill(p.center, length(s.at)) : p.center .- s.half
+        right = side == :left ? fill(p.center, length(s.at)) : p.center .+ s.half
+        outline = Point2f.([left; reverse(right)], [s.at; reverse(s.at)])
+        DataFrame(merge(d, Dict{Symbol,Any}(:points => [Makie.Polygon(outline)], :group => p.rows[1], :n => length(s.y))))
+    end
+    delete!(args_dict, :side)
+    return (aes_dict, args_dict, ["points"], isempty(out) ? DataFrame(points=Makie.Polygon[], group=Int[]) : reduce(vcat, out))
+end
+
+weighted_quantile(y, w, q) = allequal(w) ? quantile(y, q) : quantile(y, Makie.StatsBase.weights(w), q)
+
+# lines from one side of a violin to the other
+function stat_violin_quantiles(aes_dict, args_dict, required_aes, plot_data)
+    quantiles = pop!(args_dict, :quantiles)
+    places, shapes = violin_shapes(plot_data, args_dict, box_places!(plot_data, aes_dict, args_dict))
+    out = DataFrame[]
+    for (p, s) in zip(places, shapes)
+        d = box_constants(plot_data, p.rows)
+        side = violin_side(d, args_dict)
+        for q in quantiles
+            v = weighted_quantile(s.y, s.weight, q)
+            i = clamp(searchsortedfirst(s.at, v), 2, length(s.at))
+            half = s.half[i-1] + (s.half[i] - s.half[i-1]) * clamp((v - s.at[i-1]) / (s.at[i] - s.at[i-1]), 0, 1)
+            push!(out, DataFrame(merge(d, Dict{Symbol,Any}(:group => p.rows[1], :y => v,
+                :x => [side == :right ? p.center : p.center - half, side == :left ? p.center : p.center + half]))))
+        end
+    end
+    delete!(args_dict, :side)
+    return (aes_dict, args_dict, ["x", "y"], isempty(out) ? DataFrame(x=Float64[], y=Float64[], group=Int[]) : reduce(vcat, out))
+end

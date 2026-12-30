@@ -6,6 +6,9 @@ Base.@kwdef struct CoordOptions
     ylim::Union{Nothing,Tuple} = nothing
     theta::Symbol = :x
     projection::Any = nothing
+    expand::Any = nothing # which sides have a margin
+    reverse::String = "none"
+    transform::Tuple = (identity, identity) # after the statistics
 end
 
 _coord(; kwargs...) = AxisOptions(Dict{Symbol,Any}(:coord => CoordOptions(; kwargs...)), Dict(), Dict())
@@ -14,11 +17,20 @@ _limit(::Nothing) = nothing
 _limit(v) = (v[1], v[2])
 
 """
-    coord_cartesian(; xlim = nothing, ylim = nothing)
+    coord_cartesian(; xlim = nothing, ylim = nothing, expand = nothing, reverse = "none", ratio = nothing)
     coord_cartesian(plot::GGPlot; ...)
 
 Zoom in on part of the plot. All of the data is still used to calculate smooths, bins, and so
 on. Either end of a limit can be `nothing` to leave it automatic.
+
+# Arguments
+
+- `xlim`, `ylim`: limits, which are exact
+- `expand`: `false` removes the space between the data and the edges of the plot. Use names for some sides, such as
+  `(left = false, bottom = false)`, or a vector for the top, left, bottom and right
+- `reverse`: "x", "y" or "xy" reverses the direction of axes
+- `ratio`: the length of one `y` unit relative to one `x` unit, as in [`coord_fixed`](@ref)
+- `clip`: only "on". Makie can't draw outside of the panels
 
 # Examples
 
@@ -28,13 +40,17 @@ ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +
     geom_point() + coord_cartesian(xlim = (40, 50))
 ```
 """
-coord_cartesian(; xlim=nothing, ylim=nothing) = _coord(xlim=_limit(xlim), ylim=_limit(ylim))
+function coord_cartesian(; xlim=nothing, ylim=nothing, expand=nothing, reverse="none", ratio=nothing, clip="on")
+    check_clip(clip)
+    return _coord(; xlim=_limit(xlim), ylim=_limit(ylim), expand=expand_sides(expand), reverse=reverse_axes(reverse), ratio)
+end
 
 """
-    coord_flip(; xlim = nothing, ylim = nothing)
+    coord_flip(; xlim = nothing, ylim = nothing, expand = nothing, reverse = "none")
     coord_flip(plot::GGPlot; ...)
 
-Swap the axes, so that `x` is drawn vertically and `y` is drawn horizontally.
+Swap the axes, so that `x` is drawn vertically and `y` is drawn horizontally. See [`coord_cartesian`](@ref) for the arguments. The names of
+the sides in `expand` are the ones after the axes are swapped.
 
 # Examples
 
@@ -43,15 +59,18 @@ penguins = penguins_data();
 ggplot(penguins, @aes(x = species)) + geom_bar() + coord_flip()
 ```
 """
-coord_flip(; xlim=nothing, ylim=nothing) = _coord(flip=true, xlim=_limit(xlim), ylim=_limit(ylim))
+function coord_flip(; xlim=nothing, ylim=nothing, expand=nothing, reverse="none", clip="on")
+    check_clip(clip)
+    return _coord(; flip=true, xlim=_limit(xlim), ylim=_limit(ylim), expand=expand_sides(expand), reverse=reverse_axes(reverse))
+end
 
 """
-    coord_fixed(; ratio = 1, xlim = nothing, ylim = nothing)
+    coord_fixed(; ratio = 1, xlim = nothing, ylim = nothing, expand = nothing, reverse = "none")
     coord_equal(; ...)
 
 Fix the length of one `y` unit relative to one `x` unit.
 """
-coord_fixed(; ratio=1, xlim=nothing, ylim=nothing) = _coord(ratio=ratio, xlim=_limit(xlim), ylim=_limit(ylim))
+coord_fixed(; ratio=1, kwargs...) = coord_cartesian(; ratio, kwargs...)
 coord_equal = coord_fixed
 
 """

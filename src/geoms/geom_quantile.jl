@@ -76,6 +76,8 @@ function quantile_spline(x, y, q, w, x̂; lambda=1, k=20)
 end
 
 function compute_quantile(aes_dict, args_dict, required_aes, plot_data)
+    (fx, back_x), (fy, back_y) = scale_functions(args_dict, :x), scale_functions(args_dict, :y)
+    plot_data = on_scale(on_scale(plot_data, :x, fx), :y, fy)
     x, y = Float64.(plot_data.x), Float64.(plot_data.y)
     w = row_weights(plot_data)
     ends = collect(extrema(x))
@@ -89,6 +91,7 @@ function compute_quantile(aes_dict, args_dict, required_aes, plot_data)
             a, b = quantile_line(x, y, q, w)
             part = DataFrame(x=ends, y=a .+ b .* ends, quantile=Float64(q))
         end
+        part.x, part.y = back_x.(part.x), back_y.(part.y)
         part.group = fill(string(first(plot_data.group), "\x1f", q), nrow(part))
         part
     end

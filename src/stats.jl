@@ -314,13 +314,16 @@ end
 function compute_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
+    scales = (scale_functions(args_dict, :x), scale_functions(args_dict, :y))
+    plot_data = on_scale(on_scale(plot_data, :x, scales[1][1]), :y, scales[2][1])
     edges = map(enumerate((:x, :y))) do (i, col)
-        r = args_dict[:data_range][col]
+        r = scales[i][1].(args_dict[:data_range][col])
         isnothing(binwidth) ? bin_edges(r; bins=each(bins, i)) : bin_edges(r; binwidth=each(binwidth, i), boundary=0)
     end
     ix = bin_index(plot_data.x, edges[1], isnothing(binwidth) ? "left" : "right")
     iy = bin_index(plot_data.y, edges[2], isnothing(binwidth) ? "left" : "right")
-    e, f = edges
+    # the bins are equally wide on the scales
+    e, f = scales[1][2].(edges[1]), scales[2][2].(edges[2])
     # with a fill, every group has its own bins, which show the fill instead of the count
     if hasproperty(plot_data, :color) && _is_discrete(plot_data.color)
         cells = unique(DataFrame(i=ix, j=iy, color=plot_data.color, group=plot_data.group))

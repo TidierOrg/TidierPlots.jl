@@ -70,6 +70,8 @@ function simplify_layer(l::LayerSpec, ranges)
         x = Float64[ranges[1]...]
         lines = [(x, p .+ q .* x) for (p, q) in Iterators.zip(numbers(a[1]), numbers(a[2]))]
         return segments(reduce(vcat, first.(lines)), reduce(vcat, last.(lines)))
+    elseif v == :BoxPlot
+        return reduce(vcat, [simplify_layer(s, ranges) for s in box_shapes(l)]; init=LayerSpec[])
     elseif v in (:Heatmap, :Image)
         x, y, z = a
         ends(q, n) = q isa Tuple || length(q) == 2 && n != 2 ? collect(range(q[1], q[2]; length=n + 1)) :

@@ -204,15 +204,18 @@ function compute_boxplot(aes_dict, args_dict, required_aes, plot_data)
     for k in (:ymin, :lower, :middle, :upper, :ymax, :notchlower, :notchupper)
         plot_data[!, k] = zeros(nrow(plot_data))
     end
+    f, inverse = scale_functions(args_dict, :y)
     for p in places
-        y = Float64.(plot_data.y[p.rows])
-        q1, q2, q3 = (weighted_quantile(y, weights[p.rows], q) for q in (0.25, 0.5, 0.75))
+        d = on_scale(DataFrame(y=plot_data.y[p.rows], weight=weights[p.rows]), :y, f)
+        nrow(d) == 0 && continue
+        y = Float64.(d.y)
+        q1, q2, q3 = (weighted_quantile(y, d.weight, q) for q in (0.25, 0.5, 0.75))
         reach = get(args_dict, :range, 1.5) * (q3 - q1)
         inside = reach == 0 ? y : filter(v -> q1 - reach <= v <= q3 + reach, y)
         notch = 1.58 * (q3 - q1) / sqrt(length(y))
         for (k, v) in (:ymin => minimum(inside), :lower => q1, :middle => q2, :upper => q3, :ymax => maximum(inside),
             :notchlower => q2 - notch, :notchupper => q2 + notch)
-            plot_data[p.rows, k] .= v
+            plot_data[p.rows, k] .= inverse(v)
         end
         plot_data.x[p.rows] .= p.center
         plot_data.width[p.rows] .= p.width * (vary ? sqrt(length(p.rows) / most) : 1)
@@ -222,6 +225,53 @@ function compute_boxplot(aes_dict, args_dict, required_aes, plot_data)
     args_dict[:position] = "identity"
     args_dict[:makie_options] = merge(get(args_dict, :makie_options, Dict{Symbol,Any}()), Dict{Symbol,Any}(:gap => 0))
     return (aes_dict, args_dict, ["x", "y"], select!(plot_data, Not(intersect([:dodge], propertynames(plot_data)))))
+end
+
+"""
+Internal function. The polygon, lines and points of a boxplot. Its statistics are calculated on the scale `f`.
+"""
+function box_shapes(l::LayerSpec, f=identity, inverse=identity)
+    k = l.kwargs
+    one(name, default) = (v = get(k, name, default); v isa AbstractVector ? first(v) : v)
+    horizontal = Symbol(one(:orientation, :vertical)) == :horizontal
+    weights = get(k, :weights, nothing)
+    weights isa AbstractVector || (weights = ones(length(l.args[2])))
+    d = on_scale(DataFrame(y=l.args[2], weight=weights), :y, f)
+    nrow(d) == 0 && return LayerSpec[]
+    y = Float64.(d.y)
+    q1, q2, q3 = (weighted_quantile(y, d.weight, q) for q in (0.25, 0.5, 0.75))
+    reach = one(:range, 1.5) * (q3 - q1)
+    inside = reach == 0 ? y : filter(v -> q1 - reach <= v <= q3 + reach, y)
+    outside = reach == 0 ? Float64[] : filter(v -> !(q1 - reach <= v <= q3 + reach), y)
+    center = Float64(first(l.args[1]))
+    width = one(:width, 0.8)
+    half = (width isa Real ? width : 0.8) * (1 - one(:gap, 0)) / 2
+    place(a, b) = horizontal ? Point2d(inverse(b), a) : Point2d(a, inverse(b))
+    notched = one(:show_notch, false)
+    notch, waist = 1.58 * (q3 - q1) / sqrt(length(y)), notched ? half * one(:notchwidth, 0.5) : half
+    left, right = center - half, center + half
+    corners = [(left, q1), (right, q1), (right, q3), (left, q3)]
+    notched && (corners = [(left, q1), (right, q1), (right, q2 - notch), (center + waist, q2), (right, q2 + notch), (right, q3),
+        (left, q3), (left, q2 + notch), (center - waist, q2), (left, q2 - notch)])
+    staple = one(:whiskerwidth, 0)
+    staple = half * (staple isa Real ? staple : 1)
+    lines = [(center, q1), (center, minimum(inside)), (center, q3), (center, maximum(inside))]
+    staple > 0 && append!(lines, [(center + s * staple, v) for v in extrema(inside) for s in (-1, 1)])
+
+    dark = one(:strokecolor, RGBA(0, 0, 0, 1))
+    options(ps...) = Dict{Symbol,Any}(name => value for (name, value) in ps if !isnothing(value))
+    segments(points, k) = (at = [place(p...) for p in points]; LayerSpec(:LineSegments, Any[first.(at), last.(at)], k))
+    out = [LayerSpec(:Poly, Any[[Makie.Polygon([place(p...) for p in corners])]], options(:color => one(:color, RGBA(1, 1, 1, 1)), :strokecolor => dark,
+            :strokewidth => one(:strokewidth, 1))),
+        segments(lines, options(:color => one(:whiskercolor, dark), :linewidth => one(:whiskerlinewidth, 1), :linestyle => get(k, :whiskerlinestyle, nothing)))]
+    one(:show_median, true) && push!(out, segments([(center - waist, q2), (center + waist, q2)],
+        options(:color => one(:mediancolor, dark), :linewidth => one(:medianlinewidth, 2), :linestyle => get(k, :medianlinestyle, nothing))))
+    if one(:show_outliers, true) && !isempty(outside)
+        at = [place(center, v) for v in outside]
+        push!(out, LayerSpec(:Scatter, Any[first.(at), last.(at)], options(:color => one(:outliercolor, dark), (name => one(name, nothing) for name in (:marker, :markersize))...,
+            :strokecolor => one(:outlierstrokecolor, nothing), :strokewidth => one(:outlierstrokewidth, nothing))))
+    end
+    return out
 end
 
 # all lines of a box have the color of its outline, unless they have their own

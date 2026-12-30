@@ -526,6 +526,10 @@ function as_GridLayout(plot::GGPlot)
             if haskey(stat_args, :arrow) || haskey(stat_args, :curve)
                 specs = [add_arrows(l, get(stat_args, :arrow, nothing), get(stat_args, :curve, nothing)) for l in specs]
             end
+            if visual == :BoxPlot
+                f, inverse = scale_functions(stat_args, :y)
+                f === identity || (specs = box_shapes(only(specs), f, inverse))
+            end
             specs = split_widths.(specs)
             if haskey(stat_args, :outside)
                 specs = [LayerSpec(:OutsideRug, l.args, merge(l.kwargs, Dict{Symbol,Any}(:side => stat_args[:outside]))) for l in specs]
@@ -611,6 +615,14 @@ function as_GridLayout(plot::GGPlot)
     # Makie uses 0 and 10 until it has seen the data, which can be on the wrong side of a limit
     if haskey(axis_options, :limits)
         axis_options[:limits] = Tuple(close_limits(l, r) for (l, r) in zip(axis_options[:limits], ranges))
+    end
+
+    apply_coord!(axis_options, coord)
+    if any(f -> f isa Function && f !== identity, coord.transform)
+        shown = Tuple(shown_range(r, nothing, i) for (i, r) in enumerate(ranges))
+        for (p, panel) in layers
+            layers[p] = reduce(vcat, [curve_layer(l, map(f -> f isa Function ? f : identity, coord.transform), Tuple(isempty(r) ? s : extrema(r) for (r, s) in zip(ranges, shown))) for l in panel]; init=LayerSpec[])
+        end
     end
 
     panel_limits, insets = finish_panels!(layers, ranges, axis_options, facets, coord)

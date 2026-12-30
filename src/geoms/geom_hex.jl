@@ -26,8 +26,10 @@ end
 function compute_hex(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
+    scales = (scale_functions(args_dict, :x), scale_functions(args_dict, :y))
+    plot_data = on_scale(on_scale(plot_data, :x, scales[1][1]), :y, scales[2][1])
     (x0, w), (y0, h) = map(enumerate((:x, :y))) do (i, col)
-        lo, hi = Float64.(args_dict[:data_range][col])
+        lo, hi = Float64.(scales[i][1].(args_dict[:data_range][col]))
         size = !isnothing(binwidth) ? each(binwidth, i) : hi > lo ? (hi - lo) / each(bins, i) : 1.0
         size > 0 || throw(ArgumentError("the size of the hexagons should be larger than zero."))
         (lo, size)
@@ -43,7 +45,8 @@ function compute_hex(aes_dict, args_dict, required_aes, plot_data)
         cells.color, cells.group = copy(cells.count), fill(1, nrow(cells))
         count_variables!(cells)
     end
-    cells.points = [hexagon(c, x0, y0, w, h) for c in cells.cell]
+    back(p) = Point2d(scales[1][2](p[1]), scales[2][2](p[2]))
+    cells.points = [Makie.Polygon(back.(hexagon(c, x0, y0, w, h).exterior)) for c in cells.cell]
     return (aes_dict, args_dict, ["points"], select!(cells, Not(:cell)))
 end
 

@@ -34,6 +34,11 @@ end
 
 extract_aes = make_aes_extractor([])
 
+"""
+Internal function. The values of one aesthetic, as a column with one value for each row of `data`.
+"""
+evaluate_aes(mapping::Pair, data::DataFrame) = select(data, first(mapping) => last(mapping) => :value).value
+
 @testitem "extract aes" begin
     @test_throws ArgumentError TidierPlots.extract_aes([aes(:x)], Dict())
 

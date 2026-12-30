@@ -50,14 +50,10 @@ function handle_polygon(aes_dict::Dict{Symbol,Pair},
     plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
 
     # Makie.Poly expects Point2f vectors, need to convert x, y to points
-    x_col = aes_dict[:x][1]
-    y_col = aes_dict[:y][1]
-    x_func = aes_dict[:x][2]
-    y_func = aes_dict[:y][2]
 
     # Create points column
     plot_data = copy(plot_data)
-    plot_data.points = [Point2f(x_func(x), y_func(y)) for (x, y) in zip(plot_data[!, x_col], plot_data[!, y_col])]
+    plot_data.points = Point2f.(evaluate_aes(aes_dict[:x], plot_data), evaluate_aes(aes_dict[:y], plot_data))
 
     new_aes_dict = Dict{Symbol,Pair}()
     new_aes_dict[:points] = :points => identity

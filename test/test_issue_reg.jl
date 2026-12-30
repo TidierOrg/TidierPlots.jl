@@ -180,3 +180,23 @@ end
     line = only(layers(p + geom_smooth(), :Lines))
     @test line.args[2] ≈ range(1, 10, length=200) rtol = 1e-6
 end
+
+# issue 236
+@testitem "calculations in segments, rectangles and polygons" setup=[TidierPlotsSetup] begin
+    first_axis(x) = x isa Makie.BlockSpec ? x : first_axis(x.content[1][2])
+    drawn(p) = first_axis(TidierPlots.as_GridLayout(p)).plots
+    df = DataFrame(x=[1, 2], y=[1.0, 3.0], g=["a", "b"])
+
+    s = only(drawn(ggplot(df, @aes(x = x, y = y)) + geom_segment(@aes(xend = x + 0.5, yend = y * 2))))
+    @test s.args[1] == [1, 1.5, 2, 2.5]
+    @test s.args[2] == [1, 2, 3, 6]
+    @test length(drawn(ggplot(df, @aes(x = x, y = y)) + geom_segment(@aes(xend = x + y, yend = x, color = g)))) == 2
+
+    r = drawn(ggplot(df, @aes(xmin = x, xmax = x + 1, ymin = y - 1, ymax = x + y, fill = g)) + geom_rect())
+    @test length(r) == 2
+    @test r[1].args[1] == Point2f[(1, 0), (2, 0), (2, 2), (1, 2)]
+
+    corners = DataFrame(x=[0, 1, 0.5], y=[0, 0, 1])
+    t = only(drawn(ggplot(corners, @aes(x = x * 2, y = x + y)) + geom_polygon()))
+    @test t.args[1] == Point2f[(0, 0), (2, 1), (1, 1.5)]
+end

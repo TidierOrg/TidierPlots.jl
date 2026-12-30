@@ -68,7 +68,7 @@ function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original
         lookup = get(options, :lookup, _default_continuous_palette)
         bar = guides.colorbars[title] = Dict{Symbol,Any}(:colormap => _opaque.(lookup(at)), :limits => (lo, hi))
         f === identity || (bar[:scale] = f)
-        if get(options, :type, "") == "binned" || any(k -> haskey(options, k), (:breaks, :n_breaks, :labels))
+        if get(options, :type, "") == "binned" || any(k -> haskey(options, k), (:breaks, :n_breaks, :labels, :dates))
             breaks = scale_breaks(options, (lo, hi))
             bar[:ticks] = (breaks, guide_labels(options, breaks))
         end
@@ -96,6 +96,11 @@ _opaque(c) = Makie.to_color(c)
 # the labels of values in a legend: a function, a Dict, or a vector with one label for each value
 function guide_labels(options::Dict, values)
     labels = get(options, :labels, nothing)
+    if haskey(options, :dates) && eltype(values) <: Number
+        values = number_date.(values)
+        labels = something(labels, date_labels)
+        labels isa Union{AbstractString,DateFormat} && return format_date.(values, Ref(labels))
+    end
     haskey(options, :labels) && isnothing(labels) && return fill("", length(values))
     isnothing(labels) && return String[_legend_label(v) for v in values]
     if labels isa Union{AbstractString,Function}
@@ -124,7 +129,7 @@ function continuous_keys(options::Dict, original, drawn)
         middles = Float64[(a + b) / 2 for (a, b) in bins]
         return collect(zip(["$(labels[i]) – $(labels[i+1])" for i in eachindex(bins)], middles, looked_up(middles)))
     end
-    few = length(values) <= 5 && all(isinteger, values) && !any(k -> haskey(options, k), (:breaks, :n_breaks))
+    few = length(values) <= 5 && all(isinteger, values) && !any(k -> haskey(options, k), (:breaks, :n_breaks, :dates))
     breaks = few ? Float64.(values) : scale_breaks(options, limits)
     return collect(zip(guide_labels(options, breaks), breaks, looked_up(breaks)))
 end

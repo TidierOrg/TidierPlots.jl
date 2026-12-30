@@ -18,7 +18,7 @@ is_missing(x) = ismissing(x) || (x isa AbstractFloat && isnan(x))
 scale_key(x) = _legend_label(x)
 
 as_categories(input::CategoricalArray) = input
-as_categories(input) = CategoricalArray(input)
+as_categories(input) = CategoricalArray(_is_date(input) ? map(x -> ismissing(x) ? x : string(x), input) : input)
 
 is_dict(x) = x isa AbstractDict || (x isa AbstractVector && !isempty(x) && all(p -> p isa Pair, x)) || x isa Pair
 to_dict(x) = Dict{String,Any}(scale_key(k) => v for (k, v) in (x isa Pair ? [x] : pairs_of(x)))
@@ -123,7 +123,10 @@ the places where the bins of a binned scale meet.
 function scale_breaks(options::Dict, limits)
     lo, hi = Float64.(minmax(limits...))
     breaks = get(options, :breaks, nothing)
-    if breaks isa Function
+    if haskey(options, :dates) && (breaks isa Period || !haskey(options, :breaks))
+        ticks = DateTicks(nothing, get(options, :n_breaks, 5), options[:dates], breaks)
+        breaks = date_number.(date_breaks(ticks, number_date(lo), number_date(hi)))
+    elseif breaks isa Function
         breaks = breaks([lo, hi])
     elseif isnothing(breaks)
         haskey(options, :breaks) && return Float64[]

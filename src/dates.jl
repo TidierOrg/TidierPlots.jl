@@ -1,10 +1,11 @@
 # Dates are drawn as a number of days, so that every geom, statistic and position can use them.
 # Date and DateTime share the unit, and can be mixed on one axis
 
-const _Moment = Union{Date,DateTime}
+const _Moment = Union{Date,DateTime,Time}
 const _ms_per_day = 86_400_000
 
 date_number(x::_Moment) = Dates.value(DateTime(x)) / _ms_per_day
+date_number(x::Time) = Dates.value(x) / (1_000_000 * _ms_per_day)
 date_number(x) = x
 number_date(x::Real) = DateTime(Dates.UTM(round(Int64, x * _ms_per_day)))
 
@@ -59,10 +60,14 @@ struct DateTicks
     breaks::Union{Nothing,Vector{Float64}}
     n::Int
     whole_days::Bool
+    step::Union{Nothing,Period}
 end
+
+DateTicks(breaks, n, whole_days) = DateTicks(breaks, n, whole_days, nothing)
 
 to_date_ticks(::Any, whole_days) = DateTicks(nothing, 5, whole_days)
 to_date_ticks(t::Makie.WilkinsonTicks, whole_days) = DateTicks(nothing, t.k_ideal, whole_days)
+to_date_ticks(t::Period, whole_days) = DateTicks(nothing, 5, whole_days, t)
 to_date_ticks(t::AbstractVector, whole_days) = DateTicks(Float64.(date_number.(t)), 5, whole_days)
 to_date_ticks(t::Tuple{AbstractVector,AbstractVector}, whole_days) = (date_number.(t[1]), t[2])
 
@@ -73,13 +78,16 @@ const _date_steps = vcat(
 
 # the first moment after `lo` that is a multiple of the step
 first_tick(lo, s::Year) = (y = cld(year(ceil(lo, Year)), s.value) * s.value; DateTime(y))
+first_tick(lo, s::Quarter) = first_tick(lo, Month(3 * s.value))
 function first_tick(lo, s::Month)
     t = ceil(lo, Month)
     return t + Month(mod(1 - month(t), s.value))
 end
+first_tick(lo, ::Week) = ceil(lo, Week(1))
 first_tick(lo, s) = ceil(lo, s)
 
 function date_breaks(t::DateTicks, lo::DateTime, hi::DateTime)
+    isnothing(t.step) || return collect(first_tick(lo, t.step):t.step:hi)
     span = Dates.value(hi - lo)
     steps = t.whole_days ? filter(s -> s isa Union{Day,Month,Year}, _date_steps) : _date_steps
     count(s) = span / Dates.toms(s)
@@ -90,6 +98,9 @@ end
 function date_labels(dates::Vector{DateTime})
     isempty(dates) && return String[]
     midnight(d) = d == trunc(d, Day)
+    # times without a day are in the year 0
+    all(d -> year(d) < 1 || d == DateTime(1), dates) &&
+        return Dates.format.(dates, all(d -> second(d) == 0, dates) ? "HH:MM" : "HH:MM:SS")
     all(d -> dayofyear(d) == 1 && midnight(d), dates) && return Dates.format.(dates, "yyyy")
     all(d -> day(d) == 1 && midnight(d), dates) && return Dates.format.(dates, "yyyy-mm")
     all(midnight, dates) && return Dates.format.(dates, "yyyy-mm-dd")
@@ -106,7 +117,7 @@ function Makie.get_ticks(t::DateTicks, scale, formatter, vmin, vmax)
             number_date.(t.breaks)
     # functions such as label_date() get the dates, and not the numbers
     labels = formatter isa Makie.Automatic ? date_labels(dates) :
-             formatter isa Union{AbstractString,DateFormat} ? Dates.format.(dates, formatter) :
+             formatter isa Union{AbstractString,DateFormat} ? format_date.(dates, Ref(formatter)) :
              formatter(dates)
     return date_number.(dates), labels
 end

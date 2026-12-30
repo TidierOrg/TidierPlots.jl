@@ -368,7 +368,8 @@ function as_GridLayout(plot::GGPlot)
             keys = col in _color_aes ? color_scale_keys(col, raw_aes, geom.special_aes, geom_name) :
                    col == :marker ? [:shape, col] : col == :linestyle ? [:linetype, col] :
                    col == :markersize ? [:size, col] : [col]
-            numeric = nonmissingtype(eltype(aes_df[!, col])) <: Number
+            dates = _is_date(aes_df[!, col])
+            numeric = dates || nonmissingtype(eltype(aes_df[!, col])) <: Number
             options = Dict{Symbol,Any}(:name => get(titles, col, string(col)))
             merge!(options, default_scale(col, numeric, geom_name))
             geom_name == "geom_count" && col == :markersize && (options[:name] = "n")
@@ -379,6 +380,11 @@ function as_GridLayout(plot::GGPlot)
             # legends of points with a fill and an outline can also be set by their names in Makie
             if keys == [:fill] && haskey(plot.axis_options.legend_options, :strokecolor)
                 merge!(options, get(plot.axis_options.legend_options, col, Dict{Symbol,Any}()))
+            end
+            if dates && get(options, :type, "") in ("continuous", "binned")
+                whole = all(x -> x isa Date, skipmissing(aes_df[!, col]))
+                aes_df[!, col] = date_number.(aes_df[!, col])
+                date_options!(options, whole)
             end
             custom = !isempty(found) && !haskey(get(plot.axis_options.legend_options, last(found), Dict()), :build)
             if custom
@@ -536,6 +542,13 @@ function as_GridLayout(plot::GGPlot)
     for (axis, whole_days) in date_axes
         ticks = Symbol(axis, "ticks")
         axis_options[ticks] = to_date_ticks(get(axis_options, ticks, nothing), whole_days)
+        minor = get(axis_options, Symbol(axis, "minorticks"), nothing)
+        if minor isa Period
+            axis_options[Symbol(axis, "minorticks")] = BreaksFunction(l -> date_number.(
+                date_breaks(DateTicks(nothing, 5, whole_days, minor), number_date.(l)...)))
+        elseif minor isa AbstractVector
+            axis_options[Symbol(axis, "minorticks")] = Float64.(date_number.(minor))
+        end
     end
     haskey(axis_options, :limits) && (axis_options[:limits] = date_limits(axis_options[:limits]))
 

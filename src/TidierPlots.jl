@@ -145,6 +145,7 @@ include("summaries.jl")
 include("ellipse.jl")
 include("small_stats.jl")
 include("functions.jl")
+include("annotations.jl")
 
 # theming
 
@@ -208,6 +209,7 @@ export stat_identity, stat_count, stat_bin, stat_density, stat_boxplot, stat_yde
 export stat_qq, stat_qq_line, stat_ecdf, stat_unique, stat_bin_2d, stat_bin2d, stat_bin_hex, stat_binhex
 export stat_summary, stat_summary_bin, stat_summary_2d, stat_summary2d, stat_summary_hex
 export mean_se, mean_cl_normal, mean_cl_boot, mean_sdl, median_hilow
+export annotate, annotation_custom, annotation_raster, annotation_logticks, annotation_map, annotation_borders
 export geom_function, stat_function
 export stat_ellipse, stat_manual, stat_connect, stat_align
 export stat_contour, stat_contour_filled, stat_density_2d, stat_density2d, stat_density_2d_filled, stat_density2d_filled

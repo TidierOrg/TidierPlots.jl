@@ -49,6 +49,7 @@ Geoms
 - New: `geom_function` and `stat_function` (#216)
 - New: `geom_raster` (#220)
 - New: `geom_curve` and `geom_spoke`, and an `arrow()` for `geom_segment`, `geom_path`, `geom_line` and `geom_step`. `lineend` and `linejoin` can be used for lines (#218)
+- New: `annotate`, `annotation_custom` for insets, `annotation_raster`, `annotation_logticks`, `annotation_map` and `annotation_borders`. `-Inf` and `Inf` are the edges of the plot in all geoms (#215)
 
 ## v1.1.0
 

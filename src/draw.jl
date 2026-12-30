@@ -243,6 +243,13 @@ function as_GridLayout(plot::GGPlot)
     domains = shared_domains(plot)
 
     for (layer, geom) in enumerate(plot.geoms)
+        if haskey(geom.args, "annotation")
+            # it is drawn when the size of the panels is known
+            for p in (isnothing(facets) ? [(1, 1)] : collect(keys(layers)))
+                push!(get!(layers, p, LayerSpec[]), LayerSpec(:Annotation, Any[geom.args["annotation"]], Dict{Symbol,Any}()))
+            end
+            continue
+        end
         geom = with_stat(geom)
         geom_name = geom.args["geom_name"]
         verbose[] && println("Preparing geom: $geom_name.")
@@ -578,8 +585,8 @@ function as_GridLayout(plot::GGPlot)
 
             if required_aes == ["points"]
                 for i in 1:2, r in required_aes_data[1]
-                    append!(ranges[sideways ? 3 - i : i], r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) :
-                                       r isa Makie.Polygon ? extrema(p -> p[i], r.exterior) : (r[i],))
+                    covered = r isa Rect2 ? (minimum(r)[i], maximum(r)[i]) : r isa Makie.Polygon ? extrema(p -> p[i], r.exterior) : (r[i],)
+                    append!(ranges[sideways ? 3 - i : i], filter(isfinite, covered))
                 end
             end
             for (i, prefix) in enumerate("xy"), a in required_aes
@@ -650,6 +657,8 @@ function as_GridLayout(plot::GGPlot)
         axis_options[:limits] = Tuple(close_limits(l, r) for (l, r) in zip(axis_options[:limits], ranges))
     end
 
+    panel_limits, insets = finish_panels!(layers, ranges, axis_options, facets, coord)
+
     # maps have a fixed ratio, unless another one is chosen
     is_map = !isnothing(geographic) && !haskey(axis_options, :aspect)
     aspect = nothing
@@ -666,6 +675,7 @@ function as_GridLayout(plot::GGPlot)
             v .= flip_layer.(v)
         end
         flip_options!(axis_options)
+        panel_limits = Dict{Any,Any}(k => reverse(v) for (k, v) in panel_limits)
     end
     isnothing(aspect) || (axis_options[:aspect] = aspect)
 
@@ -695,12 +705,14 @@ function as_GridLayout(plot::GGPlot)
         span = drawn_ranges(all_layers, axis_options)
         axes = [polar_axis(layers[p], coord, axis_options, span, look) for p in positions]
     else
-        axes = [Makie.SpecApi.Axis(plots=Makie.PlotSpec[_makie(l) for l in layers[p]]; axis_options...) for p in positions]
+        axes = [Makie.SpecApi.Axis(plots=Makie.PlotSpec[_makie(l) for l in layers[p]];
+            axis_options..., (haskey(panel_limits, p) ? (; limits=panel_limits[p]) : (;))...) for p in positions]
     end
 
     content = Any[p => axis for (p, axis) in zip(positions, axes)]
     append!(content, collect(facet_labels))
     append!(content, collect(facet_boxes))
+    append!(content, insets)
     links = (;)
     if !isnothing(facets) && coord.kind != :polar
         free_x, free_y = coord.flip ? (facets.free_y, facets.free_x) : (facets.free_x, facets.free_y)

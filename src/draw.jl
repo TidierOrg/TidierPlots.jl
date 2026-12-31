@@ -239,7 +239,9 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         # inherit any aes specified in ggplot, unless inherit_aes is false
         aes_dict = get(geom.args, "inherit_aes", true) ?
                    merge(plot.default_aes, geom.aes) : copy(geom.aes)
-        aes_dict = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict)
+        # reference lines do not depend on the variables on the axes
+        inherited(k) = k in (:x, :y) && geom_name in ("geom_hline", "geom_vline", "geom_abline", "geom_hspan", "geom_vspan") && !haskey(geom.aes, k)
+        aes_dict = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if !inherited(k))
 
         raw_aes = Dict{Symbol,Pair}((k == :colour ? :color : k) => v for (k, v) in aes_dict)
 
@@ -262,7 +264,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         for k in Symbol.(geom.required_aes)
             constant = get(layer_args, string(k), nothing)
             constant isa Union{Number,AbstractString,TimeType} && !isnothing(plot_data) && !haskey(geom.aes, k) || continue
-            k in _x_positions || k in _y_positions || continue
+            k in _x_positions || k in _y_positions || k in (:xend, :yend) || continue
             plot_data = copy(plot_data; copycols=false)
             plot_data[!, Symbol("__constant_", k)] .= constant
             aes_dict[k] = Symbol("__constant_", k) => identity
@@ -471,6 +473,13 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
             end
         end
 
+        # missing values are the last group
+        for col in intersect((:stack, :dodge), propertynames(aes_df))
+            any(ismissing, aes_df[!, col]) || continue
+            codes = levelcode.(CategoricalArray(aes_df[!, col]))
+            aes_df[!, col] = coalesce.(codes, maximum(skipmissing(codes); init=0) + 1)
+        end
+
         # convert all aes columns to the format expected by makie
         drawn = convert_aes_df_types(aes_df, palette)
 
@@ -538,7 +547,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
                 # for text and labels - strings for these are not categories
                 a in _verbatim_aes && (data = verbatim.(data))
                 # for geom_density and geom_line
-                if !(a in (:dodge, :stack) || a in _verbatim_aes) && length(unique(data)) == 1
+                if !(a in (:dodge, :stack) || a in _verbatim_aes) && length(unique(v -> v isa Makie.Linestyle ? v.value : v, data)) == 1
                     data = first(data)
                 else
                     data = collect(data)

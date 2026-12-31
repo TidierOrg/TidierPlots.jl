@@ -4,7 +4,7 @@
     scale_linewidth_discrete(; range = (1, 5), ...)
 
 Choose the widths of lines, in pixels. The arguments are those of [`scale_size`](@ref). See
-[`scale_linewidth_manual`](@ref) to choose every width.
+[`scale_linewidth_manual`](@ref scale_color_manual) to choose every width.
 """
 scale_linewidth = aesthetic_scale_template("linewidth", "continuous"; known=[:range])
 scale_linewidth_continuous = scale_linewidth

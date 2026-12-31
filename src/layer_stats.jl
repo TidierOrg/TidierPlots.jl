@@ -348,7 +348,7 @@ for (name, (text, documented, variables)) in _stat_docs
         stat_$name(aes(...); geom = "$(stat.geom)", ...)
         stat_$name(plot::GGPlot, aes(...); geom = "$(stat.geom)", ...)
 
-    $text, drawn with any geom. See [`$documented`](@ref) for the options of the calculation. The other options are the ones of
+    $text, drawn with any geom. See [`$documented`](@ref $(replace(documented, r"_filled$|_line$" => ""))) for the options of the calculation. The other options are the ones of
     the geom. The same layer can be written as a geom with `stat = "$name"`.
 
     Aesthetics: $(isempty(stat.required) ? "the ones of the geom" : join(string.("`", stat.required, "`"), ", ")).

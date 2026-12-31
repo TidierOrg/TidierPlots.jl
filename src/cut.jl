@@ -6,7 +6,7 @@
 Turn numbers into categories: `cut_interval` makes `n` groups with the same range (or groups with this `length`), `cut_number` makes `n` groups with about the same number of
 values, and `cut_width` makes groups with a `width`. `n` and `width` can be given without a name.
 
-Returns a `CategoricalArray` whose levels are in order. Missing values stay missing. In [`@aes`](@ref), these functions get the whole column.
+Returns a `CategoricalArray` whose levels are in order. Missing values stay missing. In [`@aes`](@ref aes), these functions get the whole column.
 
 # Arguments
 

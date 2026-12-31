@@ -288,7 +288,7 @@ numbers in between.
 - `base`: of the logarithm
 - `sides`: any of "t", "r", "b" and "l"
 - `short`, `mid`, `long`: the lengths, as a fraction of the size of the panel. Negative numbers don't work, since ticks are inside of the
-  panel. For ticks outside of it, use [`guide_axis_logticks`](@ref)
+  panel. For ticks outside of it, use [`guide_axis_logticks`](@ref guide_axis)
 - `color` / `colour`, `linewidth`, `linetype`, `alpha`
 
 On an axis without a logarithmic scale, the data are assumed to be logarithms.

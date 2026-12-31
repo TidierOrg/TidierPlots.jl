@@ -106,7 +106,7 @@ end
     expansion(; mult = 0, add = 0)
 
 The space between the data and the ends of an axis, for the `expand` argument of scales such as
-[`scale_y_continuous`](@ref). `mult` is a fraction of the length of the axis, and `add` is in the units of the data (or
+[`scale_y_continuous`](@ref scale_x_continuous). `mult` is a fraction of the length of the axis, and `add` is in the units of the data (or
 categories). Both are one number, or two numbers for the lower and the upper end.
 
 # Examples

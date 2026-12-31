@@ -17,7 +17,7 @@ end
 
 # geoms that calculate their other axis, geoms with a category on one axis, and geoms with a range
 const _one_axis_geoms = ("geom_histogram", "geom_freqpoly", "geom_density", "stat_ecdf")
-const _category_geoms = ("geom_violin", "geom_violin_quantiles", "geom_boxplot")
+const _category_geoms = ("geom_col", "geom_violin", "geom_violin_quantiles", "geom_boxplot")
 const _range_geoms = ("geom_linerange", "geom_pointrange", "geom_errorbar", "geom_crossbar", "geom_crossbar_middle", "geom_ribbon")
 
 """
@@ -28,6 +28,8 @@ function is_sideways(geom_name, aes_dict, args_dict, plot_data)
     if string(get(args_dict, "orientation", nothing)) in ("x", "y")
         return string(pop!(args_dict, "orientation")) == "y"
     end
+    # the direction of Makie, for categories on x
+    geom_name == "geom_col" && haskey(args_dict, "direction") && return false
     given(k) = haskey(aes_dict, k) && !is_after_stat(aes_dict[k])
     stat = get(args_dict, "stat", "identity")
     kind = string(stat) == "identity" ? :none : find_stat(stat).orientation

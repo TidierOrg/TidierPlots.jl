@@ -74,7 +74,7 @@ macro aes(exprs...)
     for expr in tidy_exprs
         if Meta.isexpr(expr, (:(=), :kw))
             push!(aes_kw, :($(QuoteNode(expr.args[1])) => $(parse_mapping(expr.args[2]))))
-        elseif Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
+        elseif expr isa Union{Number,AbstractString} || Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
             push!(aes_args, parse_mapping(expr))
         else # positional aes with no transformations
             push!(aes_args, :($(TidierData.parse_tidy(expr)) => identity))

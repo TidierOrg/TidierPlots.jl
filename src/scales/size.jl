@@ -7,7 +7,7 @@
 
 Choose the sizes of points, in pixels. The area of a point follows its value with `scale_size`, and its width with
 `scale_radius`. With `scale_size_area`, a value of zero has no size. `scale_size_binned` divides the numbers into
-bins that each have one size. See [`scale_size_manual`](@ref) to choose every size.
+bins that each have one size. See [`scale_size_manual`](@ref scale_color_manual) to choose every size.
 
 # Arguments
 

@@ -10,7 +10,7 @@ Choose the shapes of points. `solid = false` uses shapes without a fill. `scale_
 bins that each have a shape. `values` is a list of shapes, which can be numbers from 0 to 25 or
 names from ggplot2 (such as "circle", "triangle", "square", "diamond", "plus", "cross" and "circle open"), single characters, or
 markers from Makie. Shapes 21 to 25 ("circle filled", ...) have an outline with the `color`, and a `fill`. See
-[`scale_shape_manual`](@ref) for the other arguments.
+[`scale_shape_manual`](@ref scale_color_manual) for the other arguments.
 """
 scale_shape = aesthetic_scale_template("shape", "discrete"; known=[:values, :solid], isvalue=is_shape)
 scale_shape_discrete = scale_shape

@@ -52,7 +52,7 @@ end
     coord_transform(plot::GGPlot; ...)
 
 Transform the axes after statistics are calculated. For example, a straight line from `geom_smooth(method = "lm")` becomes a curve. A
-transformation of a scale, such as [`scale_x_log10`](@ref), is done before statistics.
+transformation of a scale, such as [`scale_x_log10`](@ref scale_x_continuous), is done before statistics.
 
 # Arguments
 

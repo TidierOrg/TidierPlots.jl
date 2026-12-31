@@ -68,7 +68,7 @@ Divide the plot into hexagons, and color them by the number of observations in e
   instead of `bins`
 - `alpha`
 
-Use a continuous fill scale, such as [`scale_fill_viridis_c`](@ref), to change the colors.
+Use a continuous fill scale, such as [`scale_fill_viridis_c`](@ref scale_color_viridis_c), to change the colors.
 
 # Examples
 

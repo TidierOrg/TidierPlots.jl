@@ -18,6 +18,7 @@ Data and aesthetics
 - New: `stat_template` makes new statistics, functions can be used as the `position` of a layer, `geom_template` has a `key_glyph` for legends, and there is a page about extending TidierPlots in the documentation (#261)
 - Vectors of components, and `nothing`, can be added to a plot
 - `after_stat(group)` is a number, and calculated variables can be used by all geoms with a `stat`
+- Numbers and text can be positional aesthetics, as in `@aes(1, y)`
 
 Scales
 
@@ -34,6 +35,7 @@ Scales
 - New: `guide_axis`, which rotates, dodges or thins out the labels of an axis, adds minor ticks, or caps its line, and `guide_axis_logticks` (#252)
 - Scales of colors, shapes and sizes are shared by all layers of a plot (#216)
 - Functions in `scale_custom` can return the names of colors, and axes have room for all categories
+- `label_number` and the functions that use it have `accuracy`, and there is `label_comma`
 
 Geoms
 
@@ -71,6 +73,7 @@ Geoms
 - Calculated aesthetics work in `geom_bar`, and positions such as `ymin` can be constants, as in `geom_rect(ymin = 0, ymax = 5)`
 - `geom_col` and `geom_bar` stack bars if there is a `group` aesthetic, and `geom_errorbar`, `geom_smooth`, `geom_violin` and others accept positional aesthetics
 - `outlier_shape = nothing` hides the outliers of boxplots, and points with a `fill` and a `color` always have an outline
+- `geom_col` is horizontal if `y` has categories, missing values can be stacked and dodged, and the lines of `geom_hline`, `geom_vline` and `geom_abline` can have their own data in a plot with `x` and `y`
 
 ## v1.1.0
 

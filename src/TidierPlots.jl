@@ -165,7 +165,7 @@ include("sf.jl")
 @reexport using Makie: theme, theme_black, theme_dark, theme_ggplot2, theme_light, theme_minimal
 export theme_gray, theme_grey, theme_bw, theme_linedraw, theme_classic, theme_void, theme_test
 export element_text, element_line, element_rect, element_blank, element_geom, rel, margin, margin_auto
-export get_theme, set_theme, update_theme, replace_theme
+export get_theme, set_theme, update_theme, replace_theme, theme_get, theme_set, theme_update, theme_replace
 export theme_sub_axis, theme_sub_axis_x, theme_sub_axis_y, theme_sub_axis_top, theme_sub_axis_bottom, theme_sub_axis_left, theme_sub_axis_right
 export theme_sub_legend, theme_sub_panel, theme_sub_plot, theme_sub_strip
 
@@ -283,7 +283,7 @@ export guide_axis, guide_axis_logticks
 # formulas for geom_smooth
 
 export @formula
-export label_bytes, label_currency, label_date, label_log, label_number, label_ordinal, label_percent, label_pvalue, label_scientific, label_wrap
+export label_bytes, label_currency, label_comma, label_date, label_log, label_number, label_ordinal, label_percent, label_pvalue, label_scientific, label_wrap
 export scale_x_continuous, scale_y_continuous, scale_x_binned, scale_y_binned
 export scale_x_discrete, scale_y_discrete
 export scale_x_date, scale_y_date, scale_x_datetime, scale_y_datetime, scale_x_time, scale_y_time

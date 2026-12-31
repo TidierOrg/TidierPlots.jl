@@ -182,3 +182,32 @@ end
     Makie.update_state_before_display!(figure)
     @test Makie.widths(only(a for a in figure.content if a isa Makie.Axis).scene.viewport[])[2] > 300
 end
+
+@testitem "plots of the articles" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    drawn(p) = find_axis(TidierPlots.as_GridLayout(p)).plots
+
+    # missing values are a group of their own in a stack
+    df = DataFrame(group=["1", "1", "2", "2"], outcome=["yes", "no", "yes", missing])
+    bars = layer_data(ggplot(df, @aes(x = group, fill = outcome)) + geom_bar())
+    @test sort(unique(bars.stack)) == [1, 2, 3]
+
+    # columns of categories on y are horizontal
+    n = DataFrame(party=["a", "a", "b"], n=[1, 3, 5], o=["x", "y", "x"])
+    @test only(drawn(ggplot(n, @aes(y = party, x = n)) + geom_col())).kwargs[:direction] == :x
+    @test sum(layer_data(ggplot(n, @aes(y = party, x = n, fill = o)) + geom_col(position="fill")).x) ≈ 2
+    @test only(drawn(ggplot(n, @aes(x = party, y = n)) + geom_col(direction=:x))).kwargs[:direction] == :x
+
+    # reference lines have their own data
+    lines = ggplot(penguins, @aes(body_mass_g, bill_length_mm)) + geom_point() + geom_vline(DataFrame(at=[3000, 4000]), @aes(xintercept = at))
+    @test drawn(lines)[2].args[1] == [3000, 4000]
+
+    # constants, in arguments and mappings
+    s = drawn(ggplot(DataFrame(y=1:2, lty=["11", "f8"]), @aes(y = y, yend = y)) + geom_segment(@aes(linetype = lty), x=0, xend=5) + scale_linetype_identity())
+    @test length(s) == 2 && all(l -> l.args[1] == [0, 5] && l.kwargs[:linestyle] isa Makie.Linestyle, s)
+    @test layer_data(ggplot(n, @aes(1, n)) + geom_point()).x == [1, 1, 1]
+
+    # numbers for the sides of text at ticks
+    q = find_axis(TidierPlots.as_GridLayout(ggplot(n, @aes(party, n)) + geom_point() + theme(axis_text_x=element_text(angle=90, vjust=0.5, hjust=1))))
+    @test q.kwargs[:xticklabelalign] == (:right, :center)
+end

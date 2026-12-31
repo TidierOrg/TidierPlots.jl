@@ -11,7 +11,7 @@ facet_column(v::FacetVar) = first(v.mapping)
     vars(columns...; name = column, ...)
     @vars(columns...)
 
-The variables of facets, for [`facet_wrap`](@ref) and [`facet_grid`](@ref). Like the arguments of [`aes`](@ref) and [`@aes`](@ref), these are
+The variables of facets, for [`facet_wrap`](@ref) and [`facet_grid`](@ref). Like the arguments of [`aes`](@ref) and [`@aes`](@ref aes), these are
 columns, or functions of columns.
 
 # Examples
@@ -80,7 +80,7 @@ variables, and all combinations of the variables exist in the data. If you have 
 - `as_table`: whether the last row is at the bottom (`true`, the default) or the top
 - `margins`: `true` adds panels with all of the data for every row and column. The names of variables do this only for these
 - `drop`: whether levels of categorical data are left out if they are not used. The default is `true`
-- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref), [`label_context`](@ref),
+- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref label_value), [`label_context`](@ref label_value),
   [`label_wrap_gen`](@ref), a `Dict`, a function, or [`labeller`](@ref) to use a different one for each variable
 
 # Examples
@@ -152,7 +152,7 @@ end
 - `axis_labels`: which of these axes have labels: "all" (default), "all_x", "all_y", or "margins"
 - `drop`: whether combinations and levels that are not in the data are left out. The default is `true`
 - `scales`: are the scales the same in all panels ("fixed", the default) or "free", "free_x", "free_y"?
-- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref), [`label_context`](@ref),
+- `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref label_value), [`label_context`](@ref label_value),
   [`label_wrap_gen`](@ref), a `Dict`, a function, or [`labeller`](@ref) to use a different one for each variable
 
 # Examples

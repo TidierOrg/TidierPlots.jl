@@ -85,6 +85,10 @@ element_blank() = ThemeElement(:blank, Dict{Symbol,Any}())
 @doc (@doc element_text) element_blank
 @doc (@doc element_text) element_geom
 
+# the labels of a Makie axis only have names for where they are, and no numbers
+nearest_side(x::Real, sides) = x < 1 / 3 ? sides[1] : x > 2 / 3 ? sides[3] : sides[2]
+nearest_side(x, sides) = Symbol(x) == :middle ? :center : Symbol(x)
+
 """
     rel(x)
 
@@ -172,14 +176,14 @@ inherits from `axis_text` and `text`.
 - `legend_title`, `legend_text`
 - `strip_text`: labels of facets. Also with `_x`, `_y`, `_x_top`, ...
 
-# Lines, with [`element_line`](@ref)
+# Lines, with [`element_line`](@ref element_text)
 
 - `line`: all lines
 - `axis_line`, `axis_ticks`, and `axis_minor_ticks_x_bottom` or another side
 - `panel_grid`, `panel_grid_major`, `panel_grid_minor`, also with `_x` and `_y`
 - `legend_ticks`: ticks of color bars
 
-# Rectangles, with [`element_rect`](@ref)
+# Rectangles, with [`element_rect`](@ref element_text)
 
 - `rect`: all rectangles
 - `plot_background`, `panel_background`, `panel_border`, `strip_background`
@@ -200,7 +204,7 @@ inherits from `axis_text` and `text`.
 - `legend_direction`, `legend_box`: "horizontal" or "vertical", for keys and for several legends
 - `legend_justification`: where a legend is beside the plot: a word such as "top" or "left", or a tuple. Also with `_right`, `_top`, ...
 - `legend_title_position`: "top" or "left"
-- `geom`: values for [`from_theme`](@ref), with [`element_geom`](@ref)
+- `geom`: values for [`from_theme`](@ref), with [`element_geom`](@ref element_text)
 
 Attributes of `Makie.Axis` can be used as well, such as `xgridvisible = false`. They have priority.
 
@@ -361,6 +365,9 @@ function replace_theme(; kwargs...)
     return set_theme(GGTheme(old.base, AxisOptions(options, Dict(), Dict())))
 end
 
+# the names from before ggplot2 4.0
+const theme_get, theme_set, theme_update, theme_replace = get_theme, set_theme, update_theme, replace_theme
+
 @doc (@doc get_theme) set_theme
 @doc (@doc get_theme) update_theme
 @doc (@doc get_theme) replace_theme
@@ -481,7 +488,8 @@ function theme_options(elements, base::Attributes, opt, coord)
             end
             if haskey(e, :hjust) || haskey(e, :vjust)
                 usually = get(axis, Symbol(a, :ticklabelalign), a == :x ? (:center, side == :bottom ? :top : :bottom) : (side == :left ? :right : :left, :center))
-                axis[Symbol(a, :ticklabelalign)] = (get(e, :hjust, usually[1]), get(e, :vjust, usually[2]))
+                axis[Symbol(a, :ticklabelalign)] = (nearest_side(get(e, :hjust, usually[1]), (:left, :center, :right)),
+                    nearest_side(get(e, :vjust, usually[2]), (:bottom, :center, :top)))
             end
             haskey(e, :margin) && (axis[Symbol(a, :ticklabelpad)] = getfield(e[:margin], inner))
         end
@@ -737,6 +745,7 @@ end
     @test TidierPlots.figure_options(p + theme(plot_margin=margin(t=30))) == Dict(:figure_padding => (0, 0, 0, 30))
 
     # the theme of new plots
+    @test theme_set === set_theme && theme_get === get_theme && theme_update === update_theme && theme_replace === replace_theme
     old = set_theme(theme_bw())
     try
         q = ggplot(penguins, @aes(body_mass_g, bill_length_mm)) + geom_point()

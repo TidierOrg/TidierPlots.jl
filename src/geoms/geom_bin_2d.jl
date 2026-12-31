@@ -15,7 +15,7 @@ Divide the plot into rectangles, and color them by the number of observations in
 - `binwidth`: width and height of the bins, as a number or a tuple. Used instead of `bins`
 - `alpha`
 
-Use a continuous fill scale, such as [`scale_fill_viridis_c`](@ref), to change the colors.
+Use a continuous fill scale, such as [`scale_fill_viridis_c`](@ref scale_color_viridis_c), to change the colors.
 
 # Examples
 

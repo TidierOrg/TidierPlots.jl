@@ -1,3 +1,29 @@
+"""
+    geom_template(name, required_aes, visual; pre_function, post_function, special_aes = Dict(), extra_args = Dict(), grouping_aes = Symbol[], key_glyph = nothing)
+
+Make a new geom, which is a function that adds layers, from any plot of Makie.
+
+# Arguments
+
+- `name`: its name, such as "geom_mine"
+- `required_aes`: the names of aesthetics that are the positional arguments of the plot of Makie, in this order, such as `["x", "y"]`
+- `visual`: the plot of Makie, such as `:Scatter`. All of its attributes are arguments and aesthetics of the new geom, and so are the names that ggplot2 uses for them, such as `size`
+- `key_glyph`: what a legend shows, such as "point", "path" or "rect". See [`draw_key_point`](@ref). Without it, the geom has no legend
+- `special_aes`: other names for attributes of Makie, such as `Dict(:fill => :color)`
+- `extra_args`: default arguments, such as `Dict("markersize" => 20)`
+- `grouping_aes`: aesthetics that divide the data into groups, which are drawn as plots of their own
+- `pre_function`: a function of the aesthetics (a `Dict`), the arguments (a `Dict` with names that are strings), the required aesthetics and the data, which is called before anything else is done. It
+  returns the same four things
+- `post_function`: a similar function that is called when the aesthetics have been evaluated, separately in each facet. The names of arguments are symbols, and the data has a column for each aesthetic. To
+  calculate something, [`stat_template`](@ref) is easier
+
+# Examples
+
+```julia
+geom_stairs = geom_template("geom_stairs", ["x", "y"], :Stairs; key_glyph = "path");
+ggplot(economics_data(), @aes(date, unemploy)) + geom_stairs(color = "blue")
+```
+"""
 function geom_template(name::AbstractString,
                        required_aes::AbstractArray,
                        spec_api_function::Symbol;
@@ -5,8 +31,10 @@ function geom_template(name::AbstractString,
                        post_function::Function = do_nothing,
                        special_aes::Dict = Dict(),
                        extra_args::Dict = Dict(),
-                       grouping_aes::Vector{Symbol} = Symbol[])
+                       grouping_aes::Vector{Symbol} = Symbol[],
+                       key_glyph = nothing)
 
+    isnothing(key_glyph) || (extra_args = merge(Dict{Any,Any}(extra_args), Dict("key_glyph" => key_glyph)))
     extract_geom_aes = make_aes_extractor(required_aes)
 
     function geom_function(args...; kwargs...)

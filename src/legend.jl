@@ -38,8 +38,7 @@ values in the data and `drawn` what they were turned into by the scale. `constan
 arguments of the geom, so that a legend for size can use the color of the points it describes.
 """
 function add_guide!(guides::Guides, options::Dict, geom_name, layer, a, original, drawn, constants; glyph=nothing)
-    haskey(_legend_geom_elements, geom_name) || return guides
-    haskey(_legend_geom_symbols, geom_name) || return guides
+    isnothing(glyph) && !(haskey(_legend_geom_elements, geom_name) && haskey(_legend_geom_symbols, geom_name)) && return guides
 
     continuous = get(options, :type, "") in ("continuous", "binned") && nonmissingtype(eltype(original)) <: Number
     guide = Symbol(get(options, :guide, :auto))

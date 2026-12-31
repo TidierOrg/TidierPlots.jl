@@ -154,6 +154,7 @@ include("layer_stats.jl")
 include("summaries.jl")
 include("ellipse.jl")
 include("small_stats.jl")
+include("extending.jl")
 include("functions.jl")
 include("annotations.jl")
 include("maps.jl")
@@ -175,6 +176,7 @@ export penguins_data, mpg_data, diamonds_data, economics_data, economics_long_da
 export midwest_data, msleep_data, presidential_data, seals_data, txhousing_data
 export fortify, autoplot, autolayer, layer_data, get_layer_data, get_panel_scales, qplot
 export is_ggplot, is_layer, is_mapping, is_theme, is_facet, is_coord
+export stat_template
 export last_plot, get_last_plot, set_last_plot
 export TidierPlots_set
 export @aes, @es, aes, after_stat, after_scale, stage, from_theme

@@ -133,7 +133,7 @@ function resolve_position!(args_dict::Dict)
     if p == "dodge2"
         args_dict["position"] = "dodge"
         get!(args_dict, "dodge_padding", 0.1)
-    elseif !(p isa Union{Nothing,Tuple}) && !(p in _position_names)
+    elseif !(p isa Union{Nothing,Tuple,Function}) && !(p in _position_names)
         throw(ArgumentError("There is no position \"$p\". Use one of $(join(repr.(_position_names), ", "))"))
     end
     return args_dict
@@ -278,7 +278,13 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
     position = get(args_dict, "position", "identity")
     has_facet = hasproperty(df, :facet)
 
-    if visual == :Ribbon && hasproperty(df, :y) && !hasproperty(df, :lower)
+    if position isa Function
+        # it gets numbers, also for categories
+        foreach(col -> discrete_to_position!(df, col, ticks), intersect(propertynames(df), [_x_positions; _y_positions]))
+        visual == :BarPlot && (df = place_bars!(df, merge(args_dict, Dict("position" => "identity")), ticks))
+        df = position(df)
+        df isa AbstractDataFrame || throw(ArgumentError("A position should return a DataFrame, not a $(typeof(df))"))
+    elseif visual == :Ribbon && hasproperty(df, :y) && !hasproperty(df, :lower)
         df = place_area!(df, args_dict)
     elseif visual == :BarPlot
         df = place_bars!(df, args_dict, ticks)

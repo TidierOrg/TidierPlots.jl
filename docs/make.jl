@@ -35,6 +35,7 @@ makedocs(
             "More geoms" => "geoms/geom_more.md",
             "Positions and coordinates" => "geoms/positions_coords.md",
         ],
+        "Extending TidierPlots" => "extending.md",
         "Reference" => "reference.md",
     ];
     remotes=nothing

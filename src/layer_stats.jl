@@ -215,9 +215,9 @@ Internal function. Replaces the data of a layer with the results of its `stat` a
 """
 function calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
     haskey(args_dict, "stat") || return (aes_dict, args_dict, plot_data)
-    name = string(pop!(args_dict, "stat"))
-    name == "identity" && return (aes_dict, args_dict, plot_data)
-    stat, geom_name = _stats[name], args_dict["geom_name"]
+    name = pop!(args_dict, "stat")
+    string(name) == "identity" && return (aes_dict, args_dict, plot_data)
+    stat, geom_name = find_stat(name), args_dict["geom_name"]
     lacking = [k for k in stat.required if !haskey(aes_dict, k)]
     isempty(lacking) || throw(ArgumentError("stat = \"$name\" needs the aesthetic$(length(lacking) == 1 ? "" : "s") $(join(lacking, ", "))."))
     nrow(plot_data) == 0 && return (aes_dict, args_dict, plot_data)

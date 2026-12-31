@@ -64,3 +64,10 @@ struct GGPlotGridSpec
     widths::Vector{Int}
     heights::Vector{Int}
 end
+
+
+# a complete theme: a theme for Makie, and changes to it
+struct GGTheme
+    base::Makie.Attributes
+    options::AxisOptions
+end

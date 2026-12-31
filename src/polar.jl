@@ -209,7 +209,7 @@ function polar_axis(layers::Vector{LayerSpec}, coord::CoordOptions, opt::Dict, r
         foreach(i -> label!(place(a, radius(rv[i])) + 0.03f0 * side, rl[i], side), shown_r)
     end
     margin = 0.03
-    labels = Dict{Symbol,Any}(k => v for (k, v) in opt if k in (:xlabel, :ylabel) || startswith(string(k), "title") || startswith(string(k), "subtitle"))
+    labels = Dict{Symbol,Any}(k => v for (k, v) in opt if startswith(string(k), "xlabel") || startswith(string(k), "ylabel") || startswith(string(k), "title") || startswith(string(k), "subtitle"))
     !is_x && ((labels[:xlabel], labels[:ylabel]) = (get(labels, :ylabel, ""), get(labels, :xlabel, "")))
     return Makie.SpecApi.Axis(; plots=plots, aspect=DataAspect(), limits=((edges[1] - margin, edges[2] + margin), (edges[3] - margin, edges[4] + margin)),
         backgroundcolor=:transparent, topspinevisible=false, bottomspinevisible=false,

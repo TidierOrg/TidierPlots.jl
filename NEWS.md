@@ -58,6 +58,7 @@ Geoms
 - Facets have one title for each axis, and axes only at the edges when scales are fixed. New arguments: `space`, `axes`, `axis_labels`, `as_table`, `drop`, `margins` (`facet_grid`), `dir` and `strip_position` (`facet_wrap`). `facet_wrap` chooses a grid that is close to a square, free scales in `facet_grid` are shared by a row or column, free axes only show their own categories, and `switch = "x"` and `"y"` are no longer confused. New: `facet_null` (#255)
 - New: `coord_transform`, and the arguments `expand`, `reverse` and `ratio` of coords. `geom_boxplot`, `geom_bin_2d`, `geom_hex` and `geom_quantile` calculate their statistics on the scale of the axis, like other geoms. Boxplots work with `coord_polar` (#256)
 - New: `coord_radial` (parts of circles, with a hole, limits, and text that follows the angle), `guide_axis_theta`, and `start` and `direction` in `coord_polar`. Limits and transformed scales work with polar coordinates (#257)
+- New: `theme` has the names of ggplot2, such as `axis_text_x` and `panel_grid_major`, with `element_text`, `element_line`, `element_rect`, `element_blank`, `element_geom`, `rel` and `margin`. Also new are `theme_gray`, `theme_bw`, `theme_linedraw`, `theme_classic`, `theme_void` and `theme_test`, the functions `get_theme`, `set_theme`, `update_theme` and `replace_theme`, and `theme_sub_axis` and similar ones. `theme` can be used together with Makie. Labels of facets have a grey background without a border (#258)
 
 ## v1.1.0
 

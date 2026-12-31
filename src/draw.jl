@@ -160,7 +160,10 @@ function as_GridLayout(plot::GGPlot)
 
     opt = copy(plot.axis_options.opt)
     coord = pop!(opt, :coord, CoordOptions())
-    legend_position = legend_place(pop!(opt, :legend_position, :right))
+    elements = pop!(opt, :_theme, Dict{Symbol,Any}())
+    geom_theme = merge(_geom_theme, pop!(opt, :_geom_theme, Dict{Symbol,Any}()))
+    legend_position = legend_place(something(get(elements, :legend_position, nothing), :right))
+    legend_position isa Tuple && !isnothing(get(elements, :legend_position_inside, nothing)) && (legend_position = Tuple(elements[:legend_position_inside]))
     caption = pop!(opt, :caption, "")
     tag = pop!(opt, :tag, "")
     dictionary = pop!(opt, :dictionary, nothing)
@@ -231,7 +234,7 @@ function as_GridLayout(plot::GGPlot)
         layer_args = copy(geom.args)
         for (k, mapping) in collect(aes_dict)
             last(mapping) isa FromTheme || continue
-            layer_args[string(k)] = merge(_geom_theme, get(opt, :_geom_theme, Dict{Symbol,Any}()))[last(mapping).name]
+            layer_args[string(k)] = geom_theme[last(mapping).name]
             delete!(aes_dict, k)
             delete!(raw_aes, k)
         end
@@ -655,11 +658,16 @@ function as_GridLayout(plot::GGPlot)
         axis_options[ticks] = ArrangedTicks(get(axis_options, ticks, Makie.automatic), axis == :y, arrange...)
     end
 
+    theme_axis_options, legend_look, bar_look, page_look = theme_options(elements, plot.theme, axis_options, coord)
+    # options of the axis itself, and of guides, have priority
+    axis_options = merge(theme_axis_options, axis_options)
+    haskey(page_look, :aspect_ratio) && isnothing(aspect) && (axis_options[:aspect] = AxisAspect(1 / page_look[:aspect_ratio]))
+
     isempty(layers) && (layers[(1, 1)] = LayerSpec[])
     for options in values(plot.axis_options.legend_options)
         get(options, :guide, :auto) == :custom && push!(guides.custom, options[:guide_options])
     end
-    legends = legend_position == :none ? Dict{Any,Any}() : guides_layouts(guides, legend_position)
+    legends = legend_position == :none ? Dict{Any,Any}() : guides_layouts(guides, legend_position, legend_look, bar_look, page_look)
 
     # titles are written once, above the facets or a legend at the top
     title_text = [(k, pop!(axis_options, k)) for k in (:title, :subtitle)
@@ -705,7 +713,7 @@ function as_GridLayout(plot::GGPlot)
     if isnothing(facets)
         panels = Makie.SpecApi.GridLayout([(p => axis for (p, axis) in zip(positions, axes))..., insets...]; links...)
     else
-        panels = facet_grid_layout(Dict(zip(positions, axes)), facet_strips, insets, facets, axis_options, axis_lengths, look, links)
+        panels = facet_grid_layout(Dict(zip(positions, axes)), facet_strips, insets, facets, axis_options, axis_lengths, look, links, page_look)
         panels = with_axis_titles(panels, axis_titles, axis_options, look, links)
     end
 
@@ -714,9 +722,16 @@ function as_GridLayout(plot::GGPlot)
     # rows of the page: titles, top legend, panels, bottom legend, caption
     row, column = 1, haskey(legends, :left) ? 2 : 1
     page = Any[]
-    if tag != ""
-        push!(page, (row, 1) => Makie.SpecApi.Label(; text=tag, tellwidth=false, halign=:left, font=:bold,
-            fontsize=1.2 * look(:titlesize, 16), color=look(:titlecolor, :black)))
+    function text_look(name; kwargs...)
+        options = merge(Dict{Symbol,Any}(kwargs), get(page_look, name, Dict{Symbol,Any}()))
+        return pop!(options, :visible, true) ? options : nothing
+    end
+    look(:titlevisible, true) || filter!(t -> t[1] != :title, title_text)
+    look(:subtitlevisible, true) || filter!(t -> t[1] != :subtitle, title_text)
+    tag_look = text_look(:plot_tag; halign=:left, font=:bold, fontsize=1.2 * look(:titlesize, 16), color=look(:titlecolor, :black))
+    caption_look = text_look(:plot_caption; halign=:right, justification=:right, fontsize=0.8 * look(:xlabelsize, 14), color=look(:subtitlecolor, :black))
+    if tag != "" && !isnothing(tag_look)
+        push!(page, (row, 1) => Makie.SpecApi.Label(; text=tag, tellwidth=false, tag_look...))
         row += 1
     end
     for (k, text) in title_text
@@ -736,10 +751,9 @@ function as_GridLayout(plot::GGPlot)
         row += 1
         push!(page, (row, column) => legends[:bottom])
     end
-    if caption != ""
+    if caption != "" && !isnothing(caption_look)
         row += 1
-        push!(page, (row, column) => Makie.SpecApi.Label(; text=caption, tellwidth=false, halign=:right, justification=:right,
-            fontsize=0.8 * look(:xlabelsize, 14), color=look(:subtitlecolor, :black)))
+        push!(page, (row, column) => Makie.SpecApi.Label(; text=caption, tellwidth=false, caption_look...))
     end
     haskey(legends, :left) && push!(page, (main, 1) => legends[:left])
     haskey(legends, :right) && push!(page, (main, column + 1) => legends[:right])
@@ -751,18 +765,12 @@ function as_GridLayout(plot::GGPlot)
 end
 
 
-function draw_ggplot(plot::GGPlot)
-    Makie.plot(as_GridLayout(plot))
-end
+"""
+    draw_ggplot(plot, size)
 
-function draw_ggplot(plot::GGPlot, size::Tuple)
-    Makie.plot(as_GridLayout(plot), figure=(; size=size))
-end
-
-function draw_ggplot(plot_grid::GGPlotGrid)
-    Makie.plot(plot_grid.grid)
-end
-
-function draw_ggplot(plot_grid::GGPlotGrid, size::Tuple)
-    Makie.plot(plot_grid.grid, figure=(; size=size))
-end
+Draw a plot, or several plots, as a Makie figure. `size` is a tuple with the width and height in pixels.
+"""
+draw_ggplot(plot::GGPlot) = Makie.plot(as_GridLayout(plot), figure=(; figure_options(plot)...))
+draw_ggplot(plot::GGPlot, size::Tuple) = Makie.plot(as_GridLayout(plot), figure=(; figure_options(plot)..., size=size))
+draw_ggplot(plot_grid::GGPlotGrid) = Makie.plot(plot_grid.grid, figure=(; figure_options(plot_grid)...))
+draw_ggplot(plot_grid::GGPlotGrid, size::Tuple) = Makie.plot(plot_grid.grid, figure=(; figure_options(plot_grid)..., size=size))

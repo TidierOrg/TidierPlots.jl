@@ -2,11 +2,12 @@ function ggplot(args...; kwargs...)
     aes_dict, args_dict = extract_plot_aes(args, kwargs)
     data = pop!(args_dict, "data", nothing)
 
+    current = get_theme()
     GGPlot([],
         aes_dict,
         isnothing(data) ? nothing : to_dataframe(data),
-        AxisOptions(args_dict, Dict(), Dict()),
-        theme_ggplot2(),
+        merge_options(current.options, AxisOptions(args_dict, Dict(), Dict())),
+        current.base,
         nothing)
 end
 

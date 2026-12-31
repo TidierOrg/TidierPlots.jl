@@ -157,8 +157,12 @@ include("maps.jl")
 
 # theming
 
-@reexport using Makie: theme_black, theme_dark, theme_ggplot2, theme_light, theme_minimal
-export theme
+@reexport using Makie: theme, theme_black, theme_dark, theme_ggplot2, theme_light, theme_minimal
+export theme_gray, theme_grey, theme_bw, theme_linedraw, theme_classic, theme_void, theme_test
+export element_text, element_line, element_rect, element_blank, element_geom, rel, margin, margin_auto
+export get_theme, set_theme, update_theme, replace_theme
+export theme_sub_axis, theme_sub_axis_x, theme_sub_axis_y, theme_sub_axis_top, theme_sub_axis_bottom, theme_sub_axis_left, theme_sub_axis_right
+export theme_sub_legend, theme_sub_panel, theme_sub_plot, theme_sub_strip
 
 # functions
 

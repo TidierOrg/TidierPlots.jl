@@ -251,13 +251,15 @@ end
 """
 Internal function. The layouts with legends and colorbars, by their place on the page.
 """
-function guides_layouts(guides::Guides, position)
+function guides_layouts(guides::Guides, position, legend_look=Dict{Symbol,Any}(), bar_look=Dict{Symbol,Any}(), page_look=Dict{Symbol,Any}())
     parts = Dict{Any,Vector{Any}}()
     option(title, k, default) = get(get(guides.options, title, Dict{Symbol,Any}()), k, default)
     order(title) = (n = option(title, :order, 0); n == 0 ? 99 : n)
-    is_horizontal(title, place) = option(title, :direction, place in (:top, :bottom) ? :horizontal : :vertical) == :horizontal
+    is_horizontal(title, place) = Symbol(option(title, :direction, get(page_look, :legend_direction, place in (:top, :bottom) ? :horizontal : :vertical))) == :horizontal
     # inside of the plot, legends do not take up space
     inside(place) = place isa Tuple ? (; halign=place[1], valign=place[2], tellwidth=false, tellheight=false) : (;)
+    alignment(place) = place isa Tuple ? Dict{Symbol,Any}() : legend_alignment(get(page_look, Symbol(:legend_justification_, place), nothing), place)
+    key_width, key_height = get(page_look, :legend_key, (nothing, nothing))
     add(place, order, size, block) = push!(get!(parts, place, []), (order, size, block))
 
     groups = sort(legend_groups(guides); by=g -> order(g[1]), alg=Base.Sort.DEFAULT_STABLE)
@@ -276,8 +278,8 @@ function guides_layouts(guides::Guides, position)
     for l in legends
         title, n = l.groups[1][1], length(l.groups[1][2])
         horizontal = is_horizontal(title, l.place)
-        look = Dict{Symbol,Any}()
-        horizontal && merge!(look, Dict(:orientation => :horizontal, :titleposition => :left, :tellheight => true, :tellwidth => false))
+        look = merge(legend_look, alignment(l.place))
+        horizontal && (look = merge(Dict(:titleposition => :left), look, Dict(:orientation => :horizontal, :tellheight => true, :tellwidth => false)))
         rows, columns = option(title, :nrow, nothing), option(title, :ncol, nothing)
         if horizontal
             isnothing(rows) && !isnothing(columns) && (rows = cld(n, columns))
@@ -294,6 +296,11 @@ function guides_layouts(guides::Guides, position)
         place == :none && continue
         look = is_horizontal(title, place) ? (; vertical=false, flipaxis=false, tellwidth=false, width=200) :
                place isa Tuple ? (; height=150) : (;)
+        # as in ggplot2, a bar is as long as five keys
+        long, thick = is_horizontal(title, place) ? (:width => key_width, :size => key_height) : (:height => key_height, :size => key_width)
+        look = merge(bar_look, alignment(place), Dict{Symbol,Any}(pairs(look)))
+        isnothing(last(long)) || (look[first(long)] = 5 * last(long))
+        isnothing(last(thick)) || (look[first(thick)] = last(thick))
         add(place, order(title), 0, Makie.SpecApi.Colorbar(; guides.colorbars[title]..., label=title, look..., inside(place)...))
     end
     for options in guides.custom
@@ -304,8 +311,10 @@ function guides_layouts(guides::Guides, position)
     return Dict{Any,Any}(map(collect(parts)) do (place, found)
         sort!(found; by=first, alg=Base.Sort.DEFAULT_STABLE)
         # long legends leave no room for a colorbar below them
-        side_by_side = place in (:top, :bottom) || (length(found) > 1 && sum(p[2] for p in found) > 7)
-        place => Makie.SpecApi.GridLayout([(side_by_side ? (1, i) : (i, 1)) => p[3] for (i, p) in enumerate(found)])
+        side_by_side = haskey(page_look, :legend_box) ? Symbol(page_look[:legend_box]) == :horizontal : place in (:top, :bottom) || (length(found) > 1 && sum(p[2] for p in found) > 7)
+        gap = get(page_look, side_by_side ? :legend_spacing_x : :legend_spacing_y, nothing)
+        gaps = isnothing(gap) || length(found) < 2 ? (;) : (; (side_by_side ? :colgaps : :rowgaps) => fill(Makie.Fixed(gap), length(found) - 1))
+        place => Makie.SpecApi.GridLayout([(side_by_side ? (1, i) : (i, 1)) => p[3] for (i, p) in enumerate(found)]; gaps...)
     end)
 end
 

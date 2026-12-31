@@ -10,52 +10,52 @@ function get_options(geom_list)
     return AxisOptions(options, palette, legend)
 end
 
-function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,FacetOptions,Attributes}...)::GGPlot
+"""
+Internal function. The options of `a` with the ones of `b` added to them.
+"""
+function merge_options(a::AxisOptions, b::AxisOptions)
+    # copies, so that adding to a plot does not change the original
+    palette, legend_options, opt, o = copy(a.palette), copy(a.legend_options), a.opt, b.opt
+    # these can be set by more than one function
+    shared = Dict{Symbol,Any}()
+    for k in (:x_include, :y_include, :x_discrete, :y_discrete, :_theme, :_geom_theme)
+        haskey(opt, k) && haskey(o, k) || continue
+        shared[k] = k in (:x_include, :y_include) ? vcat(opt[k], o[k]) : k == :_theme ? mergewith(merge_element, opt[k], o[k]) : merge(opt[k], o[k])
+    end
+    merge!(palette, b.palette)
+    for (scale, options) in b.legend_options
+        # a new scale replaces the old one, but keeps what was set by functions such as labs
+        if haskey(legend_options, scale) && !(haskey(options, :build) && haskey(legend_options[scale], :build))
+            legend_options[scale] = merge(legend_options[scale], options)
+        else
+            legend_options[scale] = options
+        end
+    end
+    return AxisOptions(merge(opt, o, shared), palette, legend_options)
+end
 
-    themes = [i for i in y if i isa Attributes]
-    theme = length(themes) == 0 ? x.theme : themes[end]
+Base.:+(a::AxisOptions, b::AxisOptions) = merge_options(a, b)
+
+function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,FacetOptions,Attributes,GGTheme}...)::GGPlot
+
+    themes = [as_theme(i) for i in y if i isa Union{Attributes,GGTheme}]
+    theme = isempty(themes) ? x.theme : themes[end].base
 
     facet = [i for i in y if i isa FacetOptions]
     facet_options = length(facet) == 0 ? x.facet_options :
                     isempty(facet_variables(facet[end])) ? nothing : facet[end]
 
-    # copies, so that adding to a plot does not change the original
-    opt = copy(x.axis_options.opt)
-    palette = copy(x.axis_options.palette)
-    legend_options = copy(x.axis_options.legend_options)
-
-    for item in [i for i in y if typeof(i) <:
-                 Union{Geom,Vector{Geom},AxisOptions}]
-
-        if item isa Vector{Geom}
-            item = get_options(item)
-        end
-
-        o = item isa AxisOptions ? item.opt :
-            item.axis_options.opt
-        p = item isa AxisOptions ? item.palette :
-            item.axis_options.palette
-        l = item isa AxisOptions ? item.legend_options :
-            item.axis_options.legend_options
-
-        # these can be set by more than one function
-        shared = Dict{Symbol,Any}(k => k in (:x_include, :y_include) ? vcat(opt[k], o[k]) : merge(opt[k], o[k])
-                                  for k in (:x_include, :y_include, :x_discrete, :y_discrete) if haskey(opt, k) && haskey(o, k))
-        opt = merge(opt, o, shared)
-
-        for (scale, options) in p
-            palette[scale] = options
-        end
-
-        for (scale, options) in l
-            # a new scale replaces the old one, but keeps what was set by functions such as labs
-            if haskey(legend_options, scale) && !(haskey(options, :build) && haskey(legend_options[scale], :build))
-                legend_options[scale] = merge(legend_options[scale], options)
-            else
-                legend_options[scale] = options
-            end
+    options = x.axis_options
+    for item in y
+        if item isa Union{Attributes,GGTheme}
+            # a complete theme replaces everything that was changed before
+            kept = filter(p -> !(p.first in (:_theme, :_geom_theme)), options.opt)
+            options = AxisOptions(merge(kept, as_theme(item).options.opt), options.palette, options.legend_options)
+        elseif item isa Union{Geom,Vector{Geom},AxisOptions}
+            options = merge_options(options, item isa Vector{Geom} ? get_options(item) : item isa Geom ? item.axis_options : item)
         end
     end
+    opt, palette, legend_options = options.opt, options.palette, options.legend_options
 
     aes = merge(x.default_aes, [i.named for i in y if i isa Aesthetics]...)
 

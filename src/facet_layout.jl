@@ -188,7 +188,7 @@ end
 """
 Internal function. Places panels and strips in a grid. Strips are next to the panel, or on the other side of an axis.
 """
-function facet_grid_layout(axes, strips, insets, f::FacetOptions, opt, lengths, look, links)
+function facet_grid_layout(axes, strips, insets, f::FacetOptions, opt, lengths, look, links, page_look)
     nrow, ncol = maximum(p -> p[1], keys(axes)), maximum(p -> p[2], keys(axes))
     x_side = get(opt, :xaxisposition, :bottom) == :top ? Makie.Top() : Makie.Bottom()
     y_side = get(opt, :yaxisposition, :left) == :right ? Makie.Right() : Makie.Left()
@@ -198,7 +198,7 @@ function facet_grid_layout(axes, strips, insets, f::FacetOptions, opt, lengths, 
     # the cells of panels, with cells for strips between them
     function cells(n, k, before, after, free)
         at, sizes, gaps = zeros(Int, n), Any[], Any[]
-        small, large = Makie.Fixed(3), Makie.Fixed(look(k == 1 ? :panel_spacing_y : :panel_spacing_x, look(:panel_spacing, 8)))
+        small, large = Makie.Fixed(3), Makie.Fixed(get(page_look, k == 1 ? :panel_spacing_y : :panel_spacing_x, 8))
         for i in 1:n
             has(k, i, before) && (push!(sizes, Makie.Auto()); push!(gaps, small))
             at[i] = length(sizes) + 1
@@ -218,9 +218,12 @@ function facet_grid_layout(axes, strips, insets, f::FacetOptions, opt, lengths, 
         next = side == Makie.Top() ? (-1, 0) : side == Makie.Bottom() ? (1, 0) : side == Makie.Left() ? (0, -1) : (0, 1)
         where_ = outside(side) ? place((i, j)) .+ next : place((i, j, side))
         rotation = side == Makie.Left() ? π / 2 : side == Makie.Right() ? 3π / 2 : 0.0
-        push!(content, where_ => Makie.SpecApi.Box())
-        push!(content, where_ => Makie.SpecApi.Label(; text=text, padding=(5, 5, 5, 5), rotation=rotation,
-            fontsize=look(:xticklabelsize, 14), (rotation == 0 ? (; tellwidth=false) : (; tellheight=false))...))
+        name = side == Makie.Top() ? :strip_top : side == Makie.Bottom() ? :strip_bottom : side == Makie.Left() ? :strip_left : :strip_right
+        box, label = get(page_look, name, (Dict{Symbol,Any}(), Dict{Symbol,Any}()))
+        get(box, :visible, true) && push!(content, where_ => Makie.SpecApi.Box(; merge(Dict{Symbol,Any}(:color => :gray85, :strokevisible => false), box)...))
+        get(label, :visible, true) || continue
+        push!(content, where_ => Makie.SpecApi.Label(; merge(Dict{Symbol,Any}(:text => text, :padding => (5, 5, 5, 5), :rotation => rotation, :color => :gray10,
+            :fontsize => look(:xticklabelsize, 14), (rotation == 0 ? :tellwidth : :tellheight) => false), label)...))
     end
     append!(content, [place(p) => c for (p, c) in insets])
     return Makie.SpecApi.GridLayout([content...]; rowsizes=[rowsizes...], colsizes=[colsizes...], (isempty(rowgaps) ? (;) : (; rowgaps=[rowgaps...]))...,

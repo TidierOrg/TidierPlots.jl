@@ -13,6 +13,7 @@ Data and aesthetics
 - All geoms that calculate something use the `weight` aesthetic, and there is a warning for aesthetics that a layer does not use (#230)
 - New: `after_scale`, `stage` and `from_theme`, and `after_stat` has the calculated variables of all statistics (#237)
 - New: `cut_interval`, `cut_number`, `cut_width` and `resolution` (#262)
+- New: the data sets of ggplot2, as functions such as `mpg_data()`, `diamonds_data()` and `economics_data()` (#263)
 
 Scales
 

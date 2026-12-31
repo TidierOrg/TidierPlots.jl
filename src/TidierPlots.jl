@@ -57,6 +57,7 @@ include("coords.jl")
 include("bend.jl")
 include("coord_options.jl")
 include("cut.jl")
+include("data.jl")
 include("polar.jl")
 include("contours.jl")
 include("dates.jl")
@@ -169,6 +170,8 @@ export theme_sub_legend, theme_sub_panel, theme_sub_plot, theme_sub_strip
 
 export draw_ggplot, ggplot, ggsave
 export cut_interval, cut_number, cut_width, resolution
+export penguins_data, mpg_data, diamonds_data, economics_data, economics_long_data, faithfuld_data, luv_colours_data
+export midwest_data, msleep_data, presidential_data, seals_data, txhousing_data
 export last_plot, get_last_plot, set_last_plot
 export TidierPlots_set
 export @aes, @es, aes, after_stat, after_scale, stage, from_theme
@@ -298,7 +301,6 @@ export scale_linewidth
 # example data
 
 using Parquet2
-export penguins_data
 
 # default options
 

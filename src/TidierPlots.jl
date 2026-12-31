@@ -58,6 +58,7 @@ include("bend.jl")
 include("coord_options.jl")
 include("cut.jl")
 include("data.jl")
+include("programming.jl")
 include("polar.jl")
 include("contours.jl")
 include("dates.jl")
@@ -172,6 +173,8 @@ export draw_ggplot, ggplot, ggsave
 export cut_interval, cut_number, cut_width, resolution
 export penguins_data, mpg_data, diamonds_data, economics_data, economics_long_data, faithfuld_data, luv_colours_data
 export midwest_data, msleep_data, presidential_data, seals_data, txhousing_data
+export fortify, autoplot, autolayer, layer_data, get_layer_data, get_panel_scales, qplot
+export is_ggplot, is_layer, is_mapping, is_theme, is_facet, is_coord
 export last_plot, get_last_plot, set_last_plot
 export TidierPlots_set
 export @aes, @es, aes, after_stat, after_scale, stage, from_theme

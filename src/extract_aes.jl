@@ -2,9 +2,7 @@
 is_table(x) = x isa AbstractDataFrame || (!(x isa Union{Aesthetics,AbstractDict}) && DataFrames.Tables.istable(x))
 
 function to_dataframe(x)
-    x isa DataFrame && return x
-    is_table(x) || throw(ArgumentError("Data should be a DataFrame or another table, not a $(typeof(x))"))
-    return DataFrame(x; copycols=false)
+    return x isa DataFrame ? x : fortify(x)
 end
 
 function make_aes_extractor(required_aes)
@@ -13,7 +11,7 @@ function make_aes_extractor(required_aes)
         args_dict = Dict{String,Any}()
 
         for arg in args
-            if is_table(arg)
+            if is_table(arg) || !(arg isa Union{Aesthetics,GGPlot,Geom,Pair,Symbol,AbstractString,Number}) && can_fortify(arg)
                 args_dict["data"] = to_dataframe(arg)
             elseif arg isa Aesthetics
                 if length(arg.positional) != 0

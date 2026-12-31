@@ -14,6 +14,7 @@ Data and aesthetics
 - New: `after_scale`, `stage` and `from_theme`, and `after_stat` has the calculated variables of all statistics (#237)
 - New: `cut_interval`, `cut_number`, `cut_width` and `resolution` (#262)
 - New: the data sets of ggplot2, as functions such as `mpg_data()`, `diamonds_data()` and `economics_data()` (#263)
+- New: `layer_data` and `get_panel_scales` show what is drawn, `plot + data` replaces the data of a plot, `fortify`, `autoplot` and `autolayer` can be extended by packages, `qplot`, and functions such as `is_ggplot` (#260)
 
 Scales
 

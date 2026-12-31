@@ -36,10 +36,14 @@ end
 
 Base.:+(a::AxisOptions, b::AxisOptions) = merge_options(a, b)
 
-function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,FacetOptions,Attributes,GGTheme}...)::GGPlot
+function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,FacetOptions,Attributes,GGTheme,AbstractDataFrame}...)::GGPlot
 
     themes = [as_theme(i) for i in y if i isa Union{Attributes,GGTheme}]
     theme = isempty(themes) ? x.theme : themes[end].base
+
+    # a data frame replaces the default data
+    tables = [i for i in y if i isa AbstractDataFrame]
+    data = isempty(tables) ? x.data : to_dataframe(tables[end])
 
     facet = [i for i in y if i isa FacetOptions]
     facet_options = length(facet) == 0 ? x.facet_options :
@@ -76,7 +80,7 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
         vcat(x.geoms, # if there are geoms or lists of geoms, append them to the ggplot's geoms
             [i isa Geom ? [i] : i for i in y if i isa Union{Geom,Vector{Geom}}]...),
         aes,
-        x.data, # the default data is passed on to the final ggplot
+        data,
         combined_axis_options,
         theme,
         facet_options

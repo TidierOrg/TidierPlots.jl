@@ -151,7 +151,8 @@ function shown_range(data, limits, i)
     return lo < hi ? (lo, hi) : (hi, lo)
 end
 
-function as_GridLayout(plot::GGPlot)
+# `inspect` is a function that gets the number of each layer, and its data
+function as_GridLayout(plot::GGPlot; inspect=nothing)
     plot = prepare_facets(turn_layers(plot))
     layers = Dict{Tuple,Vector{LayerSpec}}()
     axis_options = Dict{Symbol,Any}()
@@ -313,6 +314,11 @@ function as_GridLayout(plot::GGPlot)
         isempty(aes_df_list) && continue
         aes_df = hcat(aes_df_list...)
 
+        if !isnothing(inspect)
+            for c in intersect(computed, propertynames(plot_data))
+                hasproperty(aes_df, c) || (aes_df[!, c] = plot_data[!, c])
+            end
+        end
         if !isnothing(facets)
             panel, rows = facet_rows(plot_data, facets, names_in_order)
             aes_df = aes_df[rows, :]
@@ -467,6 +473,8 @@ function as_GridLayout(plot::GGPlot)
             apply_after_scale!(drawn, scale_aes, ggplot_to_makie_geom, args_dict_makie, geom_name)
             hasproperty(drawn, :strokecolor) && !hasproperty(drawn, :strokewidth) && get!(args_dict_makie, :strokewidth, 1)
         end
+
+        isnothing(inspect) || inspect(layer, inspected_data(drawn, raw_aes, ggplot_to_makie_geom, isnothing(facets) ? [] : names_in_order, sideways))
 
         has_fill = hasproperty(drawn, :color) || haskey(args_dict_makie, :color)
         # colors that are not mapped are black, unless they are given as an argument

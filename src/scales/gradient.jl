@@ -11,8 +11,6 @@ function _palette_scale(scale, type, names; palette, known=Symbol[], midpoint=no
     return aesthetic_scale(options)
 end
 
-_continuous_palette(scale, names=(); kwargs...) = _palette_scale(scale, "continuous", names; kwargs...)
-_binned_palette(scale, names=(); kwargs...) = _palette_scale(scale, "binned", names; kwargs...)
 _discrete_palette(scale, names=(); kwargs...) = _palette_scale(scale, "discrete", names; kwargs...)
 
 # the largest version of a ColorBrewer palette, e.g. "Set1" => Set1_9

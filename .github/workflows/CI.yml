@@ -22,7 +22,7 @@ jobs:
       matrix:
         version:
           - "1.10"
-          - "1.12"
+          - "1.13"
         os:
           - ubuntu-latest
         arch:
@@ -44,6 +44,8 @@ jobs:
           fail_ci_if_error: false
           slug: TidierOrg/TidierPlots.jl
       - uses: coverallsapp/github-action@v1.1.2
+        # one upload for each build: the first one closes it, and a second one fails
+        if: matrix.version == '1.13'
         with:
           github-token: ${{ github.token }}
           path-to-lcov: lcov.info

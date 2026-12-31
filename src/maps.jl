@@ -192,9 +192,9 @@ end
 
 """
 Internal function. An axis on which lines of longitude and latitude are drawn as a grid. `place` and `breaks` are as in
-[`bend_layer`](@ref), and `box` can give the limits in the units of the projection.
+[`bend_layer`](@ref), and `box` can give the limits in the units of the projection. `content` has plots that are in these units already.
 """
-function map_axis(layers, place, breaks, ranges, opt::Dict, look; format=string, box=nothing)
+function map_axis(layers, place, breaks, ranges, opt::Dict, look; format=string, box=nothing, content=Makie.PlotSpec[])
     (x0, x1), (y0, y1) = ranges
     if isnothing(box)
         corners = filter(p -> all(isfinite, p), [place(Point2d(x, y)) for x in range(x0, x1; length=60) for y in range(y0, y1; length=60)])
@@ -247,6 +247,7 @@ function map_axis(layers, place, breaks, ranges, opt::Dict, look; format=string,
         end
     end
     foreach(l -> append!(plots, bend_layer(l, place, ranges; breaks)), layers)
+    append!(plots, content)
 
     # labels are where the grid meets the axes. Parallels of round maps don't, and get theirs at the same height
     function ticks(lines, labels, i, at, limits)

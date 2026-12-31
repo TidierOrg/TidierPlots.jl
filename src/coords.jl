@@ -8,7 +8,7 @@ Base.@kwdef struct PolarOptions
 end
 
 Base.@kwdef struct CoordOptions
-    kind::Symbol = :cartesian # :cartesian, :polar or :map
+    kind::Symbol = :cartesian # :cartesian, :polar, :map or :sf
     flip::Bool = false
     ratio::Union{Nothing,Real,Symbol} = nothing # :map is the ratio in the middle of a map
     xlim::Union{Nothing,Tuple} = nothing
@@ -19,6 +19,9 @@ Base.@kwdef struct CoordOptions
     reverse::String = "none"
     transform::Tuple = (identity, identity) # after the statistics
     polar::PolarOptions = PolarOptions()
+    crs::Union{Nothing,String} = nothing
+    default_crs::Union{Nothing,String} = nothing
+    datum::Union{Nothing,String} = nothing
 end
 
 _coord(; kwargs...) = AxisOptions(Dict{Symbol,Any}(:coord => CoordOptions(; kwargs...)), Dict(), Dict())

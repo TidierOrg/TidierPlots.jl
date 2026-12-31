@@ -250,6 +250,7 @@ const _internal_geom_options = Symbol[
   :data,
   :geom_name,
   :geographic,
+  :sf_crs,
   :legend_geom,
   :imageticks,
   :inherit_aes,

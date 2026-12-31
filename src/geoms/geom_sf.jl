@@ -82,6 +82,7 @@ function handle_sf(aes_dict, args_dict, required_aes, plot_data)
     plot_data = plot_data[keep, :]
     geometries = geometries[keep]
     parts = GeometryParts[GeometryParts(g) for g in geometries]
+    target = pop!(args_dict, "sf_crs", nothing) # a Ref with the system of the map, for coord_sf
     plot_data[!, :__geometry] = parts
     aes_dict[:geometry] = :__geometry => identity
 
@@ -89,6 +90,11 @@ function handle_sf(aes_dict, args_dict, required_aes, plot_data)
         crs = GeoInterface.crs(parent(plot_data))
         isnothing(crs) && (crs = GeoInterface.crs(first(geometries)))
         args_dict["geographic"] = is_geographic(crs)
+        if !isnothing(target)
+            isnothing(target[]) && (target[] = crs_text(crs))
+            f = transformation_between(crs_text(crs), target[])
+            plot_data[!, :__geometry] = parts = transform_parts.(parts, Ref(f))
+        end
     end
 
     # what the keys in the legend look like
@@ -209,8 +215,7 @@ One unit is as long on the x axis as it is on the y axis. If the coordinate refe
 data is known to be longitude and latitude, the ratio is corrected for the latitude in the middle
 of the map. Use [`coord_fixed`](@ref) to set another ratio, and [`coord_cartesian`](@ref) to zoom in.
 
-Coordinates are drawn as they are. Layers with different coordinate reference systems have to be
-projected to the same one first.
+Coordinates are drawn as they are. If layers have different coordinate reference systems, or to use another one, add [`coord_sf`](@ref).
 
 In each layer, polygons are drawn first, then lines, then points.
 

@@ -158,6 +158,7 @@ include("extending.jl")
 include("functions.jl")
 include("annotations.jl")
 include("maps.jl")
+include("sf.jl")
 
 # theming
 
@@ -177,6 +178,7 @@ export midwest_data, msleep_data, presidential_data, seals_data, txhousing_data
 export fortify, autoplot, autolayer, layer_data, get_layer_data, get_panel_scales, qplot
 export is_ggplot, is_layer, is_mapping, is_theme, is_facet, is_coord
 export stat_template
+export coord_sf, stat_sf_coordinates, geom_sf_text, geom_sf_label
 export last_plot, get_last_plot, set_last_plot
 export TidierPlots_set
 export @aes, @es, aes, after_stat, after_scale, stage, from_theme

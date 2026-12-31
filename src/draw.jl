@@ -207,6 +207,9 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         end
     end
 
+    # for coord_sf: the reference system of the map, and the layers that are in it already
+    map_crs, placed = Ref{Any}(coord.crs), IdDict{LayerSpec,Bool}()
+
     domains = shared_domains(plot)
 
     for (layer, geom) in enumerate(plot.geoms)
@@ -266,6 +269,8 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
 
         args_dict["scales"] = Dict(axis => get(opt, Symbol(sideways ? _swapped_aes[axis] : axis, :scale), identity) for axis in (:x, :y))
         aes_dict, args_dict, plot_data = calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
+
+        coord.kind == :sf && (args_dict["sf_crs"] = map_crs)
 
         # apply function if required to edit the aes/args/data
         aes_dict, args_dict, required_aes, plot_data =
@@ -546,6 +551,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
                 specs = [LayerSpec(:OutsideRug, l.args, merge(l.kwargs, Dict{Symbol,Any}(:side => stat_args[:outside]))) for l in specs]
             end
             sideways && (specs = flip_layer.(specs))
+            coord.kind == :sf && haskey(stat_args, :geographic) && foreach(l -> placed[l] = true, specs)
             append!(get!(layers, key.facet, LayerSpec[]), specs)
 
             if visual == :Geometry
@@ -600,6 +606,14 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
 
     for (k, title) in axis_titles
         get!(axis_options, k, title)
+    end
+
+    if coord.kind == :sf
+        coord, ranges, geographic = prepare_sf!(layers, placed, coord, map_crs[])
+        if geographic
+            get!(axis_options, :xtickformat, degree_labels(:x))
+            get!(axis_options, :ytickformat, degree_labels(:y))
+        end
     end
 
     for (i, zoom) in enumerate((coord.xlim, coord.ylim))
@@ -695,7 +709,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         # the axes that are free are the ones that are drawn
         coord.flip && (facets = FacetOptions(; (n => getfield(facets, n) for n in fieldnames(FacetOptions))..., free_x=facets.free_y, free_y=facets.free_x,
             space_x=facets.space_y, space_y=facets.space_x))
-        coord.kind in (:polar, :map) || ((panel_options, axis_lengths) = panel_axes!(layers, positions, facets, axis_options, panel_limits))
+        coord.kind in (:polar, :map, :sf) || ((panel_options, axis_lengths) = panel_axes!(layers, positions, facets, axis_options, panel_limits))
     end
     if coord.kind == :map
         data = [spec_ranges(l) for p in positions for l in layers[p]]
@@ -704,6 +718,8 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         shown = (shown[1], (max(shown[2][1], -90.0), min(shown[2][2], 90.0)))
         place, breaks = place_functions(coord.projection, sum(shown[1]) / 2)
         axes = [map_axis(layers[p], place, breaks, shown, axis_options, look; format=plain_degrees) for p in positions]
+    elseif coord.kind == :sf
+        axes = [sf_axis(layers[p], coord, ranges, axis_options, look) for p in positions]
     elseif coord.kind == :polar
         all_layers = reduce(vcat, (layers[p] for p in positions))
         span = drawn_ranges(all_layers, axis_options)
@@ -715,7 +731,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
     end
 
     links = (;)
-    if !isnothing(facets) && !(coord.kind in (:polar, :map))
+    if !isnothing(facets) && !(coord.kind in (:polar, :map, :sf))
         links = axis_links(axes, positions, facets)
     end
     if isnothing(facets)

@@ -317,6 +317,7 @@ const plot_pluto = Ref{Bool}(true)
 const verbose = Ref{Bool}(false)
 
 include("docs.jl")
+include("precompile.jl")
 
 @testitem "TidierPlots options" begin
     @test_throws ArgumentError TidierPlots_set("na", true)

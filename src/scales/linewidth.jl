@@ -1,31 +1,12 @@
 """
-Internal function. Takes a Dict and makes a function that maps a numeric vector to the range specfied in the Dict's :range key, or to [0.1, 1.0] if not specified.
+    scale_linewidth(; range = (1, 5), name, limits, breaks, labels, ...)
+    scale_linewidth_binned(; range = (1, 5), breaks, n_breaks = 5, ...)
+    scale_linewidth_discrete(; range = (1, 5), ...)
+
+Choose the widths of lines, in pixels. The arguments are those of [`scale_size`](@ref). See
+[`scale_linewidth_manual`](@ref scale_color_manual) to choose every width.
 """
-function make_linewidth_lookup_continuous(args_dict::Dict)
-    r = get(args_dict, :range, [1, 5])
-
-    function linewidth_lookup_continuous(input)
-        return r[1] .+ (r[2] - r[1]) .* rescale(input, get(args_dict, :limits, nothing))
-    end
-    return linewidth_lookup_continuous
-end
-
-"""
-Internal function. Converts args_dict to AxisOptions.
-"""
-function linewidth_scale_to_ggoptions(args_dict::Dict)
-    palette = Dict{Symbol,Function}()
-    palette[:linewidth] = make_linewidth_lookup_continuous(args_dict)
-
-    return AxisOptions(
-        Dict(),
-        palette,
-        Dict(:linewidth => args_dict)
-    )
-end
-
-scale_linewidth = color_scale_template(
-    "linewidth",
-    linewidth_scale_to_ggoptions,
-    "continuous"
-)
+scale_linewidth = aesthetic_scale_template("linewidth", "continuous"; known=[:range])
+scale_linewidth_continuous = scale_linewidth
+scale_linewidth_binned = aesthetic_scale_template("linewidth", "binned"; known=[:range])
+scale_linewidth_discrete = aesthetic_scale_template("linewidth", "discrete"; known=[:range])

@@ -1,53 +1,20 @@
-# the names used by ggplot2, as Makie markers. Hollow shapes are drawn as characters
-const _shape_names = Dict{String,Any}(
-    "circle" => :circle, "triangle" => :utriangle, "square" => :rect, "diamond" => :diamond,
-    "plus" => :cross, "cross" => :xcross, "asterisk" => '✱', "square cross" => '⊠',
-    "circle open" => '○', "triangle open" => '△', "square open" => '□', "diamond open" => '◇',
-    "triangle down filled" => :dtriangle)
-
-to_marker(x) = x
-to_marker(x::AbstractString) = get(_shape_names, x, Symbol(x))
-
 const _default_shapes = [:circle, :cross, :utriangle, :rect, :pentagon, :hexagon]
 
+const _hollow_shapes = to_marker.([1, 2, 0, 5, 3, 4])
+
 """
-Internal function. Converts args_dict to AxisOptions.
+    scale_shape(; solid = true, values, name, breaks, labels, ...)
+    scale_shape_binned(; solid = true, breaks, n_breaks = 5, ...)
+
+Choose the shapes of points. `solid = false` uses shapes without a fill. `scale_shape_binned` divides numbers into
+bins that each have a shape. `values` is a list of shapes, which can be numbers from 0 to 25 or
+names from ggplot2 (such as "circle", "triangle", "square", "diamond", "plus", "cross" and "circle open"), single characters, or
+markers from Makie. Shapes 21 to 25 ("circle filled", ...) have an outline with the `color`, and a `fill`. See
+[`scale_shape_manual`](@ref scale_color_manual) for the other arguments.
 """
-function shape_scale_to_ggoptions(args_dict::Dict)
-    palette = Dict{Symbol,Function}()
-
-    shape_list = length(args_dict[:values]) > 0 ? to_marker.(args_dict[:values]) : _default_shapes
-
-    function shape_lookup_discrete(input)
-        if length(unique(input)) > length(unique(shape_list))
-            throw(ArgumentError("Too many unique values for shape scale. Choose a different scale or increase the number of shapes. ($(length(unique(input))) values, $(length(unique(shape_list))) shapes available)"))
-        end
-
-        input_as_int = levelcode.(CategoricalArray(input))
-
-        return shape_list[input_as_int]
-    end
-
-    palette[:marker] = shape_lookup_discrete
-
-    return AxisOptions(
-        Dict(),
-        palette,
-        Dict(:marker => merge(Dict(:guide => :legend), args_dict))
-    )
-end
-
-scale_shape = color_scale_template(
-    "shape",
-    shape_scale_to_ggoptions,
-    "discrete"
-)
-
-scale_shape_discrete = color_scale_template(
-    "shape",
-    shape_scale_to_ggoptions,
-    "discrete"
-)
+scale_shape = aesthetic_scale_template("shape", "discrete"; known=[:values, :solid], isvalue=is_shape)
+scale_shape_discrete = scale_shape
+scale_shape_binned = aesthetic_scale_template("shape", "binned"; known=[:values, :solid], isvalue=is_shape)
 
 @testitem "shape scale" setup=[TidierPlotsSetup] begin
     s = scale_shape(values=["circle", "triangle"])

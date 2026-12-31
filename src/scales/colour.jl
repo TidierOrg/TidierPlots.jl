@@ -1,23 +1,3 @@
-function make_color_lookup_manual(args_dict::Dict)
-    colors = eltype(args_dict[:values]) <: Colorant ?
-             args_dict[:values] :
-             parse.(Colors.RGBA, args_dict[:values])
-
-    function color_lookup_manual(input::T) where {T <: Union{Colorant,Vector{Colorant}}}
-        return input
-    end
-    function color_lookup_manual(input::Any)
-        return [colors[mod1(x, length(colors))] for x in levelcode.(CategoricalArray(input))]
-    end
-    function color_lookup_manual(input::CategoricalArray)
-        return [colors[mod1(levelcode(x), length(colors))] for x in input]
-    end
-    function color_lookup_manual(input::Integer)
-        return [colors[mod1(x, length(colors))] for x in input]
-    end
-    return color_lookup_manual
-end
-
 # a palette can be named, given as a ColorScheme, or given as a list of colors
 to_colorscheme(::Any) = nothing
 to_colorscheme(p::Symbol) = ColorSchemes.colorschemes[p]
@@ -27,6 +7,12 @@ to_colorscheme(p::AbstractVector{<:Union{AbstractString,Symbol,Colorant}}) = Col
 
 to_colors(v) = [x isa Colorant ? RGB(x) : RGB(parse(Colors.RGBA, x)) for x in v]
 
+# the results of a function can be names of colors
+named_colors(f) = function (v)
+    found = f(v)
+    return found isa AbstractVector{<:AbstractString} ? to_colors(found) : found
+end
+
 # positions of the values between the limits, from 0 to 1. A single value has no range to be
 # compared to, so it is placed relative to zero
 function rescale(input, limits=nothing)
@@ -35,234 +21,144 @@ function rescale(input, limits=nothing)
     return (input .- lo) ./ (hi - lo)
 end
 
-function make_color_lookup_discrete(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
+const _default_discrete_colors = [
+    RGB(0 / 255, 114 / 255, 178 / 255), # blue
+    RGB(230 / 255, 159 / 255, 0 / 255), # orange
+    RGB(0 / 255, 158 / 255, 115 / 255), # green
+    RGB(204 / 255, 121 / 255, 167 / 255), # reddish purple
+    RGB(86 / 255, 180 / 255, 233 / 255), # sky blue
+    RGB(213 / 255, 94 / 255, 0 / 255), # vermillion
+    RGB(240 / 255, 228 / 255, 66 / 255), # yellow
+]
 
-    if isnothing(palette)
-        throw(ArgumentError("Invalid palette specification in discrete color scale."))
-    end
+# the palette of a scale. An empty list of values stands for the default one
+function scale_palette(options::Dict)
+    haskey(options, :palette) && return options[:palette]
+    haskey(options, :values) || return nothing
+    isempty(options[:values]) || return options[:values][1]
+    return get(options, :type, "") == "discrete" ? _default_discrete_colors : :viridis
+end
 
+# evenly spaced hues, as the default colors of ggplot2
+function hue_colors(n; h=(15, 375), c=100, l=65, direction=1)
+    from, to = h
+    # a full circle ends where it starts
+    (to - from) % 360 == 0 && (to -= 360 / n)
+    hues = n == 1 ? [from] : collect(range(from, to; length=n))
+    direction < 0 && reverse!(hues)
+    return [RGB(convert(RGB, LCHuv(l, c, mod(x, 360)))) for x in hues]
+end
+
+grey_colors(n; start=0.2, stop=0.8) = [RGB(g, g, g) for g in (n == 1 ? [start] : range(start, stop; length=n))]
+
+# the colors for positions from 0 to 1, and for a number of categories
+function color_functions(options::Dict)
+    palette = scale_palette(options)
+    # a palette can be a function that makes a number of colors
+    palette isa Function && return nothing, n -> palette(n)
     scheme = to_colorscheme(palette)
+    isnothing(scheme) && throw(ArgumentError(
+        "Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
 
-    if isnothing(scheme)
-        throw(ArgumentError("Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
+    get(options, :direction, 1) < 0 && (scheme = reverse(scheme))
+    if haskey(options, :range) || haskey(options, :alpha)
+        from, to = get(options, :range, (0, 1))
+        0 <= min(from, to) && max(from, to) <= 1 || throw(ArgumentError("The range of a palette should be between 0 and 1."))
+        scheme = ColorScheme([RGBA(get(scheme, t), get(options, :alpha, 1)) for t in range(from, to; length=256)])
     end
+
+    # there are not enough colors for many categories
+    many_hues = palette === _default_discrete_colors
 
     # with `spread`, the levels are spaced evenly over the whole palette
-    function pick(cats)
-        codes, n = levelcode.(cats), length(levels(cats))
-        get(args_dict, :spread, false) || return scheme[mod1.(codes, length(scheme))]
-        return get(scheme, n == 1 ? fill(0.5, length(codes)) : (codes .- 1) ./ (n - 1))
+    function pick(n)
+        many_hues && n > length(scheme) && return hue_colors(n)
+        get(options, :spread, false) || return [scheme[mod1(i, length(scheme))] for i in 1:n]
+        return [get(scheme, n == 1 ? 0.5 : (i - 1) / (n - 1)) for i in 1:n]
     end
-
-    color_lookup_discrete(input::Any) = pick(CategoricalArray(input))
-    color_lookup_discrete(input::CategoricalArray) = pick(input)
-    function color_lookup_discrete(input::Integer)
-        return scheme[input]
-    end
-    function color_lookup_discrete(input::AbstractFloat)
-        return scheme[round.(Integer, input)]
-    end
-
-    return color_lookup_discrete
+    return (t -> get(scheme, t)), pick
 end
 
-function make_color_lookup_continuous(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
+make_color_lookup(type) = options::Dict -> build_lookup(merge(options, Dict(:type => type, :scale => "color")))
+const make_color_lookup_manual = make_color_lookup("manual")
+const make_color_lookup_discrete = make_color_lookup("discrete")
+const make_color_lookup_continuous = make_color_lookup("continuous")
+const make_color_lookup_binned = make_color_lookup("binned")
 
-    if isnothing(palette)
-        throw(ArgumentError("Invalid palette specification in continuous color scale."))
-    end
+const _default_discrete_palette = make_color_lookup_discrete(Dict(:values => []))
+const _default_continuous_palette = make_color_lookup_continuous(Dict(:values => []))
 
-    scheme = to_colorscheme(palette)
-
-    if isnothing(scheme)
-        throw(ArgumentError("Palette should be a String, a Symbol, or a ColorScheme, not a $(typeof(palette))"))
-    end
-
-    function color_lookup_continuous(input)
-        limits = get(args_dict, :limits, nothing)
-        if haskey(args_dict, :midpoint) # diverging: the middle color sits at the midpoint
-            mid = args_dict[:midpoint]
-            lo, hi = isnothing(limits) ? extrema(input) : limits
-            reach = max(abs(hi - mid), abs(lo - mid))
-            return get(scheme, 0.5 .+ (input .- mid) ./ (reach == 0 ? 1 : 2reach))
-        end
-        return get(scheme, rescale(input, limits))
-    end
-    return color_lookup_continuous
+is_color(x) = x isa Colorant || try
+    parse(Colors.Colorant, string(x))
+    true
+catch
+    false
 end
-
-function make_color_lookup_binned(args_dict::Dict)
-    palette = haskey(args_dict, :palette) ? args_dict[:palette] :
-              haskey(args_dict, :values) ? args_dict[:values][1] : nothing
-
-    if isnothing(palette)
-        throw(ArgumentError("Invalid palette specification in binned color scale."))
-    end
-
-    scheme = to_colorscheme(palette)
-
-    if isnothing(scheme)
-        palette_type = typeof(palette)
-        throw(ArgumentError("Palette should be a String, a Symbol, or a ColorScheme, not a $palette_type"))
-    end
-
-    function color_lookup_binned(input)
-        input = convert.(Float64, input)
-
-        binned_input = ceil.(Int, 1 .+ 4 .* ((input .- minimum(input)) ./ (maximum(input) - minimum(input))))
-
-        return scheme[binned_input]
-    end
-    return color_lookup_binned
-end
-
-function color_scale_to_ggoptions(args_dict::Dict)
-
-    lookup = args_dict[:type] == "manual" ?
-             make_color_lookup_manual(args_dict) :
-             args_dict[:type] == "discrete" ?
-             make_color_lookup_discrete(args_dict) :
-             args_dict[:type] == "continuous" ?
-             make_color_lookup_continuous(args_dict) :
-             make_color_lookup_binned(args_dict)
-
-    palette = Dict()
-    args_dict[:lookup] = lookup # colorbars are drawn with the same colors as the data
-
-    args_dict[:guide] = haskey(args_dict, :guide) ? Symbol(args_dict[:guide]) :
-                        args_dict[:type] in ["manual", "discrete"] ? :legend : :colorbar
-
-    if args_dict[:scale] == "color"
-        palette[:color] = lookup
-    elseif args_dict[:scale] == "fill"
-        palette[:fill] = lookup
-    else
-        throw(ArgumentError("Unrecognized scale: $(args_dict[:scale])"))
-    end
-
-    return AxisOptions(
-        Dict(),
-        palette,
-        Dict(Symbol(args_dict[:scale]) => args_dict) # pass the full args dict for use by legend
-    )
-end
-
-function color_scale_template(scale, f, type)
-    function scale_function(args...; scale=scale, f=f, type=type, kwargs...)
-        args_dict = merge(Dict(kwargs), Dict())
-        args_dict[:scale] = scale
-        args_dict[:type] = type
-        if !haskey(args_dict, :values)
-            args_dict[:values] = [args...]
-        end
-        return f(args_dict)
-    end
-    function scale_function(plot::GGPlot, args...; scale=scale, f=f, kwargs...)
-        args_dict = merge(Dict(kwargs), Dict())
-        args_dict[:scale] = scale
-        args_dict[:type] = type
-        if !haskey(args_dict, :values)
-            args_dict[:values] = [args...]
-        end
-        return plot + f(args_dict)
-    end
-    return scale_function
-end
-
-# default palettes
-
-const _default_discrete_palette = make_color_lookup_manual(
-    Dict(:values => [
-        RGB(0 / 255, 114 / 255, 178 / 255), # blue
-        RGB(230 / 255, 159 / 255, 0 / 255), # orange
-        RGB(0 / 255, 158 / 255, 115 / 255), # green
-        RGB(204 / 255, 121 / 255, 167 / 255), # reddish purple
-        RGB(86 / 255, 180 / 255, 233 / 255), # sky blue
-        RGB(213 / 255, 94 / 255, 0 / 255), # vermillion
-        RGB(240 / 255, 228 / 255, 66 / 255), # yellow
-    ])
-)
-const _default_continuous_palette = make_color_lookup_continuous(
-    Dict(:palette => :viridis)
-)
+is_palette(x) = !(x isa Union{AbstractString,Symbol}) || haskey(ColorSchemes.colorschemes, Symbol(x))
 
 # scale definitions
 
-scale_colour_manual = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "manual")
+for name in ("color", "colour", "fill"), type in ("continuous", "discrete", "binned")
+    scale = name == "fill" ? "fill" : "color"
+    @eval $(Symbol("scale_", name, "_", type)) = aesthetic_scale_template($scale, $type; known=[:palette, :values], isvalue=is_palette)
+end
 
-scale_color_manual = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "manual")
+@doc """
+    scale_color_continuous(; palette = "viridis", name, limits, breaks, labels, trans, na_value, guide, ...)
+    scale_color_binned(; palette = "viridis", n_breaks, breaks, ...)
+    scale_fill_continuous(; ...), scale_fill_binned(; ...)
 
-scale_colour_discrete = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "discrete")
+Choose the colors for numbers: a smooth gradient, or one color for each bin.
 
-scale_color_discrete = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "discrete")
+# Arguments
 
-scale_colour_continuous = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "continuous")
+- `palette`: the name of a palette of [ColorSchemes.jl](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/), such as `"viridis"` or `:Blues`, a vector of colors, or a `ColorScheme`
+- `name`: the title of the guide
+- `limits`: the two values at the ends of the palette
+- `breaks`, `labels`: the values that are shown in the guide, and text for them
+- `trans`: a transformation, such as `"log10"`
+- `na_value`: the color of missing values
+- `guide`: `"colorbar"`, `"legend"`, `"none"`, or a guide such as [`guide_colorbar`](@ref)
 
-scale_color_continuous = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "continuous")
+# Examples
 
-scale_colour_binned = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "binned")
+```julia
+penguins = penguins_data();
+p = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm, color = body_mass_g)) + geom_point();
 
-scale_color_binned = color_scale_template(
-    "color",
-    color_scale_to_ggoptions,
-    "binned")
+p + scale_color_continuous(palette = "plasma")
+p + scale_color_binned(palette = :Blues, breaks = [3500, 4500, 5500])
+```
+""" scale_color_continuous
 
-scale_fill_manual = color_scale_template(
-    "fill",
-    color_scale_to_ggoptions,
-    "manual")
+@doc """
+    scale_color_discrete(; palette, name, limits, breaks, labels, na_value, guide, ...)
+    scale_fill_discrete(; ...)
 
-scale_fill_discrete = color_scale_template(
-    "fill",
-    color_scale_to_ggoptions,
-    "discrete")
+Choose the colors for categories.
 
-scale_fill_continuous = color_scale_template(
-    "fill",
-    color_scale_to_ggoptions,
-    "continuous")
+# Arguments
 
-scale_fill_binned = color_scale_template(
-    "fill",
-    color_scale_to_ggoptions,
-    "binned")
+- `palette`: the name of a palette of [ColorSchemes.jl](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/), such as `"julia"`, a vector of colors, or a function that makes a number of colors. The
+  default palette can be seen by people with color blindness. With more than seven categories, evenly spaced hues are used
+- `name`: the title of the legend
+- `breaks`, `labels`: the categories that are shown in the legend, and text for them
+- `limits`: which categories have a color, and their order
+- `na_value`: the color of missing values
+- `guide`: `"legend"`, `"none"`, or [`guide_legend`](@ref)
 
-scale_alpha_continuous = color_scale_template(
-    "alpha",
-    alpha_scale_to_ggoptions,
-    "continuous"
-)
+Use [`scale_color_manual`](@ref) to choose each color.
 
-scale_alpha = color_scale_template(
-    "alpha",
-    alpha_scale_to_ggoptions,
-    "continuous"
-)
+# Examples
+
+```julia
+penguins = penguins_data();
+p = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm, color = species)) + geom_point();
+
+p + scale_color_discrete(palette = "julia")
+p + scale_color_discrete(name = "Kind", labels = ["A", "C", "G"])
+```
+""" scale_color_discrete
 
     @testitem "discrete color scale" setup=[TidierPlotsSetup] begin
         t = ggplot(penguins) +
@@ -420,10 +316,13 @@ scale_alpha = color_scale_template(
 
         input = penguins.bill_depth_mm
 
-        colours = ceil.(Int, 1 .+ 4 .* ((input .- minimum(input)) ./ (maximum(input) - minimum(input))))
+        # the bins meet at round numbers
+        colours = [searchsortedfirst([14, 16, 18, 20], v) for v in input]
+        edges = [minimum(input), 14, 16, 18, 20, maximum(input)]
 
         l = Makie.SpecApi.Colorbar(;
-            colormap=cgrad(:Purples_5, 5, categorical=true),
+            colormap=cgrad(:Purples_5, (edges .- edges[1]) ./ (edges[end] - edges[1]), categorical=true),
+            ticks=[14, 16, 18, 20],
             limits=(minimum(penguins.bill_depth_mm),
                 maximum(penguins.bill_depth_mm)), label="bill_depth_mm")  # Colorbar label is now the column name
 
@@ -452,7 +351,7 @@ scale_alpha = color_scale_template(
     end
 
     @testitem "color_scale_to_ggoptions error handling" setup=[TidierPlotsSetup] begin
-    @test_throws ArgumentError TidierPlots.color_scale_to_ggoptions(
+    @test_throws ArgumentError TidierPlots.aesthetic_scale(
         Dict(
             :type => "manual",
             :scale => "bad",
@@ -462,12 +361,12 @@ scale_alpha = color_scale_template(
 end
 
 @testitem "color_scale_to_ggoptions color interpretation" setup=[TidierPlotsSetup] begin
-    tfill = TidierPlots.color_scale_to_ggoptions(
+    tfill = TidierPlots.aesthetic_scale(
         Dict(
             :type => "manual",
             :scale => "fill",
             :values => [:red, :blue]
         )
     )
-    @test tfill.palette[:fill](1)[1] == Colors.RGBA(1.0, 0.0, 0.0, 1.0)
+    @test tfill.palette[:fill]([1])[1] == Colors.RGBA(1.0, 0.0, 0.0, 1.0)
 end

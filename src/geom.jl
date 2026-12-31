@@ -8,15 +8,7 @@ function build_geom(
     special_aes=Dict(),
     grouping_aes=Symbol[])
 
-    if haskey(args_dict, "data")
-        if args_dict["data"] isa DataFrame
-            plot_data = args_dict["data"]
-        else
-            throw(ArgumentError("Data should be provided as a DataFrame, not as a $(typeof(args_dict["data"]))"))
-        end
-    else
-        plot_data = nothing
-    end
+    plot_data = haskey(args_dict, "data") ? to_dataframe(args_dict["data"]) : nothing
 
     # return a geom object
     return Geom(

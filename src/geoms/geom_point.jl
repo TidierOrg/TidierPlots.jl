@@ -51,9 +51,25 @@ function handle_point_color_and_fill(aes_dict::Dict{Symbol,Pair},
         else
             # both fill and color: fill is interior, color becomes stroke
             args_dict["strokecolor"] = args_dict[arg_colorname]
+            any(k -> haskey(args_dict, k), ("stroke", "strokewidth")) || (args_dict["strokewidth"] = 1)
             args_dict[arg_colorname] = fill_value
         end
         delete!(args_dict, "fill")
+    end
+
+    # shapes with an outline and a fill are hollow without one
+    shape = get(args_dict, "shape", nothing)
+    if is_filled_shape(shape) && !has_aes_fill && !has_arg_fill
+        for name in (:color, :colour)
+            haskey(aes_dict, name) && (aes_dict[:strokecolor] = pop!(aes_dict, name))
+            haskey(args_dict, string(name)) && (args_dict["strokecolor"] = pop!(args_dict, string(name)))
+        end
+        has_aes_color || get!(args_dict, "strokecolor", :black)
+        args_dict["color"] = :transparent
+    end
+    if is_filled_shape(shape)
+        has_aes_color || has_arg_color || get!(args_dict, "strokecolor", :black)
+        any(k -> haskey(args_dict, k), ("stroke", "strokewidth")) || (args_dict["strokewidth"] = 1)
     end
 
     return (aes_dict, args_dict, required_aes, plot_data)
@@ -76,7 +92,7 @@ The point geom is used to create scatterplots. The scatterplot is most useful fo
 
 # Overplotting
 
-The biggest potential problem with a scatterplot is overplotting: whenever you have more than a few points, points may be plotted on top of one another. This can severely distort the visual appearance of the plot. There is no one solution to this problem, but there are some techniques that can help. You can add additional information with geom_smooth(), or if you have few unique x values, geom_boxplot() may also be useful. Another technique is to make the points transparent (e.g. geom_point(alpha = 0.05)) or very small (e.g. geom_point(shape = '.')).
+The biggest potential problem with a scatterplot is overplotting: whenever you have more than a few points, points may be plotted on top of one another. This can severely distort the visual appearance of the plot. There is no one solution to this problem, but there are some techniques that can help. You can add additional information with [`geom_smooth`](@ref), or if you have few unique x values, [`geom_boxplot`](@ref) may also be useful. Another technique is to make the points transparent (e.g. `geom_point(alpha = 0.05)`) or very small (e.g. `geom_point(size = 2)`).
 
 # Required Aesthetics
 

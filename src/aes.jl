@@ -35,35 +35,53 @@ function aes(args...; kwargs...)
     return Aesthetics(aes_args, aes_kwargs)
 end
 
+# the functions that say when an aesthetic is evaluated
+const _aes_stages = (:after_stat, :after_scale, :stage, :from_theme)
+
+is_stage_call(e) = Meta.isexpr(e, :call) && e.args[1] in _aes_stages
+
+# code for the mapping of an expression with columns
+function parse_mapping(expr)
+    if is_stage_call(expr)
+        stage, args = expr.args[1], expr.args[2:end]
+        # after a semicolon, options are in their own expression
+        args = reduce(vcat, [Meta.isexpr(a, :parameters) ? a.args : [a] for a in args]; init=Any[])
+        stage == :after_stat && return :(after_stat($(parse_mapping(only(args)))))
+        stage == :after_scale && return :(after_scale($(parse_mapping(only(args)))))
+        stage == :from_theme && return :(from_theme($(only(args) isa Symbol ? QuoteNode(only(args)) : only(args))))
+        named = Dict{Symbol,Any}(a.args[1] => a.args[2] for a in args if Meta.isexpr(a, (:kw, :(=))))
+        first_ = [a for a in args if !Meta.isexpr(a, (:kw, :(=)))]
+        start = isempty(first_) ? pop!(named, :start, nothing) : only(first_)
+        isempty(setdiff(keys(named), (:after_stat, :after_scale))) ||
+            throw(ArgumentError("stage has the arguments start, after_stat and after_scale"))
+        options = [Expr(:kw, k, parse_mapping(v)) for (k, v) in named]
+        return :(stage_mapping($(isnothing(start) ? nothing : parse_mapping(start)); $(options...)))
+    end
+    # calculations need a name to be parsed
+    parsed = TidierData.parse_tidy(Expr(:(=), :value, keep_whole(expr)))
+    parsed.args[2] isa QuoteNode && return :($(parsed.args[2]) => identity)
+    # the title is what was written, without the changes that make it work on columns
+    return :($(parsed.args[2]) => Labelled($(parsed.args[3].args[2]), $(string(expr))))
+end
+
 macro aes(exprs...)
     exprs = TidierData.parse_blocks(exprs...)
     interpolated_exprs = TidierData.parse_interpolation.(exprs)
     tidy_exprs = [i[1] for i in interpolated_exprs]
 
-    aes_args = Pair[]
-    aes_kw = Dict{Symbol,Pair}()
+    aes_args, aes_kw = [], []
 
     for expr in tidy_exprs
-        # calculations need a name to be parsed, even if they are positional
-        positional = Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
-        after = Meta.isexpr(expr, :(=)) && Meta.isexpr(expr.args[2], :call, 2) && expr.args[2].args[1] == :after_stat
-        after && (expr = Expr(:(=), expr.args[1], expr.args[2].args[2]))
-        aes = TidierData.parse_tidy(positional ? Expr(:(=), :positional, expr) : expr)
-
-        if aes isa QuoteNode # positional aes with no transformations
-            push!(aes_args, aes.value => identity)
-        elseif aes.args[2] isa QuoteNode
-            mapping = aes.args[2].value => identity
-            push!(aes_kw, aes.args[3].value => (after ? after_stat(mapping) : mapping))
-        else
-            tf = eval(aes)
-            calculation = tf[1] => tf[2][1]
-            positional ? push!(aes_args, calculation) :
-            push!(aes_kw, tf[2][2] => (after ? after_stat(calculation) : calculation))
+        if Meta.isexpr(expr, (:(=), :kw))
+            push!(aes_kw, :($(QuoteNode(expr.args[1])) => $(parse_mapping(expr.args[2]))))
+        elseif expr isa Union{Number,AbstractString} || Meta.isexpr(expr, :call) || (Meta.isexpr(expr, :., 2) && Meta.isexpr(expr.args[2], :tuple))
+            push!(aes_args, parse_mapping(expr))
+        else # positional aes with no transformations
+            push!(aes_args, :($(TidierData.parse_tidy(expr)) => identity))
         end
     end
 
-    return Aesthetics(aes_args, aes_kw)
+    return :(Aesthetics(Pair[$(aes_args...)], Dict{Symbol,Pair}($(aes_kw...))))
 end
 
 # COV_EXCL_START
@@ -304,4 +322,12 @@ end
     @test plot_images_equal(both, p + geom_point(@aes(bill_length_mm, bill_length_mm - bill_depth_mm)))
     @test plot_images_equal(both, p + geom_point(aes(:bill_length_mm, [:bill_length_mm, :bill_depth_mm] => ((a, b) -> a .- b))))
     @test !plot_images_equal(both, named)
+end
+
+@testitem "functions of the user in @aes" setup=[TidierPlotsSetup] begin
+    half(x) = x / 2
+    df = DataFrame(a=[2, 4])
+    mapping = @aes(half(a), y = half(a) + 1)
+    @test TidierPlots.evaluate_aes(mapping.positional[1], df) == [1, 2]
+    @test TidierPlots.evaluate_aes(mapping.named[:y], df) == [2, 3]
 end

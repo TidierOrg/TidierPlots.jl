@@ -3,54 +3,16 @@ function handle_segment(aes_dict::Dict{Symbol,Pair},
 
     # Makie.linesegments expects points as consecutive pairs: [p1, p2, p3, p4, ...]
     # where segments are p1-p2, p3-p4, etc.
-    # We need to interleave (x, y) and (xend, yend) for each row
+    interleave(from, to) = vec(permutedims(hcat(evaluate_aes(aes_dict[from], plot_data), evaluate_aes(aes_dict[to], plot_data))))
 
-    n = nrow(plot_data)
-    new_x = Vector{Any}(undef, 2n)
-    new_y = Vector{Any}(undef, 2n)
+    # every row is there twice, so that other aesthetics can still use all columns
+    new_data = repeat(plot_data, inner=2)
+    new_data.__x = interleave(:x, :xend)
+    new_data.__y = interleave(:y, :yend)
 
-    x_col = aes_dict[:x][1]
-    y_col = aes_dict[:y][1]
-    xend_col = aes_dict[:xend][1]
-    yend_col = aes_dict[:yend][1]
-
-    x_func = aes_dict[:x][2]
-    y_func = aes_dict[:y][2]
-    xend_func = aes_dict[:xend][2]
-    yend_func = aes_dict[:yend][2]
-
-    for i in 1:n
-        new_x[2i-1] = x_func(plot_data[i, x_col])
-        new_y[2i-1] = y_func(plot_data[i, y_col])
-        new_x[2i] = xend_func(plot_data[i, xend_col])
-        new_y[2i] = yend_func(plot_data[i, yend_col])
-    end
-
-    # Duplicate other columns for the interleaved format
-    new_data = DataFrame(x = new_x, y = new_y)
-
-    # Copy and duplicate other columns (for color, linewidth, etc.)
-    for col in names(plot_data)
-        if col in String.([x_col, y_col, xend_col, yend_col])
-            continue
-        end
-        new_data[!, col] = repeat(plot_data[!, col], inner=2)
-    end
-
-    # Update aes_dict to only use x and y
-    new_aes_dict = Dict{Symbol,Pair}()
-    new_aes_dict[:x] = :x => identity
-    new_aes_dict[:y] = :y => identity
-
-    # Copy over other aesthetics (color, linewidth, etc.)
-    for (k, v) in aes_dict
-        if k in [:x, :y, :xend, :yend]
-            continue
-        end
-        new_aes_dict[k] = v
-    end
-
-    
+    new_aes_dict = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if !(k in (:x, :y, :xend, :yend)))
+    new_aes_dict[:x] = :__x => identity
+    new_aes_dict[:y] = :__y => identity
 
     return (new_aes_dict, args_dict, ["x", "y"], new_data)
 end
@@ -84,6 +46,8 @@ Draws line segments between pairs of points.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples

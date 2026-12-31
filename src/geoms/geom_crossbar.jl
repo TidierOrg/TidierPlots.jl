@@ -12,10 +12,7 @@ Draw a box from `ymin` to `ymax`, with a line at `y`.
 
 # Required Aesthetics
 
-- `x`
-- `y`
-- `ymin`
-- `ymax`
+- `x`, `y`, `ymin` and `ymax`, or `x`, `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -37,7 +34,7 @@ ggplot(df, @aes(x = x, y = y, ymin = lo, ymax = hi)) + geom_crossbar(width = 0.5
 ```
 """
 function geom_crossbar(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_crossbar"
     linewidth = pop!(args_dict, "linewidth", 1)
 
@@ -50,13 +47,13 @@ function geom_crossbar(args...; kwargs...)
     box_args["default_fill"] = RGBA(0, 0, 0, 0)
     box = build_geom(copy(aes_dict), box_args, ["x", "y", "ymin", "ymax"], :Poly;
         special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
-        post_function=stat_crossbar_box, grouping_aes=[:color, :strokecolor])
+        post_function=compute_crossbar_box, grouping_aes=[:color, :strokecolor])
 
     line_args = Dict{Any,Any}(k => v for (k, v) in args_dict if k != "fill")
     line_args["linewidth"] = 2.5 * linewidth
     line_args["geom_name"] = "geom_crossbar_middle"
     middle = build_geom(copy(aes_dict), line_args, ["x", "y", "ymin", "ymax"], :LineSegments;
-        pre_function=handle_crossbar_middle, post_function=stat_crossbar_middle, grouping_aes=[:color, :colour])
+        pre_function=handle_crossbar_middle, post_function=compute_crossbar_middle, grouping_aes=[:color, :colour])
     return [box, middle]
 end
 

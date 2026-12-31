@@ -1,3 +1,28 @@
+function handle_polygon(aes_dict::Dict{Symbol,Pair},
+    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
+
+    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
+
+    # Makie.Poly expects Point2f vectors, need to convert x, y to points
+
+    # Create points column
+    plot_data = copy(plot_data)
+    plot_data.points = Point2f.(evaluate_aes(aes_dict[:x], plot_data), evaluate_aes(aes_dict[:y], plot_data))
+
+    new_aes_dict = Dict{Symbol,Pair}()
+    new_aes_dict[:points] = :points => identity
+
+    # Copy over other aesthetics (color, fill, group, etc.)
+    for (k, v) in aes_dict
+        if k in [:x, :y]
+            continue
+        end
+        new_aes_dict[k] = v
+    end
+
+    return (new_aes_dict, args_dict, ["points"], plot_data)
+end
+
 """
     geom_polygon(aes(...), ...)
     geom_polygon(plot::GGPlot, aes(...), ...)
@@ -44,35 +69,6 @@ df = DataFrame(
 ggplot(df, @aes(x = x, y = y, group = group)) + geom_polygon()
 ```
 """
-function handle_polygon(aes_dict::Dict{Symbol,Pair},
-    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
-
-    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
-
-    # Makie.Poly expects Point2f vectors, need to convert x, y to points
-    x_col = aes_dict[:x][1]
-    y_col = aes_dict[:y][1]
-    x_func = aes_dict[:x][2]
-    y_func = aes_dict[:y][2]
-
-    # Create points column
-    plot_data = copy(plot_data)
-    plot_data.points = [Point2f(x_func(x), y_func(y)) for (x, y) in zip(plot_data[!, x_col], plot_data[!, y_col])]
-
-    new_aes_dict = Dict{Symbol,Pair}()
-    new_aes_dict[:points] = :points => identity
-
-    # Copy over other aesthetics (color, fill, group, etc.)
-    for (k, v) in aes_dict
-        if k in [:x, :y]
-            continue
-        end
-        new_aes_dict[k] = v
-    end
-
-    return (new_aes_dict, args_dict, ["points"], plot_data)
-end
-
 geom_polygon = geom_template("geom_polygon", ["x", "y"], :Poly;
     pre_function = handle_polygon,
     special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),

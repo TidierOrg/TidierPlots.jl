@@ -1,4 +1,4 @@
-function stat_sort_by_x(aes_dict::Dict{Symbol,Pair},
+function compute_sort_by_x(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T, Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
     perm = sortperm(plot_data[!, :x])
@@ -33,6 +33,9 @@ Represents data as connected points in the order of the variable on the x-axis.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples
@@ -45,7 +48,7 @@ ggplot(df, @aes(x = x, y = y)) + geom_line()
 ```
 """
 geom_line = geom_template("geom_line", ["x", "y"], :Lines;
-    post_function = stat_sort_by_x,
+    post_function = compute_sort_by_x,
     grouping_aes = [:color, :colour]
 )
 
@@ -109,6 +112,9 @@ Represents data as a stairstep plot.
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `direction`: "vh" (default) goes up first, "hv" goes across first, and "mid" steps halfway
 - `alpha`
 
@@ -123,7 +129,7 @@ ggplot(df, @aes(x = x, y = y)) + geom_step()
 """
 geom_step = geom_template("geom_step", ["x", "y"], :Stairs;
     pre_function = handle_step,
-    post_function = stat_sort_by_x,
+    post_function = compute_sort_by_x,
     grouping_aes = [:color, :colour]
 )
 
@@ -178,11 +184,15 @@ Represents data as connected points in the order in which they appear in the dat
 - `colormap` / `palette`
 - `linestyle` / `linetype`
 - `linewidth`
+- `lineend`: "butt" (default), "round" or "square"
+- `linejoin`: "mitre" (default), "round" or "bevel"
+- `arrow`: arrow heads, see [`arrow`](@ref)
 - `alpha`
 
 # Examples
 
 ```julia
+penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +
     geom_path()
 ```

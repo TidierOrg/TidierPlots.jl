@@ -28,11 +28,11 @@ penguins = penguins_data();
 ggplot(penguins, @aes(x = species, y = island)) + geom_count()
 ```
 """
-geom_count = geom_template("geom_count", ["x", "y"], :Scatter; post_function=stat_sum)
+geom_count = geom_template("geom_count", ["x", "y"], :Scatter; post_function=compute_sum)
 
 @testitem "geom_count" setup = [TidierPlotsSetup] begin
     df = DataFrame(x=[1, 1, 2], y=[1, 1, 3], group=1)
-    @test TidierPlots.stat_sum(Dict(), Dict(), ["x", "y"], df)[4].markersize == [2, 1]
+    @test TidierPlots.compute_sum(Dict(), Dict(), ["x", "y"], df)[4].markersize == [2, 1]
     p = ggplot(penguins, @aes(x = species, y = island)) + geom_count()
     @test plot_will_render(p)
     @test plot_will_render(p + scale_size(range=[5, 40]))

@@ -5,9 +5,9 @@ function handle_tile(aes_dict, args_dict, required_aes, plot_data)
     return (Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if k != :z), args_dict, ["x", "y"], plot_data)
 end
 
-function stat_tile_or_heatmap(aes_dict, args_dict, required_aes, plot_data)
+function compute_tile_or_heatmap(aes_dict, args_dict, required_aes, plot_data)
     get(args_dict, :visual, :Heatmap) == :Poly || return (aes_dict, args_dict, required_aes, plot_data)
-    return stat_tile(aes_dict, args_dict, required_aes, plot_data)
+    return compute_tile(aes_dict, args_dict, required_aes, plot_data)
 end
 
 """
@@ -74,7 +74,7 @@ ggplot(df, @aes(x = x, y = y, z = z)) + geom_tile()
 """
 geom_tile = geom_template("geom_tile", ["x", "y", "z"], :Heatmap;
     pre_function=handle_tile,
-    post_function=stat_tile_or_heatmap,
+    post_function=compute_tile_or_heatmap,
     special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor))
 
 @testitem "geom_tile with fill" setup=[TidierPlotsSetup] begin
@@ -91,7 +91,7 @@ end
     p = ggplot(df, aes(x=:x, y=:y, z=:z))
     grid(q) = TidierPlots.as_GridLayout(q)
     bar(q) = grid(q).content[2][2].content[1][2]
-    axis(q) = grid(q).content[1][2].content[1][2]
+    axis(q) = (first_axis(x) = x isa Makie.BlockSpec ? x : first_axis(x.content[1][2]); first_axis(grid(q)))
 
     @test bar(p + geom_tile()).type == :Colorbar
     @test bar(p + geom_tile()).kwargs[:label] == "z"
@@ -110,7 +110,7 @@ end
     @test bar(p + geom_tile(colorrange=(0, 20))).kwargs[:limits] == (0, 20)
 
     # facets are drawn with the same range as the bar
-    facets = grid(p + geom_tile() + facet_wrap(:g)).content[1][2].content
+    facets = grid(p + geom_tile() + facet_wrap(:g)).content[1][2].content[1][2].content
     axes = [a for (_, a) in facets if a.type == :Axis]
     @test all(a -> Tuple(a.plots[1].kwargs[:colorrange]) == (1, 16), axes)
 

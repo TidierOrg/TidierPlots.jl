@@ -1,3 +1,23 @@
+function handle_rect(aes_dict::Dict{Symbol,Pair},
+    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
+
+    # Convert xmin, xmax, ymin, ymax to polygon vertices
+    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
+    xmin, xmax, ymin, ymax = (evaluate_aes(aes_dict[k], plot_data) for k in (:xmin, :xmax, :ymin, :ymax))
+
+    # one row per vertex (4 vertices per rectangle, counter-clockwise), with all other columns
+    new_data = repeat(plot_data, inner=4)
+    new_data.points = [Point2f(p...) for (a, b, c, d) in zip(xmin, xmax, ymin, ymax) for p in ((a, c), (b, c), (b, d), (a, d))]
+    new_data.rect_group = repeat(1:nrow(plot_data), inner=4)
+
+    new_aes_dict = Dict{Symbol,Pair}(k => v for (k, v) in aes_dict if !(k in (:xmin, :xmax, :ymin, :ymax)))
+    new_aes_dict[:points] = :points => identity
+    # Use rect_group for grouping individual rectangles
+    new_aes_dict[:group] = :rect_group => identity
+
+    return (new_aes_dict, args_dict, ["points"], new_data)
+end
+
 """
     geom_rect(aes(...), ...)
     geom_rect(plot::GGPlot, aes(...), ...)
@@ -42,80 +62,6 @@ df = DataFrame(
 ggplot(df, @aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax)) + geom_rect()
 ```
 """
-function handle_rect(aes_dict::Dict{Symbol,Pair},
-    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
-
-    # Convert xmin, xmax, ymin, ymax to polygon vertices
-    plot_data = dates_in_points!(aes_dict, args_dict, plot_data)
-    xmin_col = aes_dict[:xmin][1]
-    xmax_col = aes_dict[:xmax][1]
-    ymin_col = aes_dict[:ymin][1]
-    ymax_col = aes_dict[:ymax][1]
-
-    xmin_func = aes_dict[:xmin][2]
-    xmax_func = aes_dict[:xmax][2]
-    ymin_func = aes_dict[:ymin][2]
-    ymax_func = aes_dict[:ymax][2]
-
-    # Create a new dataframe with one row per vertex (4 vertices per rectangle)
-    n = nrow(plot_data)
-    new_data = DataFrame()
-
-    x_vals = Vector{Float64}(undef, 4n)
-    y_vals = Vector{Float64}(undef, 4n)
-    group_vals = Vector{Int}(undef, 4n)
-
-    for i in 1:n
-        xmin = xmin_func(plot_data[i, xmin_col])
-        xmax = xmax_func(plot_data[i, xmax_col])
-        ymin = ymin_func(plot_data[i, ymin_col])
-        ymax = ymax_func(plot_data[i, ymax_col])
-
-        # Rectangle vertices (counter-clockwise)
-        base = 4 * (i - 1)
-        x_vals[base + 1] = xmin
-        y_vals[base + 1] = ymin
-        x_vals[base + 2] = xmax
-        y_vals[base + 2] = ymin
-        x_vals[base + 3] = xmax
-        y_vals[base + 3] = ymax
-        x_vals[base + 4] = xmin
-        y_vals[base + 4] = ymax
-        group_vals[base + 1:base + 4] .= i
-    end
-
-    new_data.x = x_vals
-    new_data.y = y_vals
-    new_data.rect_group = group_vals
-
-    # Duplicate other columns for each vertex
-    for col in names(plot_data)
-        if col in [xmin_col, xmax_col, ymin_col, ymax_col]
-            continue
-        end
-        new_data[!, col] = repeat(plot_data[!, col], inner=4)
-    end
-
-    # Create points for Poly
-    new_data.points = [Point2f(x, y) for (x, y) in zip(x_vals, y_vals)]
-
-    new_aes_dict = Dict{Symbol,Pair}()
-    new_aes_dict[:points] = :points => identity
-
-    # Use rect_group for grouping individual rectangles
-    new_aes_dict[:group] = :rect_group => identity
-
-    # Copy over other aesthetics (color, fill, etc.)
-    for (k, v) in aes_dict
-        if k in [:xmin, :xmax, :ymin, :ymax]
-            continue
-        end
-        new_aes_dict[k] = v
-    end
-
-    return (new_aes_dict, args_dict, ["points"], new_data)
-end
-
 geom_rect = geom_template("geom_rect", ["xmin", "xmax", "ymin", "ymax"], :Poly;
     pre_function = handle_rect,
     special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),

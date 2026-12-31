@@ -101,6 +101,8 @@ Convert Date or DateTime values into formatted strings.
 # Examples
 
 ```julia
+using Dates
+
 labeler = label_date(format="Y-m-d")
 labeler([Date(2020, 1, 1)]) # ["2020-1-1"]
 ```
@@ -139,13 +141,21 @@ function label_log(;base=10, kwargs...)
 end
 
 """
-    label_number(;precision=2, scale=1, prefix="", suffix="", decimal_mark=".", comma_mark=",", style_positive=:none, style_negative=:hyphen, kwargs...)
+    label_comma(; kwargs...)
+
+Numbers with a comma after every three digits. This is the same as [`label_number`](@ref), and has the same arguments.
+"""
+label_comma(; kwargs...) = label_number(; kwargs...)
+
+"""
+    label_number(;accuracy=nothing, precision=2, scale=1, prefix="", suffix="", decimal_mark=".", comma_mark=",", style_positive=:none, style_negative=:hyphen, kwargs...)
 
 Format numeric values as strings with various styling options.
 
 # Arguments
 
-- `precision`: Number of decimal places.
+- `accuracy`: A number to round to, such as 0.01 for two decimal places, or 1 for none. All labels have the same number of decimal places.
+- `precision`: The largest number of decimal places, if there is no `accuracy`. Zeros at the end are not shown.
 - `scale`: Scaling factor applied to the numbers before formatting.
 - `prefix`: String to prepend to the number.
 - `suffix`: String to append to the number.
@@ -163,6 +173,7 @@ labeler([1500.12, -2000.12]) # ["1,500kg", "-2,000kg"]
 ```
 """
 function label_number(;
+    accuracy=nothing,
     precision=2,
     scale=1,
     prefix="",
@@ -191,9 +202,9 @@ function label_number(;
     end
     function labeler(value::Real)
         label = format(
-            float(scale*value);
-            precision=precision,
-            stripzeros=true,
+            isnothing(accuracy) ? float(scale*value) : float(round(scale * value / accuracy) * accuracy);
+            precision=isnothing(accuracy) ? precision : max(0, ceil(Int, -log10(accuracy) - 1e-9)),
+            stripzeros=isnothing(accuracy),
             commas=true,
             suffix=suffix,
             kwargs...
@@ -359,7 +370,7 @@ Wrap text strings to a specified width, breaking at spaces.
 
 ```julia
 labeler = label_wrap(10)
-labeler(["This is a long sentence."]) # ["This is a\nlong\nsentence."]
+labeler(["This is a long sentence."]) # ["This is a\\nlong\\nsentence."]
 ```
 """
 function label_wrap(width)
@@ -560,3 +571,12 @@ end
    @test plot_images_equal(t, m)
 end
 
+
+@testitem "accuracy of labels" begin
+    @test label_number(accuracy=0.1)([1, 2.345]) == ["1.0", "2.3"]
+    @test label_number(accuracy=1)([1.6, 1000]) == ["2", "1,000"]
+    @test label_number(accuracy=0.0001)([0.5]) == ["0.5000"]
+    @test label_percent(accuracy=1)([0.256]) == ["26%"]
+    @test label_percent(scale=1, accuracy=1)([12]) == ["12%"]
+    @test label_comma()([1500000]) == ["1,500,000"]
+end

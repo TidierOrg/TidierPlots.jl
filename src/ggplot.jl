@@ -1,33 +1,35 @@
+"""
+    ggplot(data, aes(...))
+    ggplot(data)
+    ggplot()
+
+Create a plot. The data and aesthetics that are given here are used by all layers, unless they have their own. Add layers, scales and other parts with `+`.
+
+# Arguments
+
+- `data`: a `DataFrame`, another table, or an object that [`fortify`](@ref) can convert
+- `aes(...)`: which columns are used for what, see [`aes`](@ref)
+
+# Examples
+
+```julia
+penguins = penguins_data();
+
+ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point()
+ggplot(penguins) + geom_point(@aes(bill_length_mm, bill_depth_mm, color = species))
+ggplot() + geom_point(penguins, @aes(bill_length_mm, bill_depth_mm))
+```
+"""
 function ggplot(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
+    data = pop!(args_dict, "data", nothing)
 
-    if haskey(args_dict, "data")
-        if args_dict["data"] isa DataFrame
-            plot_data = args_dict["data"]
-            delete!(args_dict, "data")
-        else
-            throw(ArgumentError("Data should be provided as a DataFrame, not as a $(typeof(args_dict["data"]))"))
-        end
-    else
-        plot_data = nothing
-    end
-
+    current = get_theme()
     GGPlot([],
         aes_dict,
-        plot_data,
-        AxisOptions(args_dict, Dict(), Dict()),
-        theme_ggplot2(),
-        nothing)
-end
-
-function ggplot(data::DataFrame, args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
-
-    GGPlot([],
-        aes_dict,
-        data,
-        AxisOptions(args_dict, Dict(), Dict()),
-        theme_ggplot2(),
+        isnothing(data) ? nothing : to_dataframe(data),
+        merge_options(current.options, AxisOptions(args_dict, Dict(), Dict())),
+        current.base,
         nothing)
 end
 

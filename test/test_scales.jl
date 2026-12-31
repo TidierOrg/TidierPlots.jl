@@ -68,3 +68,45 @@ end
     drawn = only(TidierPlots.as_GridLayout(c).content[1][2].plots)
     @test RGB.(drawn.kwargs[:color]) == colors(df.s)
 end
+
+# issue 250
+@testitem "size, linewidth, alpha and shape scales" setup=[TidierPlotsSetup, LegendSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    drawn(p) = find_axis(TidierPlots.as_GridLayout(p)).plots
+    df = DataFrame(x=1:5, y=1:5, z=[0, 25, 50, 75, 100], w=[3.1, 14.5, 16.89, 20, 41], g=string.('a':'e'))
+    p = ggplot(df, @aes(x, y))
+    sizes(q) = only(drawn(q)).kwargs[:markersize]
+
+    # areas and widths
+    by_size = p + geom_point(@aes(size = z))
+    @test sizes(by_size) ≈ [5, 12.5, 5 + 15 * sqrt(0.5), 5 + 15 * sqrt(0.75), 20]
+    @test sizes(by_size + scale_size(range=(0, 10))) == sizes(by_size + scale_size_area(max_size=10)) ≈ 10 .* sqrt.(df.z ./ 100)
+    @test sizes(by_size + scale_radius(range=(0, 10))) == [0, 2.5, 5, 7.5, 10]
+    @test sizes(p + geom_point(@aes(size = w)) + scale_size_area(max_size=10)) ≈ 10 .* sqrt.(df.w ./ 41)
+    @test sizes(by_size + scale_size_binned(range=(0, 10), breaks=[30, 60], area=false)) == [0, 0, 5, 10, 10]
+    @test sizes(p + geom_point(@aes(size = g)) + scale_size_discrete(range=(1, 5))) == 1:5
+    @test_throws "can't be used for categories" draw_ggplot(p + geom_point(@aes(size = g)) + scale_size())
+
+    # legends with round numbers
+    @test legend_of(p + geom_point(@aes(size = w))).labels == ["10", "20", "30", "40"]
+    @test legend_of(by_size + scale_size(breaks=[0, 100], labels=["low", "high"])).labels == ["low", "high"]
+    @test legend_of(by_size + scale_size_binned(breaks=[30, 60])).labels == ["0 – 30", "30 – 60", "60 – 100"]
+
+    # alpha and linewidth do not need a scale
+    see_through = p + geom_point(@aes(alpha = z))
+    @test alpha.(only(drawn(see_through)).kwargs[:color]) ≈ [0.1, 0.325, 0.55, 0.775, 1]
+    @test legend_of(see_through).title == "z"
+    @test length(legend_of(p + geom_point(@aes(alpha = g))).labels) == 5
+    @test plot_will_render(see_through + scale_alpha_binned())
+    wide = p + geom_segment(@aes(xend = x + 1, yend = y, linewidth = z))
+    @test extrema(reduce(vcat, [l.kwargs[:linewidth] for l in drawn(wide)])) == (1, 5)
+    @test legend_of(wide).labels == ["0", "25", "50", "75", "100"]
+    @test plot_will_render(wide + scale_linewidth_binned())
+
+    # shapes
+    shapes = p + geom_point(@aes(shape = g))
+    @test only(drawn(shapes + scale_shape(solid=false))).kwargs[:marker][1] == TidierPlots._shape_numbers[1]
+    binned = p + geom_point(@aes(shape = z)) + scale_shape_binned(breaks=[30, 60])
+    @test only(drawn(binned)).kwargs[:marker] == [:circle, :circle, :cross, :utriangle, :utriangle]
+    @test plot_will_render(binned)
+end

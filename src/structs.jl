@@ -17,15 +17,25 @@ struct Geom
     grouping_aes::Vector{Symbol}
 end
 
-struct FacetOptions
-    rows::Union{Symbol,Nothing}
-    cols::Union{Symbol,Nothing}
-    wrap::Union{Symbol,Nothing}
-    nrow::Union{Integer,Nothing}
-    ncol::Union{Integer,Nothing}
-    free_x::Bool
-    free_y::Bool
-    labels::Symbol
+Base.@kwdef struct FacetOptions
+    wrap::Bool = false # the variables of facet_wrap are in `cols`
+    rows::Vector = []
+    cols::Vector = []
+    nrow::Union{Integer,Nothing} = nothing
+    ncol::Union{Integer,Nothing} = nothing
+    free_x::Bool = false
+    free_y::Bool = false
+    labels::Symbol = :all # where the strips are
+    labeller::Any = nothing
+    space_x::Bool = false
+    space_y::Bool = false
+    axes::String = "margins"
+    axis_labels::String = "all"
+    strip_position::String = "top"
+    dir::String = "lt"
+    as_table::Bool = true
+    margins::Union{Bool,Vector{String}} = false
+    drop::Bool = true
 end
 
 struct GGPlot
@@ -53,4 +63,11 @@ struct GGPlotGridSpec
     byrow::Bool
     widths::Vector{Int}
     heights::Vector{Int}
+end
+
+
+# a complete theme: a theme for Makie, and changes to it
+struct GGTheme
+    base::Makie.Attributes
+    options::AxisOptions
 end

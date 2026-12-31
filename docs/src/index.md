@@ -1,117 +1,65 @@
 # TidierPlots.jl
 
-## What is TidierPlots.jl?
-TidierPlots.jl is a 100% Julia implementation of the R package [ggplot2](https://ggplot2.tidyverse.org/) powered by [Makie.jl](https://github.com/MakieOrg/Makie.jl).
+```@setup home
+using Main.ExampleData
+```
 
-`TidierPlots.jl` has three goals, which differentiate it from other plotting packages in Julia:
+## Overview
 
-1.  **Stick as closely to tidyverse syntax and behaviour as possible:** Whereas other
-    meta-packages introduce Julia-centric idioms for working with
-    plots, this package’s goal is to reimplement ggplot
-    in Julia. This currently just means that `TidierPlots.jl` gives the option for specifying `aes` with the macro `@es` to allow unquoted column references, but the use of macros may need to expand as more features are added.
+TidierPlots.jl is a 100% Julia implementation of the R package [ggplot2](https://ggplot2.tidyverse.org/), powered by [Makie.jl](https://github.com/MakieOrg/Makie.jl). It is a system for declaratively creating graphics, based on the Grammar of Graphics. You provide the data, tell TidierPlots how to map variables to aesthetics and what graphical primitives to use, and it takes care of the details.
 
-2.  **Stay as compatible as possible with Makie.jl** This package is meant
-    to be a thin wrapper around Makie's SpecApi syntax to help introduce R users to plotting in
-    Julia.
+It has three goals:
 
-3. **To Extend ggplot using julia-specific features where appropriate** as long as this does
-    not confict with the first two goals. The package aims to behave exactly like ggplot
-    unless told otherwise. Additional options and parameters that are not present in ggplot
-    may be added, but options that are present in R's ggplot should behave the way they do in R.
+1. **Stick as closely to tidyverse syntax and behaviour as possible.** Code that is written for ggplot2 should work after few changes.
+2. **Stay as compatible as possible with Makie.jl.** Plots are drawn with Makie's SpecApi, and most options of Makie can be used.
+3. **Extend ggplot2 with features of Julia where appropriate**, as long as this does not conflict with the first two goals.
 
 ## Installation
 
-For the "stable" version, access the Pkg interface by pressing `]` at the `julia>` prompt, then type `add TidierPlots`.
-
-For the development version, enter package mode, then:
-
 ```julia
-add https://github.com/TidierOrg/TidierPlots.jl.git
+# The easiest way to get TidierPlots is to install the whole Tidier.jl:
+using Pkg
+Pkg.add("Tidier")
+
+# Alternatively, install just TidierPlots:
+Pkg.add("TidierPlots")
+
+# Or the development version from GitHub:
+Pkg.add(url = "https://github.com/TidierOrg/TidierPlots.jl.git")
 ```
 
-TidierPlots will also be installed automatically if you `add Tidier`.
+## Usage
 
-## What functions does TidierPlots.jl support?
+In most cases you start with `ggplot()`, supply a dataset and aesthetic mapping (with `@aes()`). You then add on layers (like `geom_point()` or `geom_histogram()`), scales (like `scale_colour_brewer()`), faceting specifications (like `facet_wrap()`) and coordinate systems (like `coord_flip()`).
 
-TidierPlots.jl currently supports the top-level function `ggplot()`, plus:
+```@example home
+using TidierPlots
 
-Geoms:
+mpg = mpg_data()
 
-- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`
-- Points: `geom_point`, `geom_jitter`
-- Lines: `geom_path`, `geom_line`, `geom_step`, `geom_smooth`
-- Reference lines: `geom_hline`, `geom_vline`, `geom_segment`
-- Errors and ranges: `geom_errorbar`, `geom_errorbarh`, `geom_linerange`, `geom_pointrange`
-- Areas: `geom_area`, `geom_ribbon`
-- Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`
-- Contours: `geom_contour`, `geom_contour_filled`, `geom_density_2d`, `geom_density_2d_filled`
-- Shapes: `geom_tile`, `geom_rect`, `geom_polygon`
-- Text: `geom_text`, `geom_label`
-
-Makie Themes:
-
-- `theme_ggplot2()` (the default)
-- `theme_dark()`
-- `theme_black()`
-- `theme_light()`
-- `theme_minimal()`
-
-Scales:
-
-- `scale_[x|y]_[continuous|log[ |2|10]|logit|pseudolog10|sqrt|reverse]`
-- `scale_color_manual()` - set `values = c(c1, c2, c3, ...)`, accepts anything that can be parsed as a color by Colors.jl (named colors, hex values, etc.)
-- `scale_color_[discrete|continuous|binned]()` - set `palette =` a [ColorSchemes.jl palette](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/) as a string or symbol. Also accepts ColorScheme objects directly.
-- `scale_alpha`, `scale_size`, `scale_shape`, `scale_linewidth`
-
-Additional Elements:
-
-- `labs` and `lims`
-- `facet_grid` and `facet_wrap`
-
-## Display Options for Quarto, Jupyter, and Pluto.jl
-
-Use the function `TidierPlots_set(option::String, value::Bool)` to control display options. The following options are supported:
-
-- "plot_show" (default true). Enables `ggplot`-like behaviour where plots are displayed when created.
-- "plot_log" (default true). Prints a text summary of the properties of the ggplot
-
-You will likely want to disable both of these if you are working in a notebook environment. In [Pluto.jl](https://github.com/fonsp/Pluto.jl), you can get interactive plots (scroll, zoom, labels, etc.) using `WGLMakie` by including `WGLMakie.activate!()` as the first cell after your imports.
-
-## Differences from ggplot2
-
-The goal of this package is to allow you to write code that is as similar to ggplot2 code as possible. The only difference in basic usage is in the `aes()` function. TidierPlots.jl accepts two forms for aes specification, neither of which is *exactly* the same as ggplot2.
-
-- Option 1: `aes` function, julia-style columns, e.g. `aes(x = :x, y = :y)` or `aes(:x, :y)`
-- Option 2: `@aes` (or `@es`) macro, aes as in ggplot, e.g. `@aes(x = x, y = y)` or `@aes(x, y)`
-
-If you use Option 1, functions can be applied to columns with the `=>` operator to form a `Pair{Symbol, Function}`, similar to how `DataFrames.jl` functions work.
-
-```julia
-my_fn(x) = x ./ 10
-
-geom_point(aes(x = :x => my_fn))
+ggplot(mpg, @aes(displ, hwy, colour = class)) +
+    geom_point()
 ```
 
-Functions can take multiple columns as input. The following `geom_point` specification results in `x / y` (where `x` and `y` are the names of columns in a DataFrame) being plotted as the x axis of the graph:
+If you know ggplot2, read [Differences from ggplot2](differences.md). If you don't, [Get started](get_started.md) explains the parts of a plot. The [reference](reference/index.md) has all functions, in the same order as the one of ggplot2, with examples.
 
-```julia
-my_new_fn(x, y) = x ./ y
+## Display options for Quarto, Jupyter, and Pluto.jl
 
-geom_point(aes(x = [:x, :y] => my_new_fn))
-```
+`TidierPlots_set(option, value)` changes how plots are displayed:
 
-With Option 2, functions will be interpreted using `TidierData.jl`:
+- `"plot_show"` (default `true`): show plots when they are created, as in R
+- `"plot_log"` (default `true`): print a text summary of the plot
 
-```julia
-# Macro aes equivalents to the above examples
-geom_point(@aes(x = x / 10))
-geom_point(@aes(x = x / y))
-```
+You will likely want to turn both of these off in a notebook. In [Pluto.jl](https://github.com/fonsp/Pluto.jl), you can get interactive plots (scroll, zoom, labels, etc.) by including `WGLMakie.activate!()` as the first cell after your imports.
 
-## Why would I use this instead of ggplot2?
+## Learning TidierPlots
 
-**Right now, you probably wouldn't.** This package is still early in development, and is not ready for production use. However, there are a couple of advantages already and the list will hopefully get longer over time.
+There is no book about TidierPlots yet, but the ones about ggplot2 help with the ideas and most of the code:
 
-# What's Missing
+- The Data Visualization and Communication chapters in [R for Data Science](https://r4ds.hadley.nz/)
+- [The R Graphics Cookbook](https://r-graphics.org/), with recipes for common graphics
+- [ggplot2: Elegant Graphics for Data Analysis](https://ggplot2-book.org/), which describes the theory
 
-Lots! Please feel free to file an issue and/or submit a pull request to add additional ggplot-based features. If it is in ggplot, we want to add it.
+## Getting help
+
+Please [open an issue](https://github.com/TidierOrg/TidierPlots.jl/issues) if something does not work, or if something from ggplot2 is missing. If it is in ggplot2, we want to add it.

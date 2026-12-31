@@ -22,7 +22,7 @@ function boxplot_groups(aes_dict::Dict{Symbol,Pair},
     end
 
     # several aesthetics can use the same variable
-    dodge_aes = [aes for aes in factor_aes if aes_dict[aes][1] != aes_dict[main_factor_aes][1]]
+    dodge_aes = [aes for aes in factor_aes if !same_variable(plot_data, aes_dict[aes], aes_dict[main_factor_aes])]
     dodge_aes = unique(aes -> aes_dict[aes][1], dodge_aes)
 
     if length(dodge_aes) > 1
@@ -36,19 +36,12 @@ function boxplot_groups(aes_dict::Dict{Symbol,Pair},
     return (aes_dict, args_dict, required_aes, plot_data)
 end
 
-function axis_string_as_cat_array(aes_dict::Dict{Symbol,Pair},
-    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
-
-    plot_data.x = CategoricalArray(plot_data.x)
-
-    return (aes_dict, args_dict, required_aes, plot_data)
-end
-
 """
     geom_boxplot(aes(...), ...)
     geom_boxplot(plot::GGPlot, aes(...), ...)
 
-Compactly displays the distribution of continuous data.
+Compactly displays the distribution of continuous data: the median, the first and third quartiles (the box), the values
+that are at most 1.5 times the height of the box away from it (the whiskers), and all other values as points.
 
 # Arguments
 
@@ -58,48 +51,56 @@ Compactly displays the distribution of continuous data.
 
 # Required Aesthetics
 
-- `x` (integer or categorical)
-- `y` (numeric)
+- `x` (categories, or numbers)
+- `y` (numeric). The boxes are horizontal if `y` has the categories
 
 # Optional Aesthetics (see [`aes`](@ref))
 
-- `color` / `colour` (used in conjunction with `dodge`)
-- `dodge`
+- `fill`, `color` / `colour`, `group`: boxes of different groups are next to each other. With a `group`, there is one box for
+  each group if `x` is continuous
+- `dodge`: another name for `group`
 
 # Optional Arguments
 
-- `orientation=:vertical`: orientation of box (`:vertical` or `:horizontal`)
-- `width=1`
-- `gap=0.2`
-- `show_notch=false`
-- `nothchwidth=0.5`
-- `show_median=true`
-- `dodge_gap=0.03`
+- `notch=false`: draw a notch at the median. If the notches of two boxes do not overlap, the medians are probably different
+- `notchwidth=0.5`: the width of the notch, relative to the box
+- `varwidth=false`: make the width of a box proportional to the square root of the number of points
+- `staplewidth=0`: the width of the lines at the ends of the whiskers, relative to the box
+- `coef=1.5`: the length of the whiskers. Zero extends them to all of the data
+- `outliers=true`: whether outliers are shown
+- `outlier_color`, `outlier_shape`, `outlier_size`, `outlier_stroke`, `outlier_alpha`
+- `median_color`, `median_linewidth`, `whisker_color`, `whisker_linetype`, `whisker_linewidth`
+- `width`: the width of the boxes at a place on the axis, in data units (default: 0.8)
+- `dodge_gap=0.03`: the gap between boxes that are next to each other
+- `position`: "dodge" (default) or "identity"
+- `orientation`: "x" or "y", if it is not clear from the data
+- `color` / `colour`, `fill`, `alpha`, `linewidth`
 
 # Examples
 
 ```julia
 penguins = penguins_data();
 ggplot(penguins, @aes(x=species, y=bill_length_mm)) +
-    geom_boxplot()
+    geom_boxplot(notch = true, staplewidth = 0.5)
 
 ggplot(penguins, @aes(y=species, x=bill_length_mm)) +
-    geom_boxplot()
+    geom_boxplot(outlier_color = "red", outlier_shape = "square")
 
 ggplot(penguins, @aes(x=species, y=bill_length_mm, fill=sex)) +
+    geom_boxplot()
+
+# a continuous x
+ggplot(penguins, aes(x=:bill_length_mm, y=:body_mass_g, group=:bill_length_mm => (x -> round.(x ./ 5)))) +
     geom_boxplot()
 ```
 """
 geom_boxplot = geom_template("geom_boxplot", ["x", "y"], :BoxPlot;
-    pre_function=boxplot_groups,
-    post_function=axis_string_as_cat_array,
-    special_aes=Dict(
-        :fill => :color,
-        :color => :strokecolor,
-        :colour => :strokecolor
-    ))
+    pre_function=handle_boxplot,
+    post_function=compute_boxplot,
+    grouping_aes=[:strokecolor, :color, :dodge],
+    special_aes=Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor, :linewidth => :strokewidth))
 
- @testitem "geom_boxplot" setup=[TidierPlotsSetup] begin
+@testitem "geom_boxplot" setup=[TidierPlotsSetup] begin
     t = ggplot(penguins) +
         geom_boxplot(@aes(x = species, y = bill_length_mm))
 
@@ -119,7 +120,9 @@ geom_boxplot = geom_template("geom_boxplot", ["x", "y"], :BoxPlot;
       )
     )
 
-    @test plot_images_equal(t, m)
+    # the same boxes, but white
+    @test !plot_images_equal(t, m)
+    @test plot_will_render(t)
 
     ae, ar, r, d = TidierPlots.boxplot_groups(
       Dict{Symbol,Pair}(
@@ -148,3 +151,54 @@ geom_boxplot = geom_template("geom_boxplot", ["x", "y"], :BoxPlot;
     )
 
   end
+
+# issue 231
+@testitem "options of box plots" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    axis(p) = find_axis(TidierPlots.as_GridLayout(p))
+    drawn(p) = axis(p).plots
+    p = ggplot(penguins, @aes(species, body_mass_g))
+    options(args...; kwargs...) = first(drawn(p + geom_boxplot(args...; kwargs...))).kwargs
+    red(c) = RGB(Makie.to_color(c)) == RGB(1, 0, 0)
+
+    @test options(notch=true)[:show_notch]
+    @test options(staplewidth=0.5)[:whiskerwidth] == 0.5
+    @test !options(outliers=false)[:show_outliers]
+    outliers = options(outlier_colour="red", outlier_shape="square", outlier_size=4)
+    @test red(outliers[:outliercolor]) && outliers[:marker] == :rect && outliers[:markersize] == 4
+    @test RGB(Makie.to_color(options()[:color])) == RGB(1, 1, 1)
+    @test Makie.to_color(options(outlier_alpha=0.5)[:outliercolor]).alpha ≈ 0.5
+
+    # width of the boxes
+    widths = [b.kwargs[:width] for b in drawn(p + geom_boxplot(varwidth=true))]
+    counts = [count(==(s), penguins.species) for s in ("Adelie", "Chinstrap", "Gentoo")]
+    @test sort(widths) ≈ sort(0.8 .* sqrt.(counts ./ maximum(counts)))
+
+    # the color aesthetic is for all lines
+    colored = drawn(p + geom_boxplot(@aes(color = species)))
+    @test length(colored) == 3
+    @test length(unique(Makie.to_color(b.kwargs[:strokecolor]) for b in colored)) == 3
+    @test all(b -> allequal(Makie.to_color(b.kwargs[k]) for k in (:whiskercolor, :strokecolor, :mediancolor)), colored)
+
+    # a continuous x
+    q = ggplot(penguins, aes(x=:bill_length_mm, y=:body_mass_g))
+    boxes = drawn(q + geom_boxplot(aes(group=:bill_length_mm => (x -> x .> 45))))
+    @test length(boxes) == 2
+    @test !haskey(axis(q + geom_boxplot(aes(group=:species))).kwargs, :xticks)
+    @test boxes[1].args[1][1] ≈ (minimum(penguins.bill_length_mm) + 45) / 2 atol = 0.2
+    numbers = DataFrame(x=repeat([4, 6, 8], inner=5), y=1:15)
+    upright = ggplot(numbers, @aes(x, y)) + geom_boxplot()
+    @test [first(b.args[1]) for b in drawn(upright)] == [4, 6, 8]
+    @test !haskey(axis(upright).kwargs, :xticks)
+    @test first(drawn(upright)).kwargs[:width] ≈ 1.6
+    sideways = ggplot(numbers, @aes(y, x)) + geom_boxplot(orientation="y")
+    @test plot_images_equal(sideways, upright + coord_flip())
+    calculated = ggplot(penguins, aes(x=:body_mass_g => (m -> ifelse.(m .> 4000, "heavy", "light")), y=:bill_length_mm)) + geom_boxplot()
+    @test axis(calculated).kwargs[:xticks] == (1:2, ["heavy", "light"])
+
+    for g in (geom_boxplot(notch=true, notchwidth=0.3, varwidth=true), geom_boxplot(@aes(fill = sex), position=position_dodge(preserve="total")),
+        geom_boxplot(@aes(fill = sex, color = island)), geom_boxplot(coef=0, whisker_linetype="dashed", median_color="blue"))
+        @test plot_will_render(p + g)
+        @test plot_will_render(p + g + coord_flip())
+    end
+end

@@ -1,41 +1,3 @@
-"""
-    geom_ribbon(aes(...), ...)
-    geom_ribbon(plot::GGPlot, aes(...), ...)
-
-Displays a filled area between ymin and ymax.
-
-# Arguments
-
-- `plot::GGPlot` (optional): a plot object to add this geom to
-- `aes(...)`: the names of the columns in the DataFrame that will be used in the mapping
-- `...`: options that are not mapped to a column (passed to Makie.Band)
-
-# Required Aesthetics
-
-- `x`
-- `ymin`
-- `ymax`
-
-# Optional Aesthetics (see [`aes`](@ref))
-
-- `color` / `colour` (outline color)
-- `fill` (fill color)
-
-# Optional Arguments
-
-- `color` / `colour`
-- `fill`
-- `alpha`
-
-# Examples
-
-```julia
-xs = range(0, 2pi, length=30)
-df = DataFrame(x = xs, lower = sin.(xs) .- 0.5, upper = sin.(xs) .+ 0.5)
-
-ggplot(df, @aes(x = x, ymin = lower, ymax = upper)) + geom_ribbon()
-```
-"""
 function handle_ribbon(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
 
@@ -55,10 +17,48 @@ function handle_ribbon(aes_dict::Dict{Symbol,Pair},
     return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
 end
 
-geom_ribbon = geom_template("geom_ribbon", ["x", "ymin", "ymax"], :Band;
+"""
+    geom_ribbon(aes(...), ...)
+    geom_ribbon(plot::GGPlot, aes(...), ...)
+
+Displays a filled area between ymin and ymax.
+
+# Arguments
+
+- `plot::GGPlot` (optional): a plot object to add this geom to
+- `aes(...)`: the names of the columns in the DataFrame that will be used in the mapping
+- `...`: options that are not mapped to a column (passed to Makie.Band)
+
+# Required Aesthetics
+
+- `x`, `ymin` and `ymax`, or `y`, `xmin` and `xmax`
+
+# Optional Aesthetics (see [`aes`](@ref))
+
+- `color` / `colour` (outline color)
+- `fill` (fill color)
+
+# Optional Arguments
+
+- `color` / `colour`: of the outline
+- `outline_type`: which lines are drawn if there is a `color`: "both" (default), "upper", "lower" or "full"
+- `fill`
+- `alpha`
+- `orientation`: "y" for a layer along the y-axis
+
+# Examples
+
+```julia
+xs = range(0, 2pi, length=30)
+df = DataFrame(x = xs, lower = sin.(xs) .- 0.5, upper = sin.(xs) .+ 0.5)
+
+ggplot(df, @aes(x = x, ymin = lower, ymax = upper)) + geom_ribbon()
+```
+"""
+geom_ribbon = geom_template("geom_ribbon", ["x", "ymin", "ymax"], :Ribbon;
     pre_function = handle_ribbon,
-    special_aes = Dict(:fill => :color),
-    grouping_aes = [:color, :colour, :fill])
+    special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),
+    grouping_aes = [:color, :strokecolor])
 
 @testitem "geom_ribbon" setup = [TidierPlotsSetup] begin
     xs = collect(range(0, 2pi, length=30))

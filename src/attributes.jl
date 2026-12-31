@@ -3,6 +3,7 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_col" => MarkerElement,
   "geom_histogram" => MarkerElement,
   "geom_point" => MarkerElement,
+  "geom_dotplot" => MarkerElement,
   "geom_path" => LineElement,
   "geom_line" => LineElement,
   "geom_step" => LineElement,
@@ -24,6 +25,8 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_density2d" => LineElement,
   "geom_density2d_filled" => MarkerElement,
   "geom_segment" => LineElement,
+  "geom_spoke" => LineElement,
+  "geom_curve" => LineElement,
   "geom_area" => MarkerElement,
   "geom_ribbon" => MarkerElement,
   "geom_linerange" => LineElement,
@@ -40,7 +43,22 @@ const _legend_geom_elements = Dict{String,DataType}(
   "geom_jitter" => MarkerElement,
   "geom_quasirandom" => MarkerElement,
   "geom_qq" => MarkerElement,
-  "geom_bin_2d" => MarkerElement
+  "geom_bin_2d" => MarkerElement,
+  "geom_sf" => MarkerElement,
+  "geom_map" => MarkerElement,
+  "geom_hex" => MarkerElement,
+  "geom_hexagons" => MarkerElement,
+  "geom_raster" => MarkerElement,
+  "geom_beeswarm" => MarkerElement,
+  "geom_hspan" => MarkerElement,
+  "geom_vspan" => MarkerElement,
+  "geom_waterfall" => MarkerElement,
+  "geom_voronoi" => MarkerElement,
+  "geom_quantile" => LineElement,
+  "geom_arrows" => LineElement,
+  "geom_bracket" => LineElement,
+  "geom_stem" => LineElement,
+  "geom_pointline" => LineElement
 );
 
 const _legend_geom_symbols = Dict{String,Dict}(
@@ -48,6 +66,7 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_col" => Dict(:marker => :rect, :markersize => 12),
   "geom_histogram" => Dict(:marker => :rect, :markersize => 12),
   "geom_point" => Dict(:marker => :circle, :markersize => 12),
+  "geom_dotplot" => Dict(:marker => :circle, :markersize => 12),
   "geom_path" => Dict(:linestyle => nothing),
   "geom_line" => Dict(:linestyle => nothing),
   "geom_step" => Dict(:linestyle => nothing),
@@ -58,7 +77,7 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_boxplot" => Dict(:marker => :rect, :markersize => 12),
   "geom_contour" => Dict(:linestyle => nothing),
   "geom_tile" => Dict(:marker => :rect, :markersize => 12),
-  "geom_text" => Dict(:marker => :circle, :markersize => 12),
+  "geom_text" => Dict(:marker => 'a', :markersize => 16),
   "geom_label" => Dict(:marker => :rect, :markersize => 12),
   "geom_density" => Dict(:marker => :rect, :markersize => 12),
   "geom_hline" => Dict(:linestyle => nothing),
@@ -70,6 +89,8 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_density2d" => Dict(:linestyle => nothing),
   "geom_density2d_filled" => Dict(:marker => :rect, :markersize => 12),
   "geom_segment" => Dict(:linestyle => nothing),
+  "geom_spoke" => Dict(:linestyle => nothing),
+  "geom_curve" => Dict(:linestyle => nothing),
   "geom_area" => Dict(:marker => :rect, :markersize => 12),
   "geom_ribbon" => Dict(:marker => :rect, :markersize => 12),
   "geom_linerange" => Dict(:linestyle => nothing),
@@ -86,7 +107,22 @@ const _legend_geom_symbols = Dict{String,Dict}(
   "geom_jitter" => Dict(:marker => :circle, :markersize => 12),
   "geom_quasirandom" => Dict(:marker => :circle, :markersize => 12),
   "geom_qq" => Dict(:marker => :circle, :markersize => 12),
-  "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12)
+  "geom_bin_2d" => Dict(:marker => :rect, :markersize => 12),
+  "geom_sf" => Dict(:marker => :rect, :markersize => 12),
+  "geom_map" => Dict(:marker => :rect, :markersize => 12),
+  "geom_hex" => Dict(:marker => :rect, :markersize => 12),
+  "geom_hexagons" => Dict(:marker => :rect, :markersize => 12),
+  "geom_raster" => Dict(:marker => :rect, :markersize => 12),
+  "geom_beeswarm" => Dict(:marker => :circle, :markersize => 12),
+  "geom_hspan" => Dict(:marker => :rect, :markersize => 12),
+  "geom_vspan" => Dict(:marker => :rect, :markersize => 12),
+  "geom_waterfall" => Dict(:marker => :rect, :markersize => 12),
+  "geom_voronoi" => Dict(:marker => :rect, :markersize => 12),
+  "geom_quantile" => Dict(:linestyle => nothing),
+  "geom_arrows" => Dict(:linestyle => nothing),
+  "geom_bracket" => Dict(:linestyle => nothing),
+  "geom_stem" => Dict(:linestyle => nothing),
+  "geom_pointline" => Dict(:linestyle => nothing)
 );
 
 const _ggplot_to_makie = Dict{Symbol,Symbol}(
@@ -100,7 +136,9 @@ const _ggplot_to_makie = Dict{Symbol,Symbol}(
   :glowcolour => :glowcolor,
   :errorbar_direction => :direction,
   :palette => :colormap,
-  :breaks => :levels
+  :breaks => :levels,
+  :lineend => :linecap,
+  :linejoin => :joinstyle
 );
 
 
@@ -211,15 +249,22 @@ const _makie_expected_type = Dict{String,Type}(
 const _internal_geom_options = Symbol[
   :data,
   :geom_name,
+  :geographic,
+  :sf_crs,
+  :legend_geom,
   :imageticks,
   :inherit_aes,
-  :jitter_height, :jitter_width, 
+  :jitter_height, :jitter_width,
+  :key_glyph,
+  :arrow, :curve,
   :lower,
   :method,
-  :nudge_x, :nudge_y,
-  :position, :dodge_width, :position_jitter_height, :position_jitter_width, :quasirandom_width, :seed,
+  :na_rm, :nudge_x, :nudge_y,
+  :outside,
+  :position, :dodge_width, :dodge_preserve, :dodge_padding, :position_reverse, :__width, :stack_vjust, :just, :scales, :side, :quantiles, :outlier_alpha, :calculated_aes, :position_jitter_height, :position_jitter_width, :quasirandom_width, :beeswarm_spacing, :seed,
   :facet_cols, :visual, :stat_options, :axis_options, :makie_options,
   :data_range, :data_resolution, :merge_groups, :default_fill, :value_axis, :optional, :stack_rows,
+  :show_legend,
   :intercept, :slope, :sample, :se, :level, :span,
   :upper,
   :x, :x1, :x2,
@@ -238,3 +283,5 @@ const _internal_geom_options = Symbol[
 # aesthetics that should not be treated as categorical variables
 
 const _verbatim_aes = [:label, :text]
+verbatim(x::Union{Makie.LaTeXString,Makie.RichText}) = x
+verbatim(x) = string(x)

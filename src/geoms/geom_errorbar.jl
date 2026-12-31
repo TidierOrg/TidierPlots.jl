@@ -17,13 +17,13 @@ function _stat_errorbar(args_dict, plot_data, at, lo, hi)
     return p, q, out
 end
 
-function stat_errorbar(aes_dict, args_dict, required_aes, plot_data)
+function compute_errorbar(aes_dict, args_dict, required_aes, plot_data)
     p, q, out = _stat_errorbar(args_dict, plot_data, :x, :ymin, :ymax)
     out.x, out.y = p, q
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-function stat_errorbarh(aes_dict, args_dict, required_aes, plot_data)
+function compute_errorbarh(aes_dict, args_dict, required_aes, plot_data)
     p, q, out = _stat_errorbar(args_dict, plot_data, :y, :xmin, :xmax)
     out.x, out.y = q, p
     return (aes_dict, args_dict, ["x", "y"], out)
@@ -43,9 +43,7 @@ Represents data as a vertical interval.
 
 # Required Aesthetics
 
-- `x`
-- `ymin`
-- `ymax`
+- `x`, `ymin` and `ymax`, or `y`, `xmin` and `xmax` for a horizontal range
 
 # Optional Aesthetics (see [`aes`](@ref))
 
@@ -75,13 +73,13 @@ ggplot(df, @aes(x = trt, ymin = lower, ymax = upper)) +
 ```
 """
 function geom_errorbar(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbar"
     if haskey(args_dict, "width")
         # the width is in data units, which Rangebars does not support
         return build_geom(aes_dict, args_dict, ["x", "ymin", "ymax"], :LineSegments;
-            post_function=stat_errorbar, grouping_aes=[:color, :colour])
+            post_function=compute_errorbar, grouping_aes=[:color, :colour])
     end
 
     return build_geom(aes_dict, args_dict,
@@ -141,13 +139,13 @@ ggplot(df, @aes(y = trt, xmin = lower, xmax = upper)) +
 ```
 """
 function geom_errorbarh(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbarh"
     if haskey(args_dict, "width")
         # the width is in data units, which Rangebars does not support
         return build_geom(aes_dict, args_dict, ["y", "xmin", "xmax"], :LineSegments;
-            post_function=stat_errorbarh, grouping_aes=[:color, :colour])
+            post_function=compute_errorbarh, grouping_aes=[:color, :colour])
     end
     args_dict["errorbar_direction"] = :x
 

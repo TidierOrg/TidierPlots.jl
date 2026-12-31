@@ -13,6 +13,35 @@ function group_codes(df::DataFrame)
 end
 
 """
+Internal function. The transformation of an axis and its inverse, for statistics that are calculated on the scale.
+"""
+function scale_functions(args_dict, axis)
+    f = get(get(args_dict, :scales, Dict()), axis, identity)
+    inverse = Makie.inverse_transform(f)
+    return isnothing(inverse) || f === identity ? (identity, identity) : (f, inverse)
+end
+
+# the data with a column on the scale of its axis, without the values that the scale does not have
+function on_scale(plot_data, col, f)
+    f === identity && return plot_data
+    values = map(plot_data[!, col]) do v
+        try
+            Float64(f(v))
+        catch e
+            e isa DomainError ? NaN : rethrow()
+        end
+    end
+    keep = isfinite.(values)
+    if !all(keep)
+        n = count(!, keep)
+        @warn "Removed $n row$(n == 1 ? "" : "s") with values that are not on the scale of the $col axis."
+    end
+    plot_data = plot_data[keep, :]
+    plot_data[!, col] = values[keep]
+    return plot_data
+end
+
+"""
 Internal function. The edges of the bins of a histogram that covers `range`.
 """
 function bin_edges(range; bins=nothing, binwidth=nothing, center=nothing, boundary=nothing)
@@ -49,26 +78,38 @@ function bin_index(v, edges, closed="left")
     end
 end
 
-const _bin_options = [:bins, :binwidth, :center, :boundary, :closed, :normalization]
+const _bin_options = [:breaks, :bins, :binwidth, :center, :boundary, :closed, :normalization]
 
 # counts in each bin for every group: one row for each group and bin
 function bin_groups(args_dict, plot_data, range)
     opts = Dict(k => pop!(args_dict, k, nothing) for k in _bin_options)
-    edges = bin_edges(range; bins=opts[:bins], binwidth=opts[:binwidth],
+    # bins are equally wide on the scale of the axis
+    f, inverse = scale_functions(args_dict, :x)
+    if f !== identity
+        plot_data = on_scale(plot_data, :x, f)
+        range = extrema(plot_data.x)
+    end
+    bins = something(opts[:breaks], opts[:bins], Some(nothing))
+    bins isa Function && (bins = bins(inverse.(range)))
+    bins isa AbstractVector && (bins = f.(sort(bins)))
+    edges = bin_edges(range; bins=bins, binwidth=opts[:binwidth],
         center=opts[:center], boundary=opts[:boundary])
     shifted = any(!isnothing, (opts[:binwidth], opts[:center], opts[:boundary]))
     closed = something(opts[:closed], shifted ? "right" : "left")
     normalization = Symbol(something(opts[:normalization], :none))
     normalization in (:none, :pdf, :density, :probability) ||
         throw(ArgumentError("normalization should be :none, :pdf, :density or :probability, not :$normalization"))
-    codes = group_codes(plot_data)
+    codes, weights = group_codes(plot_data), row_weights(plot_data)
     widths = diff(edges)
 
     out = DataFrame[]
     for code in sort(unique(codes))
         rows = findall(==(code), codes)
         index = bin_index(plot_data.x[rows], edges, string(closed))
-        counts = Float64[count(==(i), index) for i in eachindex(widths)]
+        counts = zeros(length(widths))
+        for (i, w) in zip(index, weights[rows])
+            i > 0 && (counts[i] += w)
+        end
         total = sum(counts)
         y = normalization == :none ? counts :
             normalization == :density ? counts ./ widths :
@@ -79,10 +120,16 @@ function bin_groups(args_dict, plot_data, range)
             count=counts, density=density, ncount=counts ./ maximum(counts), ndensity=density ./ maximum(density),
             code=code, group=fill(plot_data.group[first(rows)], length(widths))))
     end
-    return reduce(vcat, out), edges
+    out = reduce(vcat, out)
+    if f !== identity
+        lo, hi = inverse.(out.x .- out.width ./ 2), inverse.(out.x .+ out.width ./ 2)
+        out.x, out.width = (lo .+ hi) ./ 2, hi .- lo
+        edges = inverse.(edges)
+    end
+    return out, edges
 end
 
-function stat_bin(aes_dict, args_dict, required_aes, plot_data)
+function compute_bin(aes_dict, args_dict, required_aes, plot_data)
     out, edges = bin_groups(args_dict, plot_data, args_dict[:data_range][:x])
     position = string(get(args_dict, :position, "stack"))
     if length(unique(out.code)) > 1
@@ -104,7 +151,7 @@ function stat_bin(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["x", "y"], select!(out, Not(:code)))
 end
 
-function stat_freqpoly(aes_dict, args_dict, required_aes, plot_data)
+function compute_freqpoly(aes_dict, args_dict, required_aes, plot_data)
     out, edges = bin_groups(args_dict, plot_data, args_dict[:data_range][:x])
     # lines start and end at zero
     first_x, last_x = edges[1] - (edges[2] - edges[1]) / 2, edges[end] + (edges[end] - edges[end-1]) / 2
@@ -118,13 +165,15 @@ function stat_freqpoly(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-function stat_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
+function compute_ecdf_steps(aes_dict, args_dict, required_aes, plot_data)
     lo, hi = args_dict[:data_range][:x]
     pad = pop!(args_dict, :pad, true) ? 0.05 * (hi - lo) : 0
-    x = sort(plot_data.x)
+    order = sortperm(plot_data.x)
+    x, w = plot_data.x[order], cumsum(row_weights(plot_data)[order])
     at = unique(x)
-    y = [searchsortedlast(x, v) / length(x) for v in at]
+    y = [w[searchsortedlast(x, v)] / w[end] for v in at]
     out = DataFrame(x=vcat(lo - pad, at, hi + pad), y=vcat(0.0, y, 1.0))
+    out.ecdf, out.n = copy(out.y), fill(length(x), nrow(out))
     out.group = fill(first(plot_data.group), nrow(out))
     get!(args_dict, :step, :post)
     return (aes_dict, args_dict, ["x", "y"], out)
@@ -136,34 +185,67 @@ function plotting_positions(n)
     return ((1:n) .- a) ./ (n + 1 - 2a)
 end
 
-function stat_qq(aes_dict, args_dict, required_aes, plot_data)
+"""
+Internal function. A function for the quantiles of the distribution of `geom_qq`. `distribution` is a type of distribution (or its name) with
+its parameters in `dparams`, a distribution, or a function.
+"""
+function quantile_function(distribution, dparams)
+    distribution isa Union{AbstractString,Symbol} && (distribution = getproperty(Distributions, Symbol(distribution)))
+    parameters = isnothing(dparams) ? () : dparams isa NamedTuple ? values(dparams) : dparams isa Union{Tuple,AbstractVector} ? Tuple(dparams) : (dparams,)
+    distribution isa Type{<:Distributions.Distribution} && (distribution = distribution(parameters...))
+    distribution isa Distributions.UnivariateDistribution && return p -> quantile(distribution, p)
+    distribution isa Function && return p -> distribution(p, parameters...)
+    throw(ArgumentError("distribution should be a distribution from Distributions.jl or a function, not $distribution"))
+end
+
+function qq_options!(args_dict)
+    f = quantile_function(something(pop!(args_dict, :distribution, nothing), Normal()), pop!(args_dict, :dparams, nothing))
+    return f, something(pop!(args_dict, :line_p, nothing), (0.25, 0.75)), something(pop!(args_dict, :fullrange, nothing), false)
+end
+
+function compute_qq(aes_dict, args_dict, required_aes, plot_data)
+    f, _ = qq_options!(args_dict)
     y = sort(Float64.(plot_data.sample))
-    out = DataFrame(x=quantile.(Normal(), plotting_positions(length(y))), y=y)
+    out = DataFrame(x=f.(plotting_positions(length(y))), y=y)
+    out.sample, out.theoretical = copy(out.y), copy(out.x)
     out.group = fill(first(plot_data.group), nrow(out))
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
-# a line through the first and third quartiles
-function stat_qq_line(aes_dict, args_dict, required_aes, plot_data)
+# a line through two quantiles, which are the first and third quartiles by default
+function compute_qq_line(aes_dict, args_dict, required_aes, plot_data)
+    f, at, fullrange = qq_options!(args_dict)
+    length(at) == 2 || throw(ArgumentError("line_p should have two probabilities"))
     y = Float64.(plot_data.sample)
-    q = quantile(y, [0.25, 0.75])
-    z = quantile.(Normal(), [0.25, 0.75])
+    q = quantile(y, collect(at))
+    z = f.(collect(at))
     slope = (q[2] - q[1]) / (z[2] - z[1])
-    ends = quantile.(Normal(), plotting_positions(length(y))[[1, end]])
-    out = DataFrame(x=ends, y=q[1] .+ slope .* (ends .- z[1]))
+    # as wide as the points of the largest group
+    sizes = pop!(args_dict, :group_sizes, length(y))
+    n = fullrange ? maximum(sizes) : length(y)
+    ends = f.(plotting_positions(n)[[1, end]])
+    out = DataFrame(x=ends, y=q[1] .+ slope .* (ends .- z[1]), slope=slope, intercept=q[1] - slope * z[1])
     out.group = fill(first(plot_data.group), 2)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
+function compute_qq_lines(aes_dict, args_dict, required_aes, plot_data)
+    args_dict[:group_sizes] = combine(groupby(plot_data, :group), nrow => :n).n
+    return by_group(compute_qq_line)(aes_dict, args_dict, required_aes, plot_data)
+end
+
 # number of rows at each location
-function stat_sum(aes_dict, args_dict, required_aes, plot_data)
-    out = combine(groupby(plot_data, propertynames(plot_data)), nrow => :markersize)
+function compute_sum(aes_dict, args_dict, required_aes, plot_data)
+    plot_data = copy(plot_data)
+    plot_data.__weight = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
+    out = combine(groupby(plot_data, setdiff(propertynames(plot_data), [:weight, :__weight])), :__weight => sum => :markersize)
     out.n = out.markersize
+    transform!(groupby(out, intersect([:group], propertynames(out))), :n => (n -> n ./ sum(n)) => :prop)
     return (aes_dict, args_dict, ["x", "y"], out)
 end
 
 # stack areas. All groups get a value at every x between their first and last one
-function stat_align(aes_dict, args_dict, required_aes, plot_data)
+function compute_align(aes_dict, args_dict, required_aes, plot_data)
     position = string(get(args_dict, :position, "stack"))
     groups = unique(plot_data.group)
     if length(groups) < 2 || !(position in ("stack", "fill"))
@@ -181,7 +263,7 @@ function stat_align(aes_dict, args_dict, required_aes, plot_data)
     top = Dict(v => 0.0 for v in at)
     out = DataFrame[]
     # the last group is at the bottom
-    for g in sort(groups; by=g -> -codes[g])
+    for g in sort(groups; by=g -> get(args_dict, :position_reverse, false) ? codes[g] : -codes[g])
         d = sort(plot_data[isequal.(plot_data.group, g), :], :x)
         xs = [v for v in at if first(d.x) <= v <= last(d.x)]
         y = [interpolate(d, v) for v in xs]
@@ -208,7 +290,7 @@ function _rectangles(x, y, w, h)
             zip(x, w isa AbstractVector ? w : fill(w, length(x)), y, h isa AbstractVector ? h : fill(h, length(y)))]
 end
 
-function stat_tile(aes_dict, args_dict, required_aes, plot_data)
+function compute_tile(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     out = discrete_to_position!(copy(plot_data), :x, ticks)
     out = discrete_to_position!(out, :y, ticks)
@@ -221,30 +303,43 @@ function stat_tile(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["points"], select!(out, Not(intersect([:x, :y, :width, :height], propertynames(out)))))
 end
 
-function stat_bin_2d(aes_dict, args_dict, required_aes, plot_data)
+# the same counts as shares, and relative to the highest one
+function count_variables!(out)
+    out.density = out.count ./ sum(out.count)
+    out.ncount = out.count ./ maximum(out.count)
+    out.ndensity = out.density ./ maximum(out.density)
+    return out
+end
+
+function compute_bin_2d(aes_dict, args_dict, required_aes, plot_data)
     bins, binwidth = pop!(args_dict, :bins, 30), pop!(args_dict, :binwidth, nothing)
     each(v, i) = v isa Union{Tuple,AbstractVector} ? v[i] : v
+    scales = (scale_functions(args_dict, :x), scale_functions(args_dict, :y))
+    plot_data = on_scale(on_scale(plot_data, :x, scales[1][1]), :y, scales[2][1])
     edges = map(enumerate((:x, :y))) do (i, col)
-        r = args_dict[:data_range][col]
+        r = scales[i][1].(args_dict[:data_range][col])
         isnothing(binwidth) ? bin_edges(r; bins=each(bins, i)) : bin_edges(r; binwidth=each(binwidth, i), boundary=0)
     end
     ix = bin_index(plot_data.x, edges[1], isnothing(binwidth) ? "left" : "right")
     iy = bin_index(plot_data.y, edges[2], isnothing(binwidth) ? "left" : "right")
-    e, f = edges
+    # the bins are equally wide on the scales
+    e, f = scales[1][2].(edges[1]), scales[2][2].(edges[2])
     # with a fill, every group has its own bins, which show the fill instead of the count
     if hasproperty(plot_data, :color) && _is_discrete(plot_data.color)
         cells = unique(DataFrame(i=ix, j=iy, color=plot_data.color, group=plot_data.group))
         cells.points = [Rect2f(e[i], f[j], e[i+1] - e[i], f[j+1] - f[j]) for (i, j) in zip(cells.i, cells.j)]
         return (aes_dict, args_dict, ["points"], select!(cells, Not([:i, :j])))
     end
-    counts = Dict{Tuple{Int,Int},Int}()
-    for k in zip(ix, iy)
-        counts[k] = get(counts, k, 0) + 1
+    weights = hasproperty(plot_data, :weight) ? plot_data.weight : ones(Int, nrow(plot_data))
+    counts = Dict{Tuple{Int,Int},eltype(weights)}()
+    for (k, w) in zip(zip(ix, iy), weights)
+        counts[k] = get(counts, k, 0) + w
     end
     cells = sort(collect(keys(counts)))
     out = DataFrame(
         points=[Rect2f(e[i], f[j], e[i+1] - e[i], f[j+1] - f[j]) for (i, j) in cells],
         color=[counts[k] for k in cells], count=[counts[k] for k in cells], group=1)
+    count_variables!(out)
     return (aes_dict, args_dict, ["points"], out)
 end
 
@@ -256,6 +351,9 @@ function dodged(plot_data, at, args_dict, ticks, width)
         groups = position_groups(out)
         n = maximum(length(unique(groups[out[!, at] .== v])) for v in unique(out[!, at]))
         options = Dict{Any,Any}("position" => "dodge", "dodge_width" => get(args_dict, :dodge_width, width))
+        for k in (:dodge_preserve, :position_reverse)
+            haskey(args_dict, k) && (options[string(k)] = args_dict[k])
+        end
         out = apply_position!(out, options, :Rangebars, ticks)
         args_dict[:position] = "identity"
         width /= n
@@ -263,7 +361,7 @@ function dodged(plot_data, at, args_dict, ticks, width)
     return out, width
 end
 
-function stat_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
+function compute_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     w = pop!(args_dict, :width, 0.9 * args_dict[:data_resolution][:x])
     out, w = dodged(plot_data, :x, args_dict, ticks, w)
@@ -271,7 +369,7 @@ function stat_crossbar_box(aes_dict, args_dict, required_aes, plot_data)
     return (aes_dict, args_dict, ["points"], select!(out, Not(intersect([:x, :y, :ymin, :ymax], propertynames(out)))))
 end
 
-function stat_crossbar_middle(aes_dict, args_dict, required_aes, plot_data)
+function compute_crossbar_middle(aes_dict, args_dict, required_aes, plot_data)
     ticks = get!(args_dict, :axis_options, Dict{Symbol,Any}())
     w = pop!(args_dict, :width, 0.9 * args_dict[:data_resolution][:x])
     middle, w = dodged(plot_data, :x, args_dict, ticks, w)
@@ -294,10 +392,10 @@ end
 
     args = Dict{Symbol,Any}(:data_range => Dict(:x => (0.0, 4.0)), :bins => 2)
     df = DataFrame(x=[0.0, 1, 3, 4], color=["b", "b", "a", "b"], group=["b", "b", "a", "b"])
-    _, _, _, out = TidierPlots.stat_bin(Dict(), copy(args), ["x"], df)
+    _, _, _, out = TidierPlots.compute_bin(Dict(), copy(args), ["x"], df)
     @test out.y == [0, 1, 2, 1] # "a" and then "b", in the same bins
     @test out.stack == [1, 1, 2, 2]
     args[:normalization] = :pdf
-    _, _, _, out = TidierPlots.stat_bin(Dict(), args, ["x"], df)
+    _, _, _, out = TidierPlots.compute_bin(Dict(), args, ["x"], df)
     @test sum(out.y[1:2]) * 2 ≈ 1
 end

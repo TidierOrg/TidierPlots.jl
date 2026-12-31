@@ -114,7 +114,7 @@ end
     geom_vline(aes(...), ...)
     geom_vline(plot::GGPlot, aes(...), ...)
 
-Plot a horizontal line at the given y-intercept(s).
+Plot a vertical line at the given x-intercept(s).
 
 # Arguments
 

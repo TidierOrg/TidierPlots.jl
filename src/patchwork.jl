@@ -23,19 +23,43 @@ end
 # + -> side by side
 function Base.:+(args::Union{GGPlot,GGPlotGrid,GGPlotGridSpec}...)
     if any(isa.(args, GGPlotGridSpec))
-        return add_gridspec(args...)
+        return remember_plot(add_gridspec(args...))
     else
-        return combine_plots(hcat, args...)
+        return remember_plot(combine_plots(hcat, args...))
     end
 end
 
 # | -> side by side
-Base.:|(args::Union{GGPlot,GGPlotGrid}...) = combine_plots(hcat, args...)
+Base.:|(args::Union{GGPlot,GGPlotGrid}...) = remember_plot(combine_plots(hcat, args...))
 
 # / -> p1 above p2
-Base.:/(args::Union{GGPlot,GGPlotGrid}...) = combine_plots(vcat, args...)
+Base.:/(args::Union{GGPlot,GGPlotGrid}...) = remember_plot(combine_plots(vcat, args...))
 
 # Define plot layout
+"""
+    plot_layout(; ncol, nrow, byrow = false, widths, heights)
+
+Arrange several plots in a grid, as in the R package patchwork. Without `plot_layout`, `a + b` and `a | b` put plots side by side, and `a / b` puts them on top of each other.
+
+# Arguments
+
+- `ncol`, `nrow`: number of columns and rows. The default is a grid that is close to square
+- `byrow`: `true` to fill the rows first, `false` to fill the columns first
+- `widths`, `heights`: relative sizes of the columns and rows
+
+# Examples
+
+```julia
+penguins = penguins_data();
+p1 = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point();
+p2 = ggplot(penguins, @aes(species)) + geom_bar();
+p3 = ggplot(penguins, @aes(body_mass_g)) + geom_histogram();
+
+p1 + p2
+(p1 | p2) / p3
+p1 + p2 + p3 + plot_layout(ncol = 2, widths = [2, 1])
+```
+"""
 function plot_layout(; ncol=0, nrow=0, byrow=false, widths=Int[], heights=Int[])
     return GGPlotGridSpec(ncol, nrow, byrow, widths, heights)
 end

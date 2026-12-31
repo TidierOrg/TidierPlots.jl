@@ -87,8 +87,8 @@ end
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm))
     @test plot_will_render(p + geom_density_2d(breaks=5))
     for option in (:breaks, :levels)
-        contour = only(layers(p + geom_density_2d(; option => [0.001, 0.005, 0.01]), :Contour))
-        @test contour.kwargs[:levels] == [0.001, 0.005, 0.01]
+        contours = layers(p + geom_density_2d(; option => [0.001, 0.005, 0.01]), :Lines)
+        @test length(unique(Makie.to_color(l.kwargs[:color]) for l in contours)) == 3
     end
     tiles = ggplot(DataFrame(x=1:3, y=1:3, z=1:3), aes(x=:x, y=:y, z=:z))
     @test plot_will_render(tiles + geom_tile(colormap=ColorSchemes.thermal, colorscale=log10))
@@ -101,7 +101,7 @@ end
 
 @testitem "issues 191 and 213 regression check" setup=[TidierPlotsSetup, IssueSetup] begin
     p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point(alpha=0.5)
-    for (smooth, bands) in (geom_smooth() => 0, geom_smooth(se=true) => 3,
+    for (smooth, bands) in (geom_smooth(se=false) => 0, geom_smooth(se=true) => 3,
         geom_smooth(method="lm") => 3, geom_smooth(method="lm", se=false) => 0)
         lines = layers(p + smooth, :Lines)
         @test length(lines) == 3
@@ -177,6 +177,106 @@ end
     x = only(layers(p, :Scatter)).args[1]
     @test tick_labels(p, extrema(x)...) == ["2020-01-01", "2020-01-03", "2020-01-05", "2020-01-07", "2020-01-09"]
     # curves are calculated correctly this far from zero
-    line = only(layers(p + geom_smooth(), :Lines))
+    line = only(layers(p + geom_smooth(se=false), :Lines))
     @test line.args[2] ≈ range(1, 10, length=200) rtol = 1e-6
+end
+
+# issue 236
+@testitem "calculations in segments, rectangles and polygons" setup=[TidierPlotsSetup] begin
+    first_axis(x) = x isa Makie.BlockSpec ? x : first_axis(x.content[1][2])
+    drawn(p) = first_axis(TidierPlots.as_GridLayout(p)).plots
+    df = DataFrame(x=[1, 2], y=[1.0, 3.0], g=["a", "b"])
+
+    s = only(drawn(ggplot(df, @aes(x = x, y = y)) + geom_segment(@aes(xend = x + 0.5, yend = y * 2))))
+    @test s.args[1] == [1, 1.5, 2, 2.5]
+    @test s.args[2] == [1, 2, 3, 6]
+    @test length(drawn(ggplot(df, @aes(x = x, y = y)) + geom_segment(@aes(xend = x + y, yend = x, color = g)))) == 2
+
+    r = drawn(ggplot(df, @aes(xmin = x, xmax = x + 1, ymin = y - 1, ymax = x + y, fill = g)) + geom_rect())
+    @test length(r) == 2
+    @test r[1].args[1] == Point2f[(1, 0), (2, 0), (2, 2), (1, 2)]
+
+    corners = DataFrame(x=[0, 1, 0.5], y=[0, 0, 1])
+    t = only(drawn(ggplot(corners, @aes(x = x * 2, y = x + y)) + geom_polygon()))
+    @test t.args[1] == Point2f[(0, 0), (2, 1), (1, 1.5)]
+end
+
+# issue 241
+@testitem "aesthetics of ggplot, titles and tables" setup=[TidierPlotsSetup] begin
+    find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
+    axis(p) = find_axis(TidierPlots.as_GridLayout(p))
+    title(p, k=:ylabel) = get(axis(p).kwargs, k, nothing)
+    legend_title(p) = TidierPlots.as_GridLayout(p).content[2][2].content[1][2].kwargs[:entrygroups][1][1]
+
+    # positional aesthetics
+    named = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_point()
+    @test plot_images_equal(ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point(), named)
+    @test plot_images_equal(ggplot(penguins, aes(:bill_length_mm, :bill_depth_mm)) + geom_point(), named)
+    @test_throws ArgumentError ggplot(penguins, @aes(species, sex, island))
+
+    # titles of calculations and constants
+    p = ggplot(penguins, @aes(x = bill_length_mm / bill_depth_mm, y = body_mass_g))
+    @test title(p + geom_point(), :xlabel) == "bill_length_mm / bill_depth_mm"
+    @test title(ggplot(penguins, aes(x=:species, y=:body_mass_g => (v -> v ./ 1000))) + geom_point()) == "body_mass_g"
+    @test title(ggplot(penguins, @aes(x = "", y = body_mass_g)) + geom_point(), :xlabel) == "x"
+    @test legend_title(p + geom_point(@aes(color = "all"))) == "color"
+    @test legend_title(p + geom_point(@aes(color = string(island)))) == "string(island)"
+
+    # titles of values that are calculated by the geom
+    @test title(ggplot(penguins, @aes(species)) + geom_bar()) == "count"
+    @test title(ggplot(penguins, @aes(y = species)) + geom_bar(), :xlabel) == "count"
+    @test title(ggplot(penguins, @aes(y = species)) + geom_bar()) == "species"
+    @test title(ggplot(penguins, @aes(species)) + geom_bar(@aes(y = after_stat(prop)))) == "prop"
+    @test title(ggplot(penguins, @aes(body_mass_g, after_stat(density))) + geom_histogram()) == "density"
+    @test title(ggplot(penguins, @aes(body_mass_g)) + geom_density()) == "density"
+    @test title(ggplot(penguins, @aes(species)) + geom_bar() + labs(y = "n")) == "n"
+
+    # any table
+    nt = (x=[1, 2], y=[3, 4])
+    from_df = ggplot(DataFrame(nt), @aes(x, y)) + geom_point()
+    @test plot_images_equal(ggplot(nt, @aes(x, y)) + geom_point(), from_df)
+    @test plot_images_equal(ggplot(data=nt) + geom_point(@aes(x, y)) + labs(x="x", y="y"), from_df)
+    @test plot_images_equal(ggplot() + geom_point(nt, @aes(x, y)) + labs(x="x", y="y"), from_df)
+end
+
+# issue 236 - calculations in geom_segment and geom_rect
+
+@testitem "issue 236 regression check" setup=[TidierPlotsSetup, IssueSetup] begin
+    cars = DataFrame(wt=[2.0, 3.0], mpg=[20.0, 15.0], hp=[100.0, 150.0])
+    start = ggplot(cars, @aes(x = wt, y = mpg))
+    ends = ([2.0, 2.1, 3.0, 3.1], [20.0, 20.0, 15.0, 15.0])
+    for mapping in (@aes(xend = wt + 0.1, yend = mpg),
+                    aes(xend = :wt => (x -> x .+ 0.1), yend = :mpg),
+                    aes(xend = [:wt] => (x -> x .+ 0.1), yend = :mpg))
+        segs = only(layers(start + geom_segment(mapping), :LineSegments))
+        @test collect(segs.args[1]) == ends[1]
+        @test collect(segs.args[2]) == ends[2]
+    end
+    # a calculation can use more than one column, and can also be the start of the segment
+    both = only(layers(start + geom_segment(@aes(xend = wt + hp / 100, yend = mpg)), :LineSegments))
+    @test collect(both.args[1]) == [2.0, 3.0, 3.0, 4.5]
+    moved = only(layers(ggplot(cars, @aes(x = wt + 0.1, y = mpg, xend = wt, yend = mpg)) + geom_segment(), :LineSegments))
+    @test collect(moved.args[1]) == [2.1, 2.0, 3.1, 3.0]
+
+    df = DataFrame(x=[0.0, 1.0], y=[0.0, 1.0])
+    corners = [[Point2f(0, 0), Point2f(1, 0), Point2f(1, 1), Point2f(0, 1)],
+               [Point2f(1, 1), Point2f(2, 1), Point2f(2, 2), Point2f(1, 2)]]
+    for mapping in (@aes(xmin = x, xmax = x + 1, ymin = y, ymax = y + 1),
+                    aes(xmin = :x, xmax = :x => (v -> v .+ 1), ymin = :y, ymax = :y => (v -> v .+ 1)))
+        rects = layers(ggplot(df) + geom_rect(mapping), :Poly)
+        @test length(rects) == 2
+        @test collect(rects[1].args[1]) == corners[1]
+        @test collect(rects[2].args[1]) == corners[2]
+    end
+    # a calculation has to return one value for each row, as in the other geoms
+    short = v -> v[1:1]
+    long = v -> vcat(v, v)
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        start + geom_segment(aes(xend = :wt => short, yend = :mpg)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        start + geom_segment(aes(xend = :wt => long, yend = :mpg)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        ggplot(df) + geom_rect(aes(xmin = :x, xmax = :x => short, ymin = :y, ymax = :y)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        ggplot(df) + geom_rect(aes(xmin = :x, xmax = :x => long, ymin = :y, ymax = :y)))
 end

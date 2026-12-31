@@ -43,7 +43,7 @@ const _described_with = Dict{Symbol,Any}(
     :stat_density_2d_filled => [:stat_density2d_filled],
     :stat_sf_coordinates => [:geom_sf_text, :geom_sf_label],
     :stat_summary_2d => [:stat_summary2d],
-    :theme_gray => [:theme_grey],
+    :theme_gray => [:theme_grey, :theme_bw, :theme_linedraw, :theme_classic, :theme_void, :theme_test],
     :theme_sub_axis => [[Symbol(:theme_sub_axis_, k) for k in (:x, :y, :top, :bottom, :left, :right)];
         [Symbol(:theme_sub_, k) for k in (:legend, :panel, :plot, :strip)]],
     :vars => [Symbol("@vars")])

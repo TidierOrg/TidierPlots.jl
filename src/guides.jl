@@ -135,7 +135,7 @@ const _guide_names = merge(_scale_names, Dict(k => k for k in (:marker, :linesty
 
 Choose how scales are explained: with a "legend", a "colorbar", "bins", "colorsteps", or "none" of these. Functions such as
 [`guide_legend`](@ref) and [`guide_colorbar`](@ref) have more options. `x` and `y` have axes instead, which are "axis",
-"axis_logticks", "none" or a [`guide_axis`](@ref).
+`"axis_logticks"`, `"none"` or a [`guide_axis`](@ref).
 
 # Examples
 

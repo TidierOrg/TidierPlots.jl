@@ -71,12 +71,12 @@ variables, and all combinations of the variables exist in the data. If you have 
 
 - `rows`, `cols`: the variables of the rows and the columns: a column, several in a vector or [`vars`](@ref), or a formula for both such
   as `@formula(year ~ drv)`. Use a zero in formulas for a side without variables: `@formula(0 ~ drv)`
-- `scales`: are the scales the same in all panels ("fixed", the default) or "free", "free_x", "free_y"?
-- `space`: "free_x", "free_y" or "free" make the size of panels proportional to the length of their free axes
+- `scales`: are the scales the same in all panels (`"fixed"`, the default) or `"free"`, `"free_x"`, `"free_y"`?
+- `space`: `"free_x"`, `"free_y"` or `"free"` make the size of panels proportional to the length of their free axes
 - `switch`: move the labels from their default "top and right" to the bottom ("x"), the left ("y"), or "both"
-- `axes`: with fixed scales, axes are only drawn at the edges ("margins", the default). "all_x", "all_y" and "all" also draw them
+- `axes`: with fixed scales, axes are only drawn at the edges (`"margins"`, the default). `"all_x"`, `"all_y"` and `"all"` also draw them
   between panels
-- `axis_labels`: which of these axes have labels: "all" (default), "all_x", "all_y", or "margins"
+- `axis_labels`: which of these axes have labels: `"all"` (default), `"all_x"`, `"all_y"`, or `"margins"`
 - `as_table`: whether the last row is at the bottom (`true`, the default) or the top
 - `margins`: `true` adds panels with all of the data for every row and column. The names of variables do this only for these
 - `drop`: whether levels of categorical data are left out if they are not used. The default is `true`
@@ -145,13 +145,13 @@ end
   with the direction: "rt" starts at the top right and goes to the left
 - `as_table`: with `false`, "h" starts at the bottom and "v" at the right
 - `strip_position`: the side of the labels: "top" (default), "bottom", "left" or "right"
-- `space`: "free_x" makes the width of panels proportional to the length of their free axes, and places them in one row. "free_y" does
+- `space`: `"free_x"` makes the width of panels proportional to the length of their free axes, and places them in one row. `"free_y"` does
   this for the height, in one column
-- `axes`: with fixed scales, axes are only drawn at the edges ("margins", the default). "all_x", "all_y" and "all" also draw them
+- `axes`: with fixed scales, axes are only drawn at the edges (`"margins"`, the default). `"all_x"`, `"all_y"` and `"all"` also draw them
   between panels
-- `axis_labels`: which of these axes have labels: "all" (default), "all_x", "all_y", or "margins"
+- `axis_labels`: which of these axes have labels: `"all"` (default), `"all_x"`, `"all_y"`, or `"margins"`
 - `drop`: whether combinations and levels that are not in the data are left out. The default is `true`
-- `scales`: are the scales the same in all panels ("fixed", the default) or "free", "free_x", "free_y"?
+- `scales`: are the scales the same in all panels (`"fixed"`, the default) or `"free"`, `"free_x"`, `"free_y"`?
 - `labeller`: how the labels are written: [`label_value`](@ref) (default), [`label_both`](@ref label_value), [`label_context`](@ref label_value),
   [`label_wrap_gen`](@ref), a `Dict`, a function, or [`labeller`](@ref) to use a different one for each variable
 

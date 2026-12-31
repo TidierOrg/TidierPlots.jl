@@ -75,12 +75,12 @@ function simplify_layer(l::LayerSpec, ranges)
     elseif v in (:Heatmap, :Image)
         x, y, z = a
         ends(q, n) = q isa Tuple || length(q) == 2 && n != 2 ? collect(range(q[1], q[2]; length=n + 1)) :
-                     length(q) == n + 1 ? collect(q) : (r = resolution(q) / 2; [q[1] - r; q .+ r])
+                     length(q) == n + 1 ? collect(q) : (r = value_spacing(q) / 2; [q[1] - r; q .+ r])
         if z isa AbstractMatrix
             ex, ey = ends(x, size(z, 1)), ends(y, size(z, 2))
             shapes = [_corners(ex[i], ex[i+1], ey[j], ey[j+1]) for j in axes(z, 2) for i in axes(z, 1)]
         else
-            rx, ry = resolution(x) / 2, resolution(y) / 2
+            rx, ry = value_spacing(x) / 2, value_spacing(y) / 2
             shapes = [_corners(p - rx, p + rx, q - ry, q + ry) for (p, q) in zip(x, y)]
         end
         return polygons(shapes, merge(options(:Poly), Dict{Symbol,Any}(:color => vec(z))))

@@ -205,7 +205,7 @@ function bar_rectangles(l::LayerSpec)
     x, y = Float64.(l.args[1]), Float64.(l.args[2])
     k = l.kwargs
     w = get(k, :width, nothing)
-    w = (w isa Real ? w : resolution(x)) * (1 - get(k, :gap, 0.2))
+    w = (w isa Real ? w : value_spacing(x)) * (1 - get(k, :gap, 0.2))
     lo, hi = zeros(length(y)), copy(y)
     if haskey(k, :stack)
         tops = Dict{Tuple{Float64,Bool},Float64}()

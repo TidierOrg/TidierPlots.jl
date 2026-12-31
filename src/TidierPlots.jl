@@ -56,6 +56,7 @@ include("convert.jl")
 include("coords.jl")
 include("bend.jl")
 include("coord_options.jl")
+include("cut.jl")
 include("polar.jl")
 include("contours.jl")
 include("dates.jl")
@@ -167,6 +168,7 @@ export theme_sub_legend, theme_sub_panel, theme_sub_plot, theme_sub_strip
 # functions
 
 export draw_ggplot, ggplot, ggsave
+export cut_interval, cut_number, cut_width, resolution
 export last_plot, get_last_plot, set_last_plot
 export TidierPlots_set
 export @aes, @es, aes, after_stat, after_scale, stage, from_theme

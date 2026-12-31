@@ -57,7 +57,7 @@ function run_post_function(f, aes_dict, args_dict, required_aes, aes_df)
     for col in intersect([:x, :y], propertynames(aes_df))
         v = aes_df[!, col]
         nonmissingtype(eltype(v)) <: Number && (ranges[col] = extrema(v))
-        steps[col] = _is_discrete(v) ? 1.0 : nonmissingtype(eltype(v)) <: Number ? resolution(v) : 1.0
+        steps[col] = _is_discrete(v) ? 1.0 : nonmissingtype(eltype(v)) <: Number ? value_spacing(v) : 1.0
     end
     for col in setdiff(propertynames(aes_df), [:group, :facet, :text])
         v = aes_df[!, col]

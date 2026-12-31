@@ -143,7 +143,7 @@ const _x_positions = [:x, :xmin, :xmax]
 const _y_positions = [:y, :ymin, :ymax, :lower, :upper]
 
 # smallest distance between two different values, or 1 if there is only one
-function resolution(v)
+function value_spacing(v)
     u = sort(unique(skipmissing(v)))
     length(u) < 2 && return 1.0
     return Float64(minimum(diff(u)))
@@ -210,7 +210,7 @@ function jitter!(df, args_dict, ticks)
     for (col, key) in ((:x, "position_jitter_width"), (:y, "position_jitter_height"))
         hasproperty(df, col) || continue
         discrete_to_position!(df, col, ticks)
-        amount = get(args_dict, key, 0.4 * resolution(df[!, col]))
+        amount = get(args_dict, key, 0.4 * value_spacing(df[!, col]))
         df[!, col] = df[!, col] .+ (2 .* rand(rng, nrow(df)) .- 1) .* amount
     end
     return df
@@ -256,16 +256,16 @@ function place_bars!(df, args_dict, ticks)
     if just != 0.5
         # to the left or right of the place on the axis
         discrete_to_position!(df, at, ticks)
-        w = hasproperty(df, :width) ? df.width : get(args_dict, "width", resolution(df[!, at]))
+        w = hasproperty(df, :width) ? df.width : get(args_dict, "width", value_spacing(df[!, at]))
         w = w .* (1 - get(args_dict, "gap", 0.2))
-        haskey(args_dict, "width") || hasproperty(df, :width) || (args_dict["width"] = resolution(df[!, at]))
+        haskey(args_dict, "width") || hasproperty(df, :width) || (args_dict["width"] = value_spacing(df[!, at]))
         df[!, at] = df[!, at] .+ w .* (0.5 - just)
         moved || (df.__width = w isa AbstractVector ? w : fill(w, nrow(df)))
     end
     moved || return df
 
     discrete_to_position!(df, at, ticks)
-    width = hasproperty(df, :width) ? df.width : get(args_dict, "width", resolution(df[!, at]))
+    width = hasproperty(df, :width) ? df.width : get(args_dict, "width", value_spacing(df[!, at]))
     width = width .* (1 - get(args_dict, "gap", 0.2))
     dodge = df.dodge isa AbstractVector{<:Number} || df.dodge isa CategoricalArray ? df.dodge : CategoricalArray(df.dodge)
     k, n = dodge_places(df, df[!, at], dodge isa CategoricalArray ? levelcode.(dodge) : dodge, args_dict)
@@ -287,7 +287,7 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
     elseif position in ("dodge", "jitterdodge") && !(visual in (:BoxPlot, :Violin, :RainClouds)) && hasproperty(df, :x)
         discrete_to_position!(df, :x, ticks)
         width = get(args_dict, "dodge_width", nothing)
-        width = isnothing(width) ? 0.9 * resolution(df.x) : width
+        width = isnothing(width) ? 0.9 * value_spacing(df.x) : width
         k, n = dodge_places(df, df.x, position_groups(df), args_dict)
         shift = width .* ((k .- 0.5) ./ n .- 0.5)
         for col in intersect(_x_positions, propertynames(df))
@@ -303,7 +303,7 @@ function apply_position!(df::DataFrame, args_dict::Dict, visual::Symbol, ticks::
         at, along = _is_discrete(df.y) && !_is_discrete(df.x) ? (:y, :x) : (:x, :y)
         discrete_to_position!(df, along, ticks)
         discrete_to_position!(df, at, ticks)
-        amount = get(args_dict, "quasirandom_width", 0.4 * resolution(df[!, at]))
+        amount = get(args_dict, "quasirandom_width", 0.4 * value_spacing(df[!, at]))
         groups = fill(1, nrow(df))
         if haskey(args_dict, "dodge_width") && at == :x
             groups = position_groups(df)
@@ -359,7 +359,7 @@ end
     @test a.y == df.y
     @test all(abs.(a.x .- [1, 1, 2, 2]) .<= 0.1)
 
-    @test TidierPlots.resolution([3, 1, 1.5]) == 0.5
+    @test TidierPlots.value_spacing([3, 1, 1.5]) == 0.5
     @test plot_will_render(ggplot(penguins, @aes(x = species, y = bill_length_mm, color = sex)) +
                            geom_point(position="dodge"))
 end

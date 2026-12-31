@@ -58,7 +58,7 @@ function parse_mapping(expr)
         return :(stage_mapping($(isnothing(start) ? nothing : parse_mapping(start)); $(options...)))
     end
     # calculations need a name to be parsed
-    parsed = TidierData.parse_tidy(Expr(:(=), :value, expr))
+    parsed = TidierData.parse_tidy(Expr(:(=), :value, keep_whole(expr)))
     parsed.args[2] isa QuoteNode && return :($(parsed.args[2]) => identity)
     # the title is what was written, without the changes that make it work on columns
     return :($(parsed.args[2]) => Labelled($(parsed.args[3].args[2]), $(string(expr))))

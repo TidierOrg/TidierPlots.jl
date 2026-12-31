@@ -33,4 +33,4 @@ ggplot(mtcars, @aes(mpg, wt)) + geom_point(@aes(colour = cyl)) + expand_limits(c
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [expand_limits](https://ggplot2.tidyverse.org/reference/expand_limits.html)
+ggplot2 reference: [`expand_limits`](https://ggplot2.tidyverse.org/reference/expand_limits.html)

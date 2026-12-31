@@ -55,4 +55,4 @@ ggplot(diamonds, @aes(carat, after_stat(count), fill = cut)) + geom_density(posi
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_density](https://ggplot2.tidyverse.org/reference/geom_density.html)
+ggplot2 reference: [`geom_density`](https://ggplot2.tidyverse.org/reference/geom_density.html)

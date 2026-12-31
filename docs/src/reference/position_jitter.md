@@ -20,7 +20,7 @@ Jittering is useful when you have a discrete position, and a relatively small nu
 ggplot(mtcars, @aes(string(am), string(vs))) + geom_point(position = "jitter")
 ```
 
-But the default amount of jittering may too much. Use position_jitter() to control the amount and the seed:
+But the default amount of jittering may too much. Use `position_jitter()` to control the amount and the seed:
 
 ```@example position_jitter
 ggplot(mtcars, @aes(string(am), string(vs))) + geom_point(position = position_jitter(width = 0.1, height = 0.1, seed = 1))
@@ -28,4 +28,4 @@ ggplot(mtcars, @aes(string(am), string(vs))) + geom_point(position = position_ji
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [position_jitter](https://ggplot2.tidyverse.org/reference/position_jitter.html)
+ggplot2 reference: [`position_jitter`](https://ggplot2.tidyverse.org/reference/position_jitter.html)

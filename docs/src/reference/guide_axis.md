@@ -37,4 +37,4 @@ ggplot(mpg, @aes(displ, hwy)) + geom_point() +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_axis](https://ggplot2.tidyverse.org/reference/guide_axis.html)
+ggplot2 reference: [`guide_axis`](https://ggplot2.tidyverse.org/reference/guide_axis.html)

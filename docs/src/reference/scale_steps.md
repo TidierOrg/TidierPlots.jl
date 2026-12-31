@@ -31,4 +31,4 @@ p + scale_colour_stepsn(colours = ["darkgreen", "yellow", "white"])
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_steps](https://ggplot2.tidyverse.org/reference/scale_steps.html)
+ggplot2 reference: [`scale_steps`](https://ggplot2.tidyverse.org/reference/scale_steps.html)

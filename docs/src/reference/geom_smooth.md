@@ -49,4 +49,4 @@ ggplot(mpg, @aes(displ, hwy)) + geom_point() + geom_smooth(span = 0.8) + facet_w
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_smooth](https://ggplot2.tidyverse.org/reference/geom_smooth.html)
+ggplot2 reference: [`geom_smooth`](https://ggplot2.tidyverse.org/reference/geom_smooth.html)

@@ -65,4 +65,4 @@ ggplot(mtcars, @aes(x = mpg, y = wt)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_abline](https://ggplot2.tidyverse.org/reference/geom_abline.html)
+ggplot2 reference: [`geom_abline`](https://ggplot2.tidyverse.org/reference/geom_abline.html)

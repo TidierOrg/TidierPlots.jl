@@ -37,4 +37,4 @@ d + geom_hex(binwidth = (0.1, 500))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_hex](https://ggplot2.tidyverse.org/reference/geom_hex.html)
+ggplot2 reference: [`geom_hex`](https://ggplot2.tidyverse.org/reference/geom_hex.html)

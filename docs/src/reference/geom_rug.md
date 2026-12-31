@@ -35,4 +35,4 @@ p + geom_rug(length = 0.05)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_rug](https://ggplot2.tidyverse.org/reference/geom_rug.html)
+ggplot2 reference: [`geom_rug`](https://ggplot2.tidyverse.org/reference/geom_rug.html)

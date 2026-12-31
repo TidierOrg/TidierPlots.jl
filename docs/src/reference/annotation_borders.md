@@ -25,4 +25,4 @@ ggplot(cities, @aes(long, lat)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [annotation_borders](https://ggplot2.tidyverse.org/reference/annotation_borders.html)
+ggplot2 reference: [`annotation_borders`](https://ggplot2.tidyverse.org/reference/annotation_borders.html)

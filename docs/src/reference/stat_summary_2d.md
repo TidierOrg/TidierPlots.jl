@@ -32,4 +32,4 @@ d + stat_summary_hex()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [stat_summary_2d](https://ggplot2.tidyverse.org/reference/stat_summary_2d.html)
+ggplot2 reference: [`stat_summary_2d`](https://ggplot2.tidyverse.org/reference/stat_summary_2d.html)

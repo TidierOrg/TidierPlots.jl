@@ -30,4 +30,4 @@ d + scale_shape(name = "Cut of diamond")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_shape](https://ggplot2.tidyverse.org/reference/scale_shape.html)
+ggplot2 reference: [`scale_shape`](https://ggplot2.tidyverse.org/reference/scale_shape.html)

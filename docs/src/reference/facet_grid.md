@@ -62,4 +62,4 @@ mt + facet_grid(rows = @vars(vs), cols = @vars(am), margins = true)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [facet_grid](https://ggplot2.tidyverse.org/reference/facet_grid.html)
+ggplot2 reference: [`facet_grid`](https://ggplot2.tidyverse.org/reference/facet_grid.html)

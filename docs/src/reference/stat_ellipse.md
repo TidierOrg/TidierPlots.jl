@@ -32,4 +32,4 @@ ggplot(faithful, @aes(waiting, eruptions, fill = string(eruptions > 3))) + stat_
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [stat_ellipse](https://ggplot2.tidyverse.org/reference/stat_ellipse.html)
+ggplot2 reference: [`stat_ellipse`](https://ggplot2.tidyverse.org/reference/stat_ellipse.html)

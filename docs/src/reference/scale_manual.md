@@ -49,4 +49,4 @@ p + scale_colour_manual(values = cols, limits = ["4", "8"])
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_manual](https://ggplot2.tidyverse.org/reference/scale_manual.html)
+ggplot2 reference: [`scale_manual`](https://ggplot2.tidyverse.org/reference/scale_manual.html)

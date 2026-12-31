@@ -53,4 +53,4 @@ worldmap + coord_map("orthographic", orientation = (41, -74, 0))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [coord_map](https://ggplot2.tidyverse.org/reference/coord_map.html)
+ggplot2 reference: [`coord_map`](https://ggplot2.tidyverse.org/reference/coord_map.html)

@@ -36,4 +36,4 @@ m + geom_quantile(colour = "red", linewidth = 4, alpha = 0.5)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_quantile](https://ggplot2.tidyverse.org/reference/geom_quantile.html)
+ggplot2 reference: [`geom_quantile`](https://ggplot2.tidyverse.org/reference/geom_quantile.html)

@@ -52,4 +52,4 @@ ggplot(mpg, @aes(manufacturer, cty)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_discrete](https://ggplot2.tidyverse.org/reference/scale_discrete.html)
+ggplot2 reference: [`scale_discrete`](https://ggplot2.tidyverse.org/reference/scale_discrete.html)

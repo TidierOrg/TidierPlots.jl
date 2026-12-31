@@ -34,4 +34,4 @@ ggplot(df, @aes(x, colour = g)) + stat_ecdf()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [stat_ecdf](https://ggplot2.tidyverse.org/reference/stat_ecdf.html)
+ggplot2 reference: [`stat_ecdf`](https://ggplot2.tidyverse.org/reference/stat_ecdf.html)

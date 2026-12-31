@@ -43,4 +43,4 @@ p + geom_point(position = position_jitter(width = 0.2, seed = 1))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_jitter](https://ggplot2.tidyverse.org/reference/geom_jitter.html)
+ggplot2 reference: [`geom_jitter`](https://ggplot2.tidyverse.org/reference/geom_jitter.html)

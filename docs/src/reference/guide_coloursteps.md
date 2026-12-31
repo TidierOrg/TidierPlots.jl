@@ -25,4 +25,4 @@ p + scale_fill_binned(breaks = [10, 25, 50])
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_coloursteps](https://ggplot2.tidyverse.org/reference/guide_coloursteps.html)
+ggplot2 reference: [`guide_coloursteps`](https://ggplot2.tidyverse.org/reference/guide_coloursteps.html)

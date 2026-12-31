@@ -80,4 +80,4 @@ p1 + scale_y_reverse()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_continuous](https://ggplot2.tidyverse.org/reference/scale_continuous.html)
+ggplot2 reference: [`scale_continuous`](https://ggplot2.tidyverse.org/reference/scale_continuous.html)

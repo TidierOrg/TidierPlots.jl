@@ -77,4 +77,4 @@ ggplot(symbols, @aes(x, y)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [aes_linetype_size_shape](https://ggplot2.tidyverse.org/reference/aes_linetype_size_shape.html)
+ggplot2 reference: [`aes_linetype_size_shape`](https://ggplot2.tidyverse.org/reference/aes_linetype_size_shape.html)

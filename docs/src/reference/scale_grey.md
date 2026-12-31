@@ -31,4 +31,4 @@ p + scale_colour_grey() + theme_bw()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_grey](https://ggplot2.tidyverse.org/reference/scale_grey.html)
+ggplot2 reference: [`scale_grey`](https://ggplot2.tidyverse.org/reference/scale_grey.html)

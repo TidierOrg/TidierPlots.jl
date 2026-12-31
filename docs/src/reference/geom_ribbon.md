@@ -49,4 +49,4 @@ a + geom_area(position = "identity", alpha = 0.5)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_ribbon](https://ggplot2.tidyverse.org/reference/geom_ribbon.html)
+ggplot2 reference: [`geom_ribbon`](https://ggplot2.tidyverse.org/reference/geom_ribbon.html)

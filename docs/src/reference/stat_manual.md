@@ -28,4 +28,4 @@ ggplot(faithful, @aes(waiting, eruptions, colour = string(eruptions > 3))) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [stat_manual](https://ggplot2.tidyverse.org/reference/stat_manual.html)
+ggplot2 reference: [`stat_manual`](https://ggplot2.tidyverse.org/reference/stat_manual.html)

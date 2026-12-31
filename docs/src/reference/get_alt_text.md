@@ -26,4 +26,4 @@ get_alt_text(p)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [get_alt_text](https://ggplot2.tidyverse.org/reference/get_alt_text.html)
+ggplot2 reference: [`get_alt_text`](https://ggplot2.tidyverse.org/reference/get_alt_text.html)

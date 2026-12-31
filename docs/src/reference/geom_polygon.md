@@ -39,4 +39,4 @@ p + geom_line(@aes(x = x, y = y), data = stream, colour = "grey30", linewidth = 
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_polygon](https://ggplot2.tidyverse.org/reference/geom_polygon.html)
+ggplot2 reference: [`geom_polygon`](https://ggplot2.tidyverse.org/reference/geom_polygon.html)

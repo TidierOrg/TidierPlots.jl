@@ -25,4 +25,4 @@ p + guides(theta = guide_axis_theta(angle = 0))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_axis_theta](https://ggplot2.tidyverse.org/reference/guide_axis_theta.html)
+ggplot2 reference: [`guide_axis_theta`](https://ggplot2.tidyverse.org/reference/guide_axis_theta.html)

@@ -35,4 +35,4 @@ ggplot(sizes, @aes(fill = people)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_map](https://ggplot2.tidyverse.org/reference/geom_map.html)
+ggplot2 reference: [`geom_map`](https://ggplot2.tidyverse.org/reference/geom_map.html)

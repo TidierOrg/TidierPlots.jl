@@ -35,4 +35,4 @@ ggplot(mtcars, @aes(mpg, wt)) + geom_point()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [get_theme](https://ggplot2.tidyverse.org/reference/get_theme.html)
+ggplot2 reference: [`get_theme`](https://ggplot2.tidyverse.org/reference/get_theme.html)

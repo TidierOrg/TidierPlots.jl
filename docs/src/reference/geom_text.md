@@ -69,7 +69,7 @@ ggplot(df, @aes(x, y, group = grp)) +
     geom_text(@aes(label = y, y = y + 0.05), position = position_dodge(width = 0.9), vjust = 0)
 ```
 
-To place text in the middle of each bar in a stacked barplot, you need to set the vjust parameter of position_stack():
+To place text in the middle of each bar in a stacked barplot, you need to set the vjust parameter of `position_stack()`:
 
 ```@example geom_text
 ggplot(df, @aes(x, y, group = grp)) +
@@ -79,4 +79,4 @@ ggplot(df, @aes(x, y, group = grp)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_text](https://ggplot2.tidyverse.org/reference/geom_text.html)
+ggplot2 reference: [`geom_text`](https://ggplot2.tidyverse.org/reference/geom_text.html)

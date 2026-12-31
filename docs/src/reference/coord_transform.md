@@ -51,4 +51,4 @@ ggplot(d, @aes(carat, price)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [coord_transform](https://ggplot2.tidyverse.org/reference/coord_transform.html)
+ggplot2 reference: [`coord_transform`](https://ggplot2.tidyverse.org/reference/coord_transform.html)

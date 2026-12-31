@@ -57,4 +57,4 @@ v + geom_raster(@aes(fill = density)) + geom_contour(colour = "white")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_contour](https://ggplot2.tidyverse.org/reference/geom_contour.html)
+ggplot2 reference: [`geom_contour`](https://ggplot2.tidyverse.org/reference/geom_contour.html)

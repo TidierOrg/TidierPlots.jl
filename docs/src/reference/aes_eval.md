@@ -62,4 +62,4 @@ ggplot(mpg, @aes(class)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [aes_eval](https://ggplot2.tidyverse.org/reference/aes_eval.html), [from_theme](https://ggplot2.tidyverse.org/reference/from_theme.html)
+ggplot2 reference: [`aes_eval`](https://ggplot2.tidyverse.org/reference/aes_eval.html), [`from_theme`](https://ggplot2.tidyverse.org/reference/from_theme.html)

@@ -72,4 +72,4 @@ ggplot(df, @aes(x)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_boxplot](https://ggplot2.tidyverse.org/reference/geom_boxplot.html)
+ggplot2 reference: [`geom_boxplot`](https://ggplot2.tidyverse.org/reference/geom_boxplot.html)

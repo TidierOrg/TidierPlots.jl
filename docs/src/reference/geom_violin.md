@@ -72,4 +72,4 @@ p + geom_violin(draw_quantiles = [0.25, 0.5, 0.75])
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_violin](https://ggplot2.tidyverse.org/reference/geom_violin.html)
+ggplot2 reference: [`geom_violin`](https://ggplot2.tidyverse.org/reference/geom_violin.html)

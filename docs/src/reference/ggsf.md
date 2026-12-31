@@ -61,4 +61,4 @@ ggplot(world_sf) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [ggsf](https://ggplot2.tidyverse.org/reference/ggsf.html), [stat_sf_coordinates](https://ggplot2.tidyverse.org/reference/stat_sf_coordinates.html)
+ggplot2 reference: [ggsf](https://ggplot2.tidyverse.org/reference/ggsf.html), [`stat_sf_coordinates`](https://ggplot2.tidyverse.org/reference/stat_sf_coordinates.html)

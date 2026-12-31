@@ -24,4 +24,4 @@ ggplot(diamonds, @aes(cut_number(carat, 5), price)) + geom_boxplot()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [cut_interval](https://ggplot2.tidyverse.org/reference/cut_interval.html)
+ggplot2 reference: [`cut_interval`](https://ggplot2.tidyverse.org/reference/cut_interval.html)

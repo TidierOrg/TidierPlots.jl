@@ -39,6 +39,14 @@ makedocs(
     remotes=nothing
 )
 
+# names such as geom_bin_2d lose their underscores if they are not marked as code
+for (root, _, files) in walkdir(joinpath(@__DIR__, "build")), file in files
+    endswith(file, ".html") || continue
+    text = replace(read(joinpath(root, file), String), r"<(svg|script|pre|code)\b.*?</\1>"s => " ")
+    found = match(r"[^<>]{0,30}(\w<em>|</em>\w)[^<>]{0,30}", text)
+    isnothing(found) || error("Underscores that are not in code on the page $(relpath(joinpath(root, file), @__DIR__)): $(found.match)")
+end
+
 deploydocs(;
     repo="github.com/TidierOrg/TidierPlots.jl",  
     branch = "gh-pages",

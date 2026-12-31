@@ -25,4 +25,4 @@ x = randn(100)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [mean_se](https://ggplot2.tidyverse.org/reference/mean_se.html), [hmisc](https://ggplot2.tidyverse.org/reference/hmisc.html)
+ggplot2 reference: [`mean_se`](https://ggplot2.tidyverse.org/reference/mean_se.html), [hmisc](https://ggplot2.tidyverse.org/reference/hmisc.html)

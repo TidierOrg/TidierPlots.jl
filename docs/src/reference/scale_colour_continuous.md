@@ -39,4 +39,4 @@ p + scale_colour_binned(palette = ["#EFEDF5", "#BCBDDC", "#756BB1"])
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_colour_continuous](https://ggplot2.tidyverse.org/reference/scale_colour_continuous.html)
+ggplot2 reference: [`scale_colour_continuous`](https://ggplot2.tidyverse.org/reference/scale_colour_continuous.html)

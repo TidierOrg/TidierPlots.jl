@@ -23,4 +23,4 @@ ggplot(dsub, @aes(x = cut, y = carat, fill = clarity)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [position_jitterdodge](https://ggplot2.tidyverse.org/reference/position_jitterdodge.html)
+ggplot2 reference: [`position_jitterdodge`](https://ggplot2.tidyverse.org/reference/position_jitterdodge.html)

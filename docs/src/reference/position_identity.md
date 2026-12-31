@@ -8,4 +8,4 @@ Don't adjust position.
 position_identity
 ```
 
-ggplot2 reference: [position_identity](https://ggplot2.tidyverse.org/reference/position_identity.html)
+ggplot2 reference: [`position_identity`](https://ggplot2.tidyverse.org/reference/position_identity.html)

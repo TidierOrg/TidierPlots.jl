@@ -25,4 +25,4 @@ ggplot(df, @aes(x, y)) + geom_point() + geom_spoke(@aes(angle = angle, radius = 
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_spoke](https://ggplot2.tidyverse.org/reference/geom_spoke.html)
+ggplot2 reference: [`geom_spoke`](https://ggplot2.tidyverse.org/reference/geom_spoke.html)

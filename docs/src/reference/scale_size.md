@@ -27,7 +27,7 @@ p + scale_size("Highway mpg")
 p + scale_size(range = (0, 30))
 ```
 
-If you want zero value to have zero size, use scale_size_area:
+If you want zero value to have zero size, use `scale_size_area`:
 
 ```@example scale_size
 p + scale_size_area()
@@ -45,7 +45,7 @@ This is most useful when size is a count:
 ggplot(mpg, @aes(class, cyl)) + geom_count() + scale_size_area()
 ```
 
-If you want to map size to radius (usually bad idea), use scale_radius:
+If you want to map size to radius (usually bad idea), use `scale_radius`:
 
 ```@example scale_size
 p + scale_radius()
@@ -53,4 +53,4 @@ p + scale_radius()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_size](https://ggplot2.tidyverse.org/reference/scale_size.html)
+ggplot2 reference: [`scale_size`](https://ggplot2.tidyverse.org/reference/scale_size.html)

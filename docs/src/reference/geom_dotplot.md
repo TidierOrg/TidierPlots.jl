@@ -47,4 +47,4 @@ ggplot(mtcars, @aes(x = string(vs), fill = string(cyl), y = mpg)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_dotplot](https://ggplot2.tidyverse.org/reference/geom_dotplot.html)
+ggplot2 reference: [`geom_dotplot`](https://ggplot2.tidyverse.org/reference/geom_dotplot.html)

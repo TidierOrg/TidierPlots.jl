@@ -28,4 +28,4 @@ p + geom_line(key_glyph = draw_key_rect)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [draw_key](https://ggplot2.tidyverse.org/reference/draw_key.html)
+ggplot2 reference: [`draw_key`](https://ggplot2.tidyverse.org/reference/draw_key.html)

@@ -29,4 +29,4 @@ p + scale_alpha("cylinders")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_alpha](https://ggplot2.tidyverse.org/reference/scale_alpha.html)
+ggplot2 reference: [`scale_alpha`](https://ggplot2.tidyverse.org/reference/scale_alpha.html)

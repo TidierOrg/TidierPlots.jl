@@ -56,4 +56,4 @@ ggplot(mtcars, @aes(disp, mpg)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [coord_radial](https://ggplot2.tidyverse.org/reference/coord_radial.html)
+ggplot2 reference: [`coord_radial`](https://ggplot2.tidyverse.org/reference/coord_radial.html)

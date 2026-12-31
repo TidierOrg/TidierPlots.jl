@@ -28,4 +28,4 @@ ggplot(mtcars, @aes(x = wt, y = mpg)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_blank](https://ggplot2.tidyverse.org/reference/geom_blank.html), [expand_limits](https://ggplot2.tidyverse.org/reference/expand_limits.html)
+ggplot2 reference: [`geom_blank`](https://ggplot2.tidyverse.org/reference/geom_blank.html), [`expand_limits`](https://ggplot2.tidyverse.org/reference/expand_limits.html)

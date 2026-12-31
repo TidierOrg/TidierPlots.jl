@@ -41,4 +41,4 @@ base + scale_x_date(limits = (Date(2024, 3, 20), nothing))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_date](https://ggplot2.tidyverse.org/reference/scale_date.html)
+ggplot2 reference: [`scale_date`](https://ggplot2.tidyverse.org/reference/scale_date.html)

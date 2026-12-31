@@ -58,4 +58,4 @@ ggplot(df, @aes(x, y, fill = g)) + geom_col()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [position_stack](https://ggplot2.tidyverse.org/reference/position_stack.html)
+ggplot2 reference: [`position_stack`](https://ggplot2.tidyverse.org/reference/position_stack.html)

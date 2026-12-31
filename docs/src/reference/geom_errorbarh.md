@@ -21,4 +21,4 @@ ggplot(df) + geom_errorbarh(@aes(y = trt, xmin = lower, xmax = upper, colour = g
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_linerange](https://ggplot2.tidyverse.org/reference/geom_linerange.html)
+ggplot2 reference: [`geom_linerange`](https://ggplot2.tidyverse.org/reference/geom_linerange.html)

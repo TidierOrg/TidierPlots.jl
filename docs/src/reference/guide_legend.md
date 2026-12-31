@@ -42,4 +42,4 @@ p + guides(colour = guide_none())
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_legend](https://ggplot2.tidyverse.org/reference/guide_legend.html), [guide_none](https://ggplot2.tidyverse.org/reference/guide_none.html)
+ggplot2 reference: [`guide_legend`](https://ggplot2.tidyverse.org/reference/guide_legend.html), [`guide_none`](https://ggplot2.tidyverse.org/reference/guide_none.html)

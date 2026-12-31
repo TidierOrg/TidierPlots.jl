@@ -31,4 +31,4 @@ ggplot(economics[1:20, :], @aes(date, unemploy)) + geom_point() + stat_connect(c
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [stat_connect](https://ggplot2.tidyverse.org/reference/stat_connect.html)
+ggplot2 reference: [`stat_connect`](https://ggplot2.tidyverse.org/reference/stat_connect.html)

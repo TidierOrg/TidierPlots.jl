@@ -166,7 +166,7 @@ The guides (the axes and legends) help readers interpret your plots. Guides are 
 | [Axis guide](guide_axis.md) | [`guide_axis`](@ref guide_axis) [`guide_axis_logticks`](guide_axis.md) |
 | [Axis with logarithmic tick marks](guide_axis_logticks.md) |  |
 | [Angle axis guide](guide_axis_theta.md) | [`guide_axis_theta`](@ref guide_axis_theta) |
-| [A binned version of guide_legend](guide_bins.md) | [`guide_legend`](@ref guide_legend) [`guide_bins`](guide_bins.md) |
+| [A binned version of `guide_legend`](guide_bins.md) | [`guide_legend`](@ref guide_legend) [`guide_bins`](guide_bins.md) |
 | [Discretized colourbar guide](guide_coloursteps.md) |  |
 | [Custom guides](guide_custom.md) | [`guide_custom`](@ref guide_custom) |
 | [Set guides for each scale](guides.md) | [`guides`](@ref guides) |

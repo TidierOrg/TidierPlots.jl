@@ -23,4 +23,4 @@ ggplot(northern, @aes(long, lat, group = group)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [map_data](https://ggplot2.tidyverse.org/reference/map_data.html)
+ggplot2 reference: [`map_data`](https://ggplot2.tidyverse.org/reference/map_data.html)

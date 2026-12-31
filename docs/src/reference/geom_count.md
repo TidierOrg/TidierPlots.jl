@@ -40,4 +40,4 @@ ggplot(diamonds, @aes(x = cut, y = clarity)) + geom_count(colour = "steelblue")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_count](https://ggplot2.tidyverse.org/reference/geom_count.html)
+ggplot2 reference: [`geom_count`](https://ggplot2.tidyverse.org/reference/geom_count.html)

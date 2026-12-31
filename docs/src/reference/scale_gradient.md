@@ -49,4 +49,4 @@ p + geom_point(@aes(colour = z2)) + scale_colour_gradient(low = "white", high = 
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_gradient](https://ggplot2.tidyverse.org/reference/scale_gradient.html)
+ggplot2 reference: [`scale_gradient`](https://ggplot2.tidyverse.org/reference/scale_gradient.html)

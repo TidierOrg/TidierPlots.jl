@@ -31,4 +31,4 @@ ggplot(mtcars, @aes(mpg, wt)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [annotation_raster](https://ggplot2.tidyverse.org/reference/annotation_raster.html)
+ggplot2 reference: [`annotation_raster`](https://ggplot2.tidyverse.org/reference/annotation_raster.html)

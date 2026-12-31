@@ -42,4 +42,4 @@ h + geom_line(@aes(group = subject)) + geom_smooth(method = "lm", se = false, co
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [aes_group_order](https://ggplot2.tidyverse.org/reference/aes_group_order.html)
+ggplot2 reference: [`aes_group_order`](https://ggplot2.tidyverse.org/reference/aes_group_order.html)

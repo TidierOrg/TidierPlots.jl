@@ -27,4 +27,4 @@ p + annotate("segment", x = 5, y = 30, xend = 3.5, yend = 25, arrow = arrow())
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [aes_position](https://ggplot2.tidyverse.org/reference/aes_position.html)
+ggplot2 reference: [`aes_position`](https://ggplot2.tidyverse.org/reference/aes_position.html)

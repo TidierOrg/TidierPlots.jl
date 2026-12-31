@@ -60,4 +60,4 @@ ggplot(diamonds, @aes(x = price, y = after_stat(density))) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_histogram](https://ggplot2.tidyverse.org/reference/geom_histogram.html)
+ggplot2 reference: [`geom_histogram`](https://ggplot2.tidyverse.org/reference/geom_histogram.html)

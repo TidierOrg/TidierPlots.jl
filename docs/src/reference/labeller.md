@@ -43,4 +43,4 @@ p1 + facet_wrap(@vars(am), labeller = as_labeller(Dict(0 => "automatic", 1 => "m
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [labeller](https://ggplot2.tidyverse.org/reference/labeller.html), [as_labeller](https://ggplot2.tidyverse.org/reference/as_labeller.html)
+ggplot2 reference: [labeller](https://ggplot2.tidyverse.org/reference/labeller.html), [`as_labeller`](https://ggplot2.tidyverse.org/reference/as_labeller.html)

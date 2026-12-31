@@ -22,4 +22,4 @@ ggplot(mpg, @aes(displ, hwy)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_custom](https://ggplot2.tidyverse.org/reference/guide_custom.html)
+ggplot2 reference: [`guide_custom`](https://ggplot2.tidyverse.org/reference/guide_custom.html)

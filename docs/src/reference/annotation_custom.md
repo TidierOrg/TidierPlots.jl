@@ -25,4 +25,4 @@ base + annotation_custom(g, xmin = 1, xmax = 5, ymin = 6, ymax = 10)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [annotation_custom](https://ggplot2.tidyverse.org/reference/annotation_custom.html)
+ggplot2 reference: [`annotation_custom`](https://ggplot2.tidyverse.org/reference/annotation_custom.html)

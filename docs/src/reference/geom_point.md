@@ -76,4 +76,4 @@ p + geom_point(@aes(shape = cyl), colour = "black", size = 22) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_point](https://ggplot2.tidyverse.org/reference/geom_point.html)
+ggplot2 reference: [`geom_point`](https://ggplot2.tidyverse.org/reference/geom_point.html)

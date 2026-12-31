@@ -25,4 +25,4 @@ base + geom_line(@aes(linetype = variable))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_linetype](https://ggplot2.tidyverse.org/reference/scale_linetype.html)
+ggplot2 reference: [`scale_linetype`](https://ggplot2.tidyverse.org/reference/scale_linetype.html)

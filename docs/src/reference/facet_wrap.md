@@ -72,4 +72,4 @@ ggplot(economics_long, @aes(date, value)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [facet_wrap](https://ggplot2.tidyverse.org/reference/facet_wrap.html), [facet_null](https://ggplot2.tidyverse.org/reference/facet_null.html)
+ggplot2 reference: [`facet_wrap`](https://ggplot2.tidyverse.org/reference/facet_wrap.html), [`facet_null`](https://ggplot2.tidyverse.org/reference/facet_null.html)

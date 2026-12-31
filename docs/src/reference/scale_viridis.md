@@ -37,7 +37,7 @@ d + scale_colour_viridis_d(option = "plasma")
 d + scale_colour_viridis_d(option = "inferno")
 ```
 
-Use viridis_c with continuous data, and viridis_b to bin it before mapping:
+Use `viridis_c` with continuous data, and `viridis_b` to bin it before mapping:
 
 ```@example scale_viridis
 v = ggplot(faithfuld) + geom_raster(@aes(waiting, eruptions, fill = density))
@@ -54,4 +54,4 @@ v + scale_fill_viridis_b()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_viridis](https://ggplot2.tidyverse.org/reference/scale_viridis.html)
+ggplot2 reference: [`scale_viridis`](https://ggplot2.tidyverse.org/reference/scale_viridis.html)

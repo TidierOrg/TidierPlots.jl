@@ -32,4 +32,4 @@ ggplot(df, @aes(x, y)) + geom_tile(@aes(fill = colour)) + scale_fill_identity()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_identity](https://ggplot2.tidyverse.org/reference/scale_identity.html)
+ggplot2 reference: [`scale_identity`](https://ggplot2.tidyverse.org/reference/scale_identity.html)

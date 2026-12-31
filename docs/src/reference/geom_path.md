@@ -64,4 +64,4 @@ ggplot(gaps, @aes(x = x, y = y3)) + geom_point() + geom_line()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_path](https://ggplot2.tidyverse.org/reference/geom_path.html)
+ggplot2 reference: [`geom_path`](https://ggplot2.tidyverse.org/reference/geom_path.html)

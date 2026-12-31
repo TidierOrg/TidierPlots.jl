@@ -43,4 +43,4 @@ a + annotation_logticks(sides = "trbl") + theme(panel_grid_minor = element_blank
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [annotation_logticks](https://ggplot2.tidyverse.org/reference/annotation_logticks.html)
+ggplot2 reference: [`annotation_logticks`](https://ggplot2.tidyverse.org/reference/annotation_logticks.html)

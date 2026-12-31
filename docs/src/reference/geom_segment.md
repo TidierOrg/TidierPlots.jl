@@ -48,4 +48,4 @@ ggplot(counts, @aes(x = x, y = Freq)) + geom_segment(@aes(yend = 0, xend = x), l
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_segment](https://ggplot2.tidyverse.org/reference/geom_segment.html)
+ggplot2 reference: [`geom_segment`](https://ggplot2.tidyverse.org/reference/geom_segment.html)

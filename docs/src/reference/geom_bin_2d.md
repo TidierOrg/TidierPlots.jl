@@ -41,4 +41,4 @@ d + geom_bin_2d(binwidth = (0.1, 1000)) + scale_fill_viridis_c(option = "magma")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_bin_2d](https://ggplot2.tidyverse.org/reference/geom_bin_2d.html)
+ggplot2 reference: [`geom_bin_2d`](https://ggplot2.tidyverse.org/reference/geom_bin_2d.html)

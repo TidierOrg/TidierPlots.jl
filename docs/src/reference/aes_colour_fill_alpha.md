@@ -75,4 +75,4 @@ ggplot(economics, @aes(x = date, y = unemploy)) +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [aes_colour_fill_alpha](https://ggplot2.tidyverse.org/reference/aes_colour_fill_alpha.html)
+ggplot2 reference: [`aes_colour_fill_alpha`](https://ggplot2.tidyverse.org/reference/aes_colour_fill_alpha.html)

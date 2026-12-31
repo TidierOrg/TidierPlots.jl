@@ -34,7 +34,7 @@ base + geom_function(fun = normal)
 base + geom_function(fun = normal, args = (; mean = 2, sd = 0.5))
 ```
 
-With stat_function(), you can use any geom:
+With `stat_function()`, you can use any geom:
 
 ```@example geom_function
 base + stat_function(fun = normal, geom = "point")
@@ -54,4 +54,4 @@ base +
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_function](https://ggplot2.tidyverse.org/reference/geom_function.html)
+ggplot2 reference: [`geom_function`](https://ggplot2.tidyverse.org/reference/geom_function.html)

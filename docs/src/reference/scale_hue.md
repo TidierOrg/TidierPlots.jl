@@ -38,4 +38,4 @@ d + scale_colour_hue(h = (180, 270))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_hue](https://ggplot2.tidyverse.org/reference/scale_hue.html)
+ggplot2 reference: [`scale_hue`](https://ggplot2.tidyverse.org/reference/scale_hue.html)

@@ -34,4 +34,4 @@ ggplot(mtcars, @aes(sample = mpg, colour = string(cyl))) + stat_qq() + stat_qq_l
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [geom_qq](https://ggplot2.tidyverse.org/reference/geom_qq.html)
+ggplot2 reference: [`geom_qq`](https://ggplot2.tidyverse.org/reference/geom_qq.html)

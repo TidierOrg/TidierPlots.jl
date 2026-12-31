@@ -35,4 +35,4 @@ p + scale_linewidth_binned()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_linewidth](https://ggplot2.tidyverse.org/reference/scale_linewidth.html)
+ggplot2 reference: [`scale_linewidth`](https://ggplot2.tidyverse.org/reference/scale_linewidth.html)

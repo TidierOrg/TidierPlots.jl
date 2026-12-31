@@ -27,4 +27,4 @@ p + scale_colour_discrete(palette = "Dark2_3")
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_colour_discrete](https://ggplot2.tidyverse.org/reference/scale_colour_discrete.html)
+ggplot2 reference: [`scale_colour_discrete`](https://ggplot2.tidyverse.org/reference/scale_colour_discrete.html)

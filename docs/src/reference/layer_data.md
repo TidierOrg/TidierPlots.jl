@@ -24,4 +24,4 @@ layer_data(p)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [ggplot_build](https://ggplot2.tidyverse.org/reference/ggplot_build.html), [last_plot](https://ggplot2.tidyverse.org/reference/last_plot.html), [is_tests](https://ggplot2.tidyverse.org/reference/is_tests.html)
+ggplot2 reference: [`ggplot_build`](https://ggplot2.tidyverse.org/reference/ggplot_build.html), [`last_plot`](https://ggplot2.tidyverse.org/reference/last_plot.html), [`is_tests`](https://ggplot2.tidyverse.org/reference/is_tests.html)

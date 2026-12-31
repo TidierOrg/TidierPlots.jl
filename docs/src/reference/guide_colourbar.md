@@ -34,4 +34,4 @@ p1 + guides(fill = guide_colourbar(nbin = 8, reverse = true))
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [guide_colourbar](https://ggplot2.tidyverse.org/reference/guide_colourbar.html)
+ggplot2 reference: [`guide_colourbar`](https://ggplot2.tidyverse.org/reference/guide_colourbar.html)

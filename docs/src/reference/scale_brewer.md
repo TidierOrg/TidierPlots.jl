@@ -36,7 +36,7 @@ d + scale_colour_brewer(palette = "Greens")
 d + scale_colour_brewer(palette = "Set1")
 ```
 
-Scale_fill_brewer works just the same as scale_colour_brewer but for fill colours:
+`scale_fill_brewer` works just the same as `scale_colour_brewer` but for fill colours:
 
 ```@example scale_brewer
 p = ggplot(diamonds, @aes(x = price, fill = cut)) + geom_histogram(position = "dodge", binwidth = 1000)
@@ -68,4 +68,4 @@ v + scale_fill_fermenter()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [scale_brewer](https://ggplot2.tidyverse.org/reference/scale_brewer.html)
+ggplot2 reference: [`scale_brewer`](https://ggplot2.tidyverse.org/reference/scale_brewer.html)

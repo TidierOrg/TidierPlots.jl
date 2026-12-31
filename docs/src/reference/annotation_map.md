@@ -30,4 +30,4 @@ p + coord_map("albers", lat0 = 38, lat1 = 46)
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [annotation_map](https://ggplot2.tidyverse.org/reference/annotation_map.html)
+ggplot2 reference: [`annotation_map`](https://ggplot2.tidyverse.org/reference/annotation_map.html)

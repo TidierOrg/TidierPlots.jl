@@ -47,4 +47,4 @@ ggplot(df, @aes(a, b)) + geom_area() + coord_flip()
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [coord_flip](https://ggplot2.tidyverse.org/reference/coord_flip.html)
+ggplot2 reference: [`coord_flip`](https://ggplot2.tidyverse.org/reference/coord_flip.html)

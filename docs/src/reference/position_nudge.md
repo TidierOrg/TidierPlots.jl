@@ -25,4 +25,4 @@ ggplot(df, @aes(x, y)) + geom_point() + geom_text(@aes(label = y), position = po
 
 The data in these examples is described in [Example data](data.md).
 
-ggplot2 reference: [position_nudge](https://ggplot2.tidyverse.org/reference/position_nudge.html)
+ggplot2 reference: [`position_nudge`](https://ggplot2.tidyverse.org/reference/position_nudge.html)

@@ -1,5 +1,10 @@
 # TidierPlots.jl updates
 
+## v1.2.1
+
+- The first plot of a session is about four times faster, because typical plots are drawn when the package is installed
+- Names with underscores are shown correctly in the documentation
+
 ## v1.2.0
 
 - `geom_sf` draws maps from a column of points, lines or polygons that support GeoInterface.jl (#212)
@@ -101,7 +106,6 @@ Aesthetics
 - Positional aesthetics can be calculated, as in `@aes(x / 10, y)` (#140)
 - `after_stat` maps an aesthetic to a value that is calculated by the geom, as in `@aes(y = after_stat(density))` (#194)
 - `stat = "count"` counts rows in geoms such as `geom_text`, to label the bars of `geom_bar` (#110)
-- The first plot of a session is about four times faster, because typical plots are drawn when the package is installed
 
 Bug fixes
 

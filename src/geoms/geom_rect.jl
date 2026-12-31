@@ -52,10 +52,10 @@ function handle_rect(aes_dict::Dict{Symbol,Pair},
     ymin_col = aes_dict[:ymin][1]
     ymax_col = aes_dict[:ymax][1]
 
-    xmin_func = aes_dict[:xmin][2]
-    xmax_func = aes_dict[:xmax][2]
-    ymin_func = aes_dict[:ymin][2]
-    ymax_func = aes_dict[:ymax][2]
+    xmin_vals = evaluate_mapping(plot_data, aes_dict[:xmin])
+    xmax_vals = evaluate_mapping(plot_data, aes_dict[:xmax])
+    ymin_vals = evaluate_mapping(plot_data, aes_dict[:ymin])
+    ymax_vals = evaluate_mapping(plot_data, aes_dict[:ymax])
 
     # Create a new dataframe with one row per vertex (4 vertices per rectangle)
     n = nrow(plot_data)
@@ -66,10 +66,10 @@ function handle_rect(aes_dict::Dict{Symbol,Pair},
     group_vals = Vector{Int}(undef, 4n)
 
     for i in 1:n
-        xmin = xmin_func(plot_data[i, xmin_col])
-        xmax = xmax_func(plot_data[i, xmax_col])
-        ymin = ymin_func(plot_data[i, ymin_col])
-        ymax = ymax_func(plot_data[i, ymax_col])
+        xmin = xmin_vals[i]
+        xmax = xmax_vals[i]
+        ymin = ymin_vals[i]
+        ymax = ymax_vals[i]
 
         # Rectangle vertices (counter-clockwise)
         base = 4 * (i - 1)

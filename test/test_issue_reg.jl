@@ -180,3 +180,45 @@ end
     line = only(layers(p + geom_smooth(), :Lines))
     @test line.args[2] ≈ range(1, 10, length=200) rtol = 1e-6
 end
+
+# issue 236 - calculations in geom_segment and geom_rect
+
+@testitem "issue 236 regression check" setup=[TidierPlotsSetup, IssueSetup] begin
+    cars = DataFrame(wt=[2.0, 3.0], mpg=[20.0, 15.0], hp=[100.0, 150.0])
+    start = ggplot(cars, @aes(x = wt, y = mpg))
+    ends = ([2.0, 2.1, 3.0, 3.1], [20.0, 20.0, 15.0, 15.0])
+    for mapping in (@aes(xend = wt + 0.1, yend = mpg),
+                    aes(xend = :wt => (x -> x .+ 0.1), yend = :mpg),
+                    aes(xend = [:wt] => (x -> x .+ 0.1), yend = :mpg))
+        segs = only(layers(start + geom_segment(mapping), :LineSegments))
+        @test collect(segs.args[1]) == ends[1]
+        @test collect(segs.args[2]) == ends[2]
+    end
+    # a calculation can use more than one column, and can also be the start of the segment
+    both = only(layers(start + geom_segment(@aes(xend = wt + hp / 100, yend = mpg)), :LineSegments))
+    @test collect(both.args[1]) == [2.0, 3.0, 3.0, 4.5]
+    moved = only(layers(ggplot(cars, @aes(x = wt + 0.1, y = mpg, xend = wt, yend = mpg)) + geom_segment(), :LineSegments))
+    @test collect(moved.args[1]) == [2.1, 2.0, 3.1, 3.0]
+
+    df = DataFrame(x=[0.0, 1.0], y=[0.0, 1.0])
+    corners = [[Point2f(0, 0), Point2f(1, 0), Point2f(1, 1), Point2f(0, 1)],
+               [Point2f(1, 1), Point2f(2, 1), Point2f(2, 2), Point2f(1, 2)]]
+    for mapping in (@aes(xmin = x, xmax = x + 1, ymin = y, ymax = y + 1),
+                    aes(xmin = :x, xmax = :x => (v -> v .+ 1), ymin = :y, ymax = :y => (v -> v .+ 1)))
+        rects = layers(ggplot(df) + geom_rect(mapping), :Poly)
+        @test length(rects) == 2
+        @test collect(rects[1].args[1]) == corners[1]
+        @test collect(rects[2].args[1]) == corners[2]
+    end
+    # a calculation has to return one value for each row, as in the other geoms
+    short = v -> v[1:1]
+    long = v -> vcat(v, v)
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        start + geom_segment(aes(xend = :wt => short, yend = :mpg)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        start + geom_segment(aes(xend = :wt => long, yend = :mpg)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        ggplot(df) + geom_rect(aes(xmin = :x, xmax = :x => short, ymin = :y, ymax = :y)))
+    @test_throws "different from number of rows" TidierPlots.as_GridLayout(
+        ggplot(df) + geom_rect(aes(xmin = :x, xmax = :x => long, ymin = :y, ymax = :y)))
+end

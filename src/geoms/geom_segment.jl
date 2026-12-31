@@ -9,29 +9,25 @@ function handle_segment(aes_dict::Dict{Symbol,Pair},
     new_x = Vector{Any}(undef, 2n)
     new_y = Vector{Any}(undef, 2n)
 
-    x_col = aes_dict[:x][1]
-    y_col = aes_dict[:y][1]
-    xend_col = aes_dict[:xend][1]
-    yend_col = aes_dict[:yend][1]
-
-    x_func = aes_dict[:x][2]
-    y_func = aes_dict[:y][2]
-    xend_func = aes_dict[:xend][2]
-    yend_func = aes_dict[:yend][2]
+    x_vals = evaluate_mapping(plot_data, aes_dict[:x])
+    y_vals = evaluate_mapping(plot_data, aes_dict[:y])
+    xend_vals = evaluate_mapping(plot_data, aes_dict[:xend])
+    yend_vals = evaluate_mapping(plot_data, aes_dict[:yend])
 
     for i in 1:n
-        new_x[2i-1] = x_func(plot_data[i, x_col])
-        new_y[2i-1] = y_func(plot_data[i, y_col])
-        new_x[2i] = xend_func(plot_data[i, xend_col])
-        new_y[2i] = yend_func(plot_data[i, yend_col])
+        new_x[2i-1] = x_vals[i]
+        new_y[2i-1] = y_vals[i]
+        new_x[2i] = xend_vals[i]
+        new_y[2i] = yend_vals[i]
     end
 
     # Duplicate other columns for the interleaved format
     new_data = DataFrame(x = new_x, y = new_y)
 
     # Copy and duplicate other columns (for color, linewidth, etc.)
+    used = unique(reduce(vcat, (source_columns(aes_dict[k]) for k in (:x, :y, :xend, :yend))))
     for col in names(plot_data)
-        if col in String.([x_col, y_col, xend_col, yend_col])
+        if col in String.(used)
             continue
         end
         new_data[!, col] = repeat(plot_data[!, col], inner=2)

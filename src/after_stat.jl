@@ -41,6 +41,12 @@ after_stat(calculation::Pair) = calculation.first => AfterStat(calculation.secon
 is_after_stat(mapping::Pair) = last(mapping) isa AfterStat
 source_columns(mapping::Pair) = Symbol.(first(mapping) isa AbstractVector ? first(mapping) : [first(mapping)])
 
+# values of an aesthetic: one column, or a calculation on one or more columns.
+# `select` is the same evaluation the drawing path uses, including its length check.
+function evaluate_mapping(plot_data::DataFrame, mapping::Pair)
+    return select(plot_data, source_columns(mapping) => last(mapping) => :value)[!, :value]
+end
+
 """
 Internal function. Adds the aesthetics that are mapped with `after_stat` to the results of a statistic.
 `makie_names` translates the names of the aesthetics.

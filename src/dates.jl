@@ -38,7 +38,7 @@ end
 # which the positions are numbers, and remembers which axes show dates
 function dates_in_points!(aes_dict, args_dict, plot_data)
     positions = [k for k in keys(aes_dict) if k in vcat(_date_positions...)]
-    evaluated = DataFrame([k => map(last(aes_dict[k]), plot_data[!, first(aes_dict[k])]) for k in positions])
+    evaluated = DataFrame([k => evaluate_mapping(plot_data, aes_dict[k]) for k in positions])
     found = dates_to_numbers!(evaluated)
     isempty(found) && return plot_data
     args_dict["date_axes"] = found

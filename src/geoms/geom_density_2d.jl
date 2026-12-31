@@ -113,7 +113,7 @@ p + geom_point() + geom_density_2d()
 p + geom_density_2d(@aes(color = species), contour_var = "ndensity", bins = 5)
 p + geom_density_2d_filled()
 p + geom_density_2d_filled(contour = false)
-p + geom_density_2d(@aes(size = after_stat(density)), contour = false, n = 20)
+p + stat_density_2d(@aes(size = after_stat(density)), geom = "point", contour = false, n = 20)
 ```
 """
 geom_density_2d = geom_template("geom_density_2d", ["x", "y"], :Lines;

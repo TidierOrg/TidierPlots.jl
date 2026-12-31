@@ -1,3 +1,25 @@
+function handle_area(aes_dict::Dict{Symbol,Pair},
+    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
+
+    # Band expects x, lower, upper - create lower as 0, use y as upper
+    new_aes_dict = Dict{Symbol,Pair}()
+
+    for (k, v) in aes_dict
+        if k == :y
+            new_aes_dict[:upper] = v
+        else
+            new_aes_dict[k] = v
+        end
+    end
+
+    # Add lower = 0 column to data
+    plot_data = copy(plot_data)
+    plot_data.lower .= 0.0
+    new_aes_dict[:lower] = :lower => identity
+
+    return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
+end
+
 """
     geom_area(aes(...), ...)
     geom_area(plot::GGPlot, aes(...), ...)
@@ -38,28 +60,6 @@ df = DataFrame(x = xs, y = sin.(xs) .+ 1)
 ggplot(df, @aes(x = x, y = y)) + geom_area()
 ```
 """
-function handle_area(aes_dict::Dict{Symbol,Pair},
-    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
-
-    # Band expects x, lower, upper - create lower as 0, use y as upper
-    new_aes_dict = Dict{Symbol,Pair}()
-
-    for (k, v) in aes_dict
-        if k == :y
-            new_aes_dict[:upper] = v
-        else
-            new_aes_dict[k] = v
-        end
-    end
-
-    # Add lower = 0 column to data
-    plot_data = copy(plot_data)
-    plot_data.lower .= 0.0
-    new_aes_dict[:lower] = :lower => identity
-
-    return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
-end
-
 geom_area = geom_template("geom_area", ["x", "y"], :Ribbon;
     pre_function = handle_area,
     post_function = compute_align,

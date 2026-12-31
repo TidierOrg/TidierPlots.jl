@@ -39,7 +39,7 @@ ggplot(df, @aes(x = x, y = y, ymin = ymin, ymax = ymax)) + geom_pointrange()
 ```
 """
 function geom_pointrange(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_pointrange"
 
     # Return two geoms: rangebars for the lines, scatter for the points

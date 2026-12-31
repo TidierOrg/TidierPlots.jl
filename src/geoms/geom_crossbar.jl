@@ -34,7 +34,7 @@ ggplot(df, @aes(x = x, y = y, ymin = lo, ymax = hi)) + geom_crossbar(width = 0.5
 ```
 """
 function geom_crossbar(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_crossbar"
     linewidth = pop!(args_dict, "linewidth", 1)
 

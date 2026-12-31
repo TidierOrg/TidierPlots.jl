@@ -41,6 +41,7 @@ calculated, which `scale_x_continuous(limits = ..., oob = "censor")` does.
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point()
 p + lims(x = (40, 50), y = (nothing, 20))
 p + xlim(50, 40)
@@ -77,6 +78,7 @@ Make sure that scales include some values, which can be one value or several.
 # Examples
 
 ```julia
+penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, y = body_mass_g)) + geom_point() + expand_limits(y = 0)
 ```
 """
@@ -110,6 +112,7 @@ categories). Both are one number, or two numbers for the lower and the upper end
 # Examples
 
 ```julia
+penguins = penguins_data();
 ggplot(penguins, @aes(x = species)) + geom_bar() + scale_y_continuous(expand = expansion(mult = (0, 0.1)))
 ```
 """

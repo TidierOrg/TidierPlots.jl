@@ -201,8 +201,60 @@ end
 
 # Definitions
 
+"""
+    scale_x_binned(name; n_breaks = 10, breaks, labels, limits, ...)
+    scale_y_binned(name; ...)
+
+Divide the numbers on an axis into bins, with ticks between them. Values are drawn in the middle of their bin.
+
+# Arguments
+
+- `n_breaks`: the approximate number of bins
+- `breaks`: a vector with the borders between bins
+- the other arguments are those of [`scale_x_continuous`](@ref)
+
+# Examples
+
+```julia
+penguins = penguins_data();
+ggplot(penguins, @aes(body_mass_g)) + geom_bar() + scale_x_binned()
+```
+"""
 scale_x_binned = scale_template("x", binned_scale_to_ggoptions; known=setdiff(_position_scale_options, [:minor_breaks]))
 scale_y_binned = scale_template("y", binned_scale_to_ggoptions; known=setdiff(_position_scale_options, [:minor_breaks]))
+"""
+    scale_x_continuous(name; breaks, n_breaks, labels, minor_breaks, limits, transform, ...)
+    scale_x_log10(...), scale_x_sqrt(...), scale_x_reverse(...)
+    scale_x_log2(...), scale_x_log(...), scale_x_logit(...), scale_x_pseudolog10(...), scale_x_symlog10(...)
+
+Change an axis with numbers. All of these have a version for the y axis, such as `scale_y_continuous`. The ones with other names have a transformation, and are otherwise the same.
+
+# Arguments
+
+- `name`: the title of the axis, `nothing` for none. Can be the first argument, without its name
+- `breaks`: a vector with the places of ticks, a function of the two ends of the axis, or `nothing` for no ticks
+- `n_breaks`: the approximate number of ticks
+- `labels`: text for each of the `breaks`, a function such as [`label_number`](@ref), or `nothing` for no labels
+- `minor_breaks`: places of the lines between the ticks, a function, how many parts there are between ticks, or `nothing`
+- `limits`: the two ends of the axis. One of them can be `nothing`. This zooms in, unless `oob` says something else
+- `oob`: what happens to values outside of the limits: `"keep"` (default), `"censor"` to remove them before anything is calculated, or `"squish"` to move them to the limits
+- `expand`: space between the data and the ends of the axis, see [`expansion`](@ref)
+- `transform` (or `trans`): a function such as `log10`, or a name such as `"log10"`, `"sqrt"` or `"reverse"`
+- `reversed`: `true` for an axis that goes the other way
+- `position`: `"bottom"` or `"top"`, and `"left"` or `"right"` for the y axis
+- `guide`: `"none"` or [`guide_axis`](@ref)
+
+# Examples
+
+```julia
+penguins = penguins_data();
+p = ggplot(penguins, @aes(body_mass_g, bill_length_mm)) + geom_point();
+
+p + scale_x_continuous("Mass (g)", breaks = [3000, 4500, 6000])
+p + scale_x_continuous(labels = label_number(suffix = " g"), limits = (0, nothing))
+p + scale_x_log10() + scale_y_reverse()
+```
+"""
 scale_x_continuous = scale_template("x", continuous_scale_to_ggoptions)
 scale_y_continuous = scale_template("y", continuous_scale_to_ggoptions)
 scale_x_log10 = scale_template("x", continuous_scale_to_ggoptions; trans=Makie.log10)

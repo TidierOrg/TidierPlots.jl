@@ -49,6 +49,7 @@ ggplot(penguins, @aes(y = body_mass_g)) + geom_histogram(bins = 10) + scale_y_lo
 
 # For discrete/integer data, use center to align bars with tick marks
 # This centers a bin on 0, so tick marks appear at bar centers
+df = DataFrame(counts = [0, 0, 1, 2, 2, 2, 3])
 ggplot(df, @aes(x = counts)) +
     geom_histogram(binwidth=1, center=0)
 ```

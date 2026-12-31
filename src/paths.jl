@@ -23,7 +23,7 @@ The arrow heads of lines, for the `arrow` argument of [`geom_segment`](@ref), [`
 
 ```julia
 df = DataFrame(x = [1, 2], y = [1, 3], xend = [3, 4], yend = [2, 1]);
-ggplot(df, @aes(x, y, xend, yend)) + geom_segment(arrow = arrow(type = "closed"))
+ggplot(df, @aes(x, y, xend = xend, yend = yend)) + geom_segment(arrow = arrow(type = "closed"))
 ```
 """
 function arrow(; angle=30, length=12, ends="last", type="open")

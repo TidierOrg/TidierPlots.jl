@@ -129,6 +129,15 @@ axis_links(layouts) = (;
     xaxislinks=Vector{Makie.BlockSpec}[g for l in layouts for g in l.xaxislinks],
     yaxislinks=Vector{Makie.BlockSpec}[g for l in layouts for g in l.yaxislinks])
 
+# some statistics are calculated before the aesthetics are evaluated, which can use the results
+function use_computed!(aes_dict, stat_aes, args_dict)
+    for (k, v) in collect(stat_aes)
+        issubset(source_columns(v), get(args_dict, "computed", Symbol[])) || continue
+        aes_dict[k] = v
+        delete!(stat_aes, k)
+    end
+end
+
 # replace a limit that is `nothing` by the end of the data, if Makie can't do it
 function close_limits(limits, data)
     (limits isa Tuple && length(limits) == 2 && !isempty(data)) || return limits
@@ -249,6 +258,17 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         filter!(p -> !(last(p.second) isa Union{AfterStat,AfterScale}), aes_dict)
         filter!(p -> !(last(p.second) isa AfterScale), raw_aes)
 
+        # a position can be the same for all rows
+        for k in Symbol.(geom.required_aes)
+            constant = get(layer_args, string(k), nothing)
+            constant isa Union{Number,AbstractString,TimeType} && !isnothing(plot_data) && !haskey(geom.aes, k) || continue
+            k in _x_positions || k in _y_positions || continue
+            plot_data = copy(plot_data; copycols=false)
+            plot_data[!, Symbol("__constant_", k)] .= constant
+            aes_dict[k] = Symbol("__constant_", k) => identity
+            delete!(layer_args, string(k))
+        end
+
         # drawing never changes the geom, so that a plot can be drawn more than once
         args_dict = resolve_position!(layer_args)
         sideways = !isnothing(plot_data) && is_sideways(geom_name, aes_dict, args_dict, plot_data)
@@ -269,6 +289,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
 
         args_dict["scales"] = Dict(axis => get(opt, Symbol(sideways ? _swapped_aes[axis] : axis, :scale), identity) for axis in (:x, :y))
         aes_dict, args_dict, plot_data = calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
+        use_computed!(aes_dict, stat_aes, args_dict)
 
         coord.kind == :sf && (args_dict["sf_crs"] = map_crs)
 
@@ -279,13 +300,8 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         haskey(args_dict, "geographic") && (geographic = something(geographic, false) || args_dict["geographic"])
         guide_geom = get(args_dict, "legend_geom", geom_name)
 
-        # some statistics are calculated before the aesthetics are evaluated
+        use_computed!(aes_dict, stat_aes, args_dict)
         computed = pop!(args_dict, "computed", Symbol[])
-        for (k, v) in collect(stat_aes)
-            issubset(source_columns(v), computed) || continue
-            aes_dict[k] = v
-            delete!(stat_aes, k)
-        end
 
         # some geoms can be drawn in more than one way
         visual = get(args_dict, "visual", geom.visual)
@@ -320,7 +336,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         aes_df = hcat(aes_df_list...)
 
         if !isnothing(inspect)
-            for c in intersect(computed, propertynames(plot_data))
+            for c in setdiff(intersect(computed, propertynames(plot_data)), keys(raw_aes), [:colour])
                 hasproperty(aes_df, c) || (aes_df[!, c] = plot_data[!, c])
             end
         end
@@ -430,7 +446,7 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
             end
             custom = !isempty(found) && !haskey(get(plot.axis_options.legend_options, last(found), Dict()), :build)
             if custom
-                palette[col] = plot.axis_options.palette[last(found)]
+                palette[col] = col in _color_aes ? named_colors(plot.axis_options.palette[last(found)]) : plot.axis_options.palette[last(found)]
             elseif haskey(options, :build)
                 palette[col] = options[:build](options)
             else
@@ -496,6 +512,8 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
         for (a, n) in ((:dodge, :n_dodge),)
             hasproperty(drawn, a) && n in supported_kwargs && get!(args_dict_makie, n, maximum(drawn[!, a]))
         end
+        # Makie only stacks the bars of one plot
+        visual == :BarPlot && hasproperty(drawn, :stack) && (drawn.group = ones(Int, nrow(drawn)))
         # the first group is at the top of a stack
         visual == :BarPlot && hasproperty(drawn, :stack) && !get(stat_args, :position_reverse, false) && (drawn.stack = maximum(drawn.stack) + 1 .- drawn.stack)
 
@@ -577,6 +595,14 @@ function as_GridLayout(plot::GGPlot; inspect=nothing)
             end
         end
         merge!(axis_options, sideways ? flip_options!(layer_axes) : layer_axes)
+    end
+
+    # there is room for every category, even if what is drawn for it is beside its place
+    for (i, axis) in enumerate((:x, :y))
+        (coord.kind == :cartesian && haskey(categories, axis) && !isempty(ranges[i])) || continue
+        isnothing(facets) || !(i == 1 ? facets.free_x : facets.free_y) || continue
+        ends, (lo, hi) = (1, length(categories[axis])), extrema(ranges[i])
+        lo <= ends[1] && ends[2] <= hi || append!(included[axis], ends)
     end
 
     # invisible lines make room for the values of expand_limits

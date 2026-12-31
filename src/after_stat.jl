@@ -63,6 +63,7 @@ Use the result of the scale of another aesthetic, such as its colors, in `aes` o
 # Examples
 
 ```julia
+using Makie
 penguins = penguins_data();
 
 # boxes with a transparent version of the color of their lines
@@ -91,9 +92,10 @@ them is a column, or a calculation as in [`aes`](@ref).
 # Examples
 
 ```julia
+using Makie
 penguins = penguins_data();
 
-# the place of a label, for a statistic that uses y
+# a transparent version of the color that the scale chose
 ggplot(penguins, @aes(x = species, y = body_mass_g)) +
     geom_boxplot() +
     geom_boxplot(@aes(fill = stage(species, after_scale = RGBAf(fill, 0.5))))

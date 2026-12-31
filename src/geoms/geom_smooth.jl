@@ -287,7 +287,7 @@ ggplot(heavy, @aes(x = bill_length_mm, y = heavy)) + geom_point() +
 ```
 """
 function geom_smooth(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_smooth"
     smooth_method(something(get(args_dict, "method", nothing), "auto"))
     se = get!(args_dict, "se", true)

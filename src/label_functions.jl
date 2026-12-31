@@ -101,6 +101,8 @@ Convert Date or DateTime values into formatted strings.
 # Examples
 
 ```julia
+using Dates
+
 labeler = label_date(format="Y-m-d")
 labeler([Date(2020, 1, 1)]) # ["2020-1-1"]
 ```
@@ -359,7 +361,7 @@ Wrap text strings to a specified width, breaking at spaces.
 
 ```julia
 labeler = label_wrap(10)
-labeler(["This is a long sentence."]) # ["This is a\nlong\nsentence."]
+labeler(["This is a long sentence."]) # ["This is a\\nlong\\nsentence."]
 ```
 """
 function label_wrap(width)

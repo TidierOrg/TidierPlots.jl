@@ -15,6 +15,7 @@ geom. `key_glyph` can also be your own function, which returns a `LegendElement`
 # Examples
 
 ```julia
+penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) +
     geom_line(key_glyph = "timeseries")
 ```

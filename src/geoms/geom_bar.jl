@@ -18,8 +18,26 @@ function add_proportions(counts::DataFrame, by)
     return transform(groupby(counts, by), :count => share => :prop)
 end
 
+"""
+Internal function. Calculated aesthetics become columns, so that rows can be grouped by them.
+"""
+function calculated_columns!(aes_dict, plot_data)
+    plot_data = copy(plot_data)
+    names_ = Dict{Any,Symbol}()
+    for (k, v) in collect(aes_dict)
+        (k == :weight || last(v) === identity) && continue
+        # the same calculation is the same variable
+        key = (first(v), last(v) isa Labelled ? last(v).label : last(v))
+        name = get!(names_, key, Symbol("__calculated_", k))
+        hasproperty(plot_data, name) || (plot_data[!, name] = evaluate_aes(v, plot_data))
+        aes_dict[k] = name => identity
+    end
+    return plot_data
+end
+
 function handle_position(aes_dict::Dict{Symbol,Pair},
     args_dict::Dict{Any,Any}, required_aes::Vector{String}, plot_data::DataFrame)
+    args_dict["geom_name"] == "geom_bar" && (plot_data = calculated_columns!(aes_dict, plot_data))
     # handles defaults and grouping for geom_bar/col
 
     split_var = nothing
@@ -154,6 +172,8 @@ grouping variable to `dodge` within the aesthetic.
 # Examples
 
 ```julia
+penguins = penguins_data();
+using TidierData, Statistics
 df = @chain penguins begin
     @group_by(species, sex)
     @summarize(mean_bill_length_mm = mean(bill_length_mm))

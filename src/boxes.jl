@@ -188,6 +188,10 @@ function handle_boxplot(aes_dict, args_dict, required_aes, plot_data)
     for (name, makie_name) in _boxplot_names
         haskey(args_dict, name) || continue
         value = pop!(args_dict, name)
+        if name == "outlier_shape" && isnothing(value)
+            args_dict["show_outliers"] = false
+            continue
+        end
         args_dict[makie_name] = makie_name == "marker" ? to_marker(value) : endswith(makie_name, "linestyle") ? to_linestyle(value) : value
     end
     return handle_boxes(aes_dict, args_dict, required_aes, plot_data)

@@ -31,7 +31,7 @@ ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_point() + g
 ```
 """
 function geom_rug(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_rug"
     sides = string(pop!(args_dict, "sides", "bl"))
     len = pop!(args_dict, "length", 0.03)

@@ -63,6 +63,7 @@ shown. There are versions for `y`.
 # Examples
 
 ```julia
+using Dates
 df = DataFrame(day = Date(2024, 1, 1) .+ Day.(0:60), y = 0:60)
 p = ggplot(df, @aes(x = day, y = y)) + geom_line()
 p + scale_x_date(date_breaks = "2 weeks", date_labels = "%b %d")

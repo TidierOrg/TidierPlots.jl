@@ -64,6 +64,7 @@ each bin.
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point(alpha = 0.2)
 p + guides(color = guide_legend(override_aes = (alpha = 1,), position = "top"))
 p + scale_color_discrete(guide = guide_legend(title = "Kind", reverse = true))
@@ -87,6 +88,7 @@ other arguments.
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = body_mass_g)) + geom_point()
 p + guides(color = guide_colorbar(position = "bottom", title = "Mass"))
 p + guides(color = guide_colorsteps())
@@ -115,6 +117,7 @@ that it has in [`guides`](@ref) can be anything.
 # Examples
 
 ```julia
+penguins = penguins_data();
 import Makie.SpecApi as S
 ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) + geom_point() +
     guides(note = guide_custom(S.Label(text = "Adult penguins")))
@@ -137,6 +140,7 @@ Choose how scales are explained: with a "legend", a "colorbar", "bins", "colorst
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species, size = body_mass_g)) + geom_point()
 p + guides(size = "none")
 p + guides(color = guide_legend(position = "top"), size = guide_legend(title = "Mass (g)"))

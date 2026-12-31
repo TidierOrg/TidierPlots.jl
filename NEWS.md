@@ -16,6 +16,8 @@ Data and aesthetics
 - New: the data sets of ggplot2, as functions such as `mpg_data()`, `diamonds_data()` and `economics_data()` (#263)
 - New: `layer_data` and `get_panel_scales` show what is drawn, `plot + data` replaces the data of a plot, `fortify`, `autoplot` and `autolayer` can be extended by packages, `qplot`, and functions such as `is_ggplot` (#260)
 - New: `stat_template` makes new statistics, functions can be used as the `position` of a layer, `geom_template` has a `key_glyph` for legends, and there is a page about extending TidierPlots in the documentation (#261)
+- Vectors of components, and `nothing`, can be added to a plot
+- `after_stat(group)` is a number, and calculated variables can be used by all geoms with a `stat`
 
 Scales
 
@@ -31,6 +33,7 @@ Scales
 - New: `guide_legend`, `guide_bins`, `guide_colorbar`, `guide_colorsteps`, `guide_none` and `guide_custom`, for `guides` or the `guide` of a scale, with options such as `position`, `nrow`, `reverse`, `order` and `override_aes`. `guides` accepts `colour`, and a legend for numbers shows a few round ones (#251)
 - New: `guide_axis`, which rotates, dodges or thins out the labels of an axis, adds minor ticks, or caps its line, and `guide_axis_logticks` (#252)
 - Scales of colors, shapes and sizes are shared by all layers of a plot (#216)
+- Functions in `scale_custom` can return the names of colors, and axes have room for all categories
 
 Geoms
 
@@ -65,6 +68,9 @@ Geoms
 - New: `theme` has the names of ggplot2, such as `axis_text_x` and `panel_grid_major`, with `element_text`, `element_line`, `element_rect`, `element_blank`, `element_geom`, `rel` and `margin`. Also new are `theme_gray`, `theme_bw`, `theme_linedraw`, `theme_classic`, `theme_void` and `theme_test`, the functions `get_theme`, `set_theme`, `update_theme` and `replace_theme`, and `theme_sub_axis` and similar ones. `theme` can be used together with Makie. Labels of facets have a grey background without a border (#258)
 - New: `ggsave` has `units`, `dpi`, `device`, `bg` and `create_dir`, returns the path, and saves `last_plot()` if it gets no plot (#259)
 - New: `coord_sf` with `crs`, `default_crs`, limits and lines of longitude and latitude (changing between reference systems needs Proj.jl), `geom_sf_text`, `geom_sf_label` and `stat_sf_coordinates` (#223)
+- Calculated aesthetics work in `geom_bar`, and positions such as `ymin` can be constants, as in `geom_rect(ymin = 0, ymax = 5)`
+- `geom_col` and `geom_bar` stack bars if there is a `group` aesthetic, and `geom_errorbar`, `geom_smooth`, `geom_violin` and others accept positional aesthetics
+- `outlier_shape = nothing` hides the outliers of boxplots, and points with a `fill` and a `color` always have an outline
 
 ## v1.1.0
 

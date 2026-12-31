@@ -35,7 +35,8 @@ function geom_template(name::AbstractString,
                        key_glyph = nothing)
 
     isnothing(key_glyph) || (extra_args = merge(Dict{Any,Any}(extra_args), Dict("key_glyph" => key_glyph)))
-    extract_geom_aes = make_aes_extractor(required_aes)
+    # bars need x or y, and the first position without a name is x
+    extract_geom_aes = make_aes_extractor(name in ("geom_bar", "geom_smooth") && isempty(required_aes) ? ["x", "y"] : required_aes)
 
     function geom_function(args...; kwargs...)
         aes_dict, args_dict = extract_geom_aes(args, kwargs)

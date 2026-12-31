@@ -23,6 +23,7 @@ Choose the values that are used for each category. There are versions for `color
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point()
 p + scale_color_manual(values = ["red", "blue", "green"])
 p + scale_color_manual(values = Dict("Gentoo" => "red", "Adelie" => "blue", "Chinstrap" => "green"))

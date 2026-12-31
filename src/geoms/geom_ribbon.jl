@@ -1,3 +1,22 @@
+function handle_ribbon(aes_dict::Dict{Symbol,Pair},
+    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
+
+    # Band expects x, lower, upper - rename ymin/ymax to lower/upper
+    new_aes_dict = Dict{Symbol,Pair}()
+
+    for (k, v) in aes_dict
+        if k == :ymin
+            new_aes_dict[:lower] = v
+        elseif k == :ymax
+            new_aes_dict[:upper] = v
+        else
+            new_aes_dict[k] = v
+        end
+    end
+
+    return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
+end
+
 """
     geom_ribbon(aes(...), ...)
     geom_ribbon(plot::GGPlot, aes(...), ...)
@@ -36,25 +55,6 @@ df = DataFrame(x = xs, lower = sin.(xs) .- 0.5, upper = sin.(xs) .+ 0.5)
 ggplot(df, @aes(x = x, ymin = lower, ymax = upper)) + geom_ribbon()
 ```
 """
-function handle_ribbon(aes_dict::Dict{Symbol,Pair},
-    args_dict::Dict{T,Any}, required_aes::Vector{String}, plot_data::DataFrame) where {T}
-
-    # Band expects x, lower, upper - rename ymin/ymax to lower/upper
-    new_aes_dict = Dict{Symbol,Pair}()
-
-    for (k, v) in aes_dict
-        if k == :ymin
-            new_aes_dict[:lower] = v
-        elseif k == :ymax
-            new_aes_dict[:upper] = v
-        else
-            new_aes_dict[k] = v
-        end
-    end
-
-    return (new_aes_dict, args_dict, ["x", "lower", "upper"], plot_data)
-end
-
 geom_ribbon = geom_template("geom_ribbon", ["x", "ymin", "ymax"], :Ribbon;
     pre_function = handle_ribbon,
     special_aes = Dict(:fill => :color, :color => :strokecolor, :colour => :strokecolor),

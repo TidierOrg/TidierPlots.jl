@@ -1,3 +1,25 @@
+"""
+    ggplot(data, aes(...))
+    ggplot(data)
+    ggplot()
+
+Create a plot. The data and aesthetics that are given here are used by all layers, unless they have their own. Add layers, scales and other parts with `+`.
+
+# Arguments
+
+- `data`: a `DataFrame`, another table, or an object that [`fortify`](@ref) can convert
+- `aes(...)`: which columns are used for what, see [`aes`](@ref)
+
+# Examples
+
+```julia
+penguins = penguins_data();
+
+ggplot(penguins, @aes(bill_length_mm, bill_depth_mm)) + geom_point()
+ggplot(penguins) + geom_point(@aes(bill_length_mm, bill_depth_mm, color = species))
+ggplot() + geom_point(penguins, @aes(bill_length_mm, bill_depth_mm))
+```
+"""
 function ggplot(args...; kwargs...)
     aes_dict, args_dict = extract_plot_aes(args, kwargs)
     data = pop!(args_dict, "data", nothing)

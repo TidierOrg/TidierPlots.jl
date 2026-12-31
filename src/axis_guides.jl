@@ -20,6 +20,7 @@ Options for the labels and ticks of an axis, for `guides(x = ...)` or the `guide
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = species, y = body_mass_g)) + geom_boxplot()
 p + guides(x = guide_axis(angle = 45), y = guide_axis(minor_ticks = true, position = "right"))
 p + scale_x_discrete(guide = guide_axis(n_dodge = 2))

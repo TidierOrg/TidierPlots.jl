@@ -52,7 +52,7 @@ ggplot(penguins, @aes(x=species, y=bill_length_mm, fill=sex)) +
 ```
 """
 function geom_violin(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
     args_dict["geom_name"] = "geom_violin"
     quantiles = pop!(args_dict, "draw_quantiles", nothing)
     line = Dict{Any,Any}(k => pop!(args_dict, name) for (name, k) in ("quantile_color" => "color", "quantile_colour" => "color",

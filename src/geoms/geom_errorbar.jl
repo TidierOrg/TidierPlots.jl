@@ -73,7 +73,7 @@ ggplot(df, @aes(x = trt, ymin = lower, ymax = upper)) +
 ```
 """
 function geom_errorbar(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbar"
     if haskey(args_dict, "width")
@@ -139,7 +139,7 @@ ggplot(df, @aes(y = trt, xmin = lower, xmax = upper)) +
 ```
 """
 function geom_errorbarh(args...; kwargs...)
-    aes_dict, args_dict = extract_aes(args, kwargs)
+    aes_dict, args_dict = extract_plot_aes(args, kwargs)
 
     args_dict["geom_name"] = "geom_errorbarh"
     if haskey(args_dict, "width")

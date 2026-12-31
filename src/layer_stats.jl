@@ -207,6 +207,9 @@ function with_stat(geom::Geom)
         drawn.pre_function, drawn.post_function, drawn.grouping_aes)
 end
 
+# groups are numbered in after_stat, if they were made from several variables
+group_numbers(groups) = (order = sort(unique(groups)); [searchsortedfirst(order, g) for g in groups])
+
 # aesthetics that say where something is
 const _positions_of_stats = union(_x_positions, _y_positions, [:lower, :upper, :middle, :width, :height, :notchlower, :notchupper])
 
@@ -255,7 +258,7 @@ function calculate_stat(geom, aes_dict, raw_aes, args_dict, plot_data)
     for col in setdiff(propertynames(out), [:facet])
         hidden = Symbol("__stat_", col)
         data[!, hidden] = out[!, col]
-        col in facet_cols || (data[!, col] = out[!, col])
+        col in facet_cols || (data[!, col] = col == :group && !has_group ? group_numbers(out.group) : out[!, col])
         used = col in _positions_of_stats ? col in needed :
                col == :group ? has_group || !isempty(geom.grouping_aes) || !issubset(string.(out.group), before) : hasproperty(given, col)
         used && !(col in (:sample, :weight, :z)) && (aesthetics[col] = hidden => identity)

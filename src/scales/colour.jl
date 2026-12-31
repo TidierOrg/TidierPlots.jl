@@ -7,6 +7,12 @@ to_colorscheme(p::AbstractVector{<:Union{AbstractString,Symbol,Colorant}}) = Col
 
 to_colors(v) = [x isa Colorant ? RGB(x) : RGB(parse(Colors.RGBA, x)) for x in v]
 
+# the results of a function can be names of colors
+named_colors(f) = function (v)
+    found = f(v)
+    return found isa AbstractVector{<:AbstractString} ? to_colors(found) : found
+end
+
 # positions of the values between the limits, from 0 to 1. A single value has no range to be
 # compared to, so it is placed relative to zero
 function rescale(input, limits=nothing)
@@ -96,6 +102,63 @@ for name in ("color", "colour", "fill"), type in ("continuous", "discrete", "bin
     scale = name == "fill" ? "fill" : "color"
     @eval $(Symbol("scale_", name, "_", type)) = aesthetic_scale_template($scale, $type; known=[:palette, :values], isvalue=is_palette)
 end
+
+@doc """
+    scale_color_continuous(; palette = "viridis", name, limits, breaks, labels, trans, na_value, guide, ...)
+    scale_color_binned(; palette = "viridis", n_breaks, breaks, ...)
+    scale_fill_continuous(; ...), scale_fill_binned(; ...)
+
+Choose the colors for numbers: a smooth gradient, or one color for each bin.
+
+# Arguments
+
+- `palette`: the name of a palette of [ColorSchemes.jl](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/), such as `"viridis"` or `:Blues`, a vector of colors, or a `ColorScheme`
+- `name`: the title of the guide
+- `limits`: the two values at the ends of the palette
+- `breaks`, `labels`: the values that are shown in the guide, and text for them
+- `trans`: a transformation, such as `"log10"`
+- `na_value`: the color of missing values
+- `guide`: `"colorbar"`, `"legend"`, `"none"`, or a guide such as [`guide_colorbar`](@ref)
+
+# Examples
+
+```julia
+penguins = penguins_data();
+p = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm, color = body_mass_g)) + geom_point();
+
+p + scale_color_continuous(palette = "plasma")
+p + scale_color_binned(palette = :Blues, breaks = [3500, 4500, 5500])
+```
+""" scale_color_continuous
+
+@doc """
+    scale_color_discrete(; palette, name, limits, breaks, labels, na_value, guide, ...)
+    scale_fill_discrete(; ...)
+
+Choose the colors for categories.
+
+# Arguments
+
+- `palette`: the name of a palette of [ColorSchemes.jl](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/), such as `"julia"`, a vector of colors, or a function that makes a number of colors. The
+  default palette can be seen by people with color blindness. With more than seven categories, evenly spaced hues are used
+- `name`: the title of the legend
+- `breaks`, `labels`: the categories that are shown in the legend, and text for them
+- `limits`: which categories have a color, and their order
+- `na_value`: the color of missing values
+- `guide`: `"legend"`, `"none"`, or [`guide_legend`](@ref)
+
+Use [`scale_color_manual`](@ref) to choose each color.
+
+# Examples
+
+```julia
+penguins = penguins_data();
+p = ggplot(penguins, @aes(bill_length_mm, bill_depth_mm, color = species)) + geom_point();
+
+p + scale_color_discrete(palette = "julia")
+p + scale_color_discrete(name = "Kind", labels = ["A", "C", "G"])
+```
+""" scale_color_discrete
 
     @testitem "discrete color scale" setup=[TidierPlotsSetup] begin
         t = ggplot(penguins) +

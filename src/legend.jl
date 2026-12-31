@@ -278,7 +278,7 @@ function guides_layouts(guides::Guides, position, legend_look=Dict{Symbol,Any}()
         title, n = l.groups[1][1], length(l.groups[1][2])
         horizontal = is_horizontal(title, l.place)
         look = merge(legend_look, alignment(l.place))
-        horizontal && (look = merge(Dict(:titleposition => :left), look, Dict(:orientation => :horizontal, :tellheight => true, :tellwidth => false)))
+        horizontal && (look = merge(Dict(:titleposition => :left), look, Dict(:orientation => :horizontal, :tellheight => true, :tellwidth => !(l.place in (:top, :bottom)))))
         rows, columns = option(title, :nrow, nothing), option(title, :ncol, nothing)
         if horizontal
             isnothing(rows) && !isnothing(columns) && (rows = cld(n, columns))
@@ -313,7 +313,8 @@ function guides_layouts(guides::Guides, position, legend_look=Dict{Symbol,Any}()
         side_by_side = haskey(page_look, :legend_box) ? Symbol(page_look[:legend_box]) == :horizontal : place in (:top, :bottom) || (length(found) > 1 && sum(p[2] for p in found) > 7)
         gap = get(page_look, side_by_side ? :legend_spacing_x : :legend_spacing_y, nothing)
         gaps = isnothing(gap) || length(found) < 2 ? (;) : (; (side_by_side ? :colgaps : :rowgaps) => fill(Makie.Fixed(gap), length(found) - 1))
-        place => Makie.SpecApi.GridLayout([(side_by_side ? (1, i) : (i, 1)) => p[3] for (i, p) in enumerate(found)]; gaps...)
+        place => Makie.SpecApi.GridLayout([(side_by_side ? (1, i) : (i, 1)) => p[3] for (i, p) in enumerate(found)]; gaps...,
+            tellheight=!(place in (:left, :right)), tellwidth=!(place in (:top, :bottom)))
     end)
 end
 

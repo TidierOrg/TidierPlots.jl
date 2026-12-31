@@ -38,11 +38,11 @@ ggplot(df, @aes(x = x, y = y)) + geom_stem(size = 15)
 """
 function geom_stem(args...; kwargs...)
     only_points, only_lines = (:size, :shape, :markersize, :marker), (:linewidth, :linestyle, :linetype, :baseline)
-    aes_dict, line_args = extract_aes(args, filter(k -> !(first(k) in only_points), kwargs))
+    aes_dict, line_args = extract_plot_aes(args, filter(k -> !(first(k) in only_points), kwargs))
     line_args["geom_name"] = "geom_stem"
     lines = build_geom(filter(p -> !(p.first in only_points), aes_dict), line_args, ["x", "y"], :LineSegments;
         post_function=compute_stem, grouping_aes=[:color, :colour])
-    _, point_args = extract_aes(args, filter(k -> !(first(k) in only_lines), kwargs))
+    _, point_args = extract_plot_aes(args, filter(k -> !(first(k) in only_lines), kwargs))
     point_args = Dict{Any,Any}(point_args)
     point_args["geom_name"] = "geom_point"
     points = build_geom(filter(p -> !(p.first in only_lines), aes_dict), point_args, ["x", "y"], :Scatter;

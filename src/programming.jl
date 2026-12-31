@@ -31,7 +31,13 @@ can_fortify(x) = which(fortify, Tuple{typeof(x)}).sig != _fortify_signature
 A plot of an object, or a layer with it. There are no methods in TidierPlots, except for the plots themselves. They are functions that packages can add methods to:
 
 ```julia
+struct Walk
+    steps::Vector{Float64}
+end
+TidierPlots.fortify(w::Walk) = DataFrame(time = eachindex(w.steps), place = cumsum(w.steps))
 TidierPlots.autoplot(w::Walk) = ggplot(fortify(w), @aes(time, place)) + geom_line()
+
+autoplot(Walk(randn(100)))
 ```
 """
 autoplot(object; kwargs...) = throw(ArgumentError("There is no autoplot for a $(typeof(object)). Add one with TidierPlots.autoplot(x::$(nameof(typeof(object)))) = ..."))

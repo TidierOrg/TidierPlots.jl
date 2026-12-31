@@ -216,6 +216,7 @@ the logarithms is shown. Use `coord_trans` to change the axis after the summary 
 
 ```julia
 penguins = penguins_data();
+using Statistics
 p = ggplot(penguins, @aes(x = species, y = body_mass_g))
 
 p + geom_point() + stat_summary(fun_data = mean_cl_boot, color = "red")
@@ -235,6 +236,7 @@ in [`geom_histogram`](@ref). For the functions, see [`stat_summary`](@ref).
 # Examples
 
 ```julia
+using Statistics
 penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, y = body_mass_g)) + stat_summary_bin(fun = mean, geom = "col", bins = 10)
 ```

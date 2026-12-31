@@ -51,6 +51,7 @@ function handle_point_color_and_fill(aes_dict::Dict{Symbol,Pair},
         else
             # both fill and color: fill is interior, color becomes stroke
             args_dict["strokecolor"] = args_dict[arg_colorname]
+            any(k -> haskey(args_dict, k), ("stroke", "strokewidth")) || (args_dict["strokewidth"] = 1)
             args_dict[arg_colorname] = fill_value
         end
         delete!(args_dict, "fill")

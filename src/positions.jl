@@ -373,7 +373,7 @@ end
 # issue 240
 @testitem "position_dodge2 and position_jitterdodge" setup=[TidierPlotsSetup] begin
     find_axis(x) = x isa Makie.BlockSpec ? x : find_axis(x.content[1][2])
-    bars(p) = only(find_axis(TidierPlots.as_GridLayout(p)).plots)
+    bars(p) = first(find_axis(TidierPlots.as_GridLayout(p)).plots)
     df = DataFrame(x=["a", "a", "b"], g=["u", "v", "v"], n=[1, 2, 3])
     p = ggplot(df, @aes(x, n, fill = g))
 
@@ -428,8 +428,8 @@ end
     @test sort(upper(geom_area(position=position_stack(reverse=true)))) == [[1, 2], [4, 6]]
 
     # just
-    @test only(drawn(p + geom_col(just=0))).args[1] ≈ [1.4, 1.4, 2.4, 2.4]
-    @test only(drawn(p + geom_col(just=1, width=0.5))).args[1] ≈ [0.75, 0.75, 1.75, 1.75]
+    @test first(drawn(p + geom_col(just=0))).args[1] ≈ [1.4, 1.4, 2.4, 2.4]
+    @test first(drawn(p + geom_col(just=1, width=0.5))).args[1] ≈ [0.75, 0.75, 1.75, 1.75]
     @test axis(p + geom_col(just=0)).kwargs[:xticks] == (1:2, ["a", "b"])
     @test plot_will_render(p + geom_col(just=0, position="dodge"))
 

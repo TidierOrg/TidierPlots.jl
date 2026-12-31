@@ -30,6 +30,7 @@ An axis with categories.
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = species, y = body_mass_g)) + geom_boxplot()
 p + scale_x_discrete("Kind", labels = Dict("Adelie" => "A"))
 p + scale_x_discrete(limits = ["Gentoo", "Adelie"])

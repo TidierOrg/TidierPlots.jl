@@ -22,6 +22,7 @@ Set the titles of the plot, its axes and its legends. `nothing` removes a title.
 # Examples
 
 ```julia
+penguins = penguins_data();
 p = ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm, color = species)) + geom_point()
 p + labs(x = "Length (mm)", y = "Depth (mm)", color = "Species", title = "Bills of penguins")
 p + labs(dictionary = Dict("bill_length_mm" => "Length (mm)"))

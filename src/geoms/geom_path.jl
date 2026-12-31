@@ -192,6 +192,7 @@ Represents data as connected points in the order in which they appear in the dat
 # Examples
 
 ```julia
+penguins = penguins_data();
 ggplot(penguins, @aes(x = bill_length_mm, y = bill_depth_mm)) +
     geom_path()
 ```

@@ -16,7 +16,7 @@ TidierPlots.jl is a 100% Julia implementation of the R package [ggplot2](https:/
 1.  **Stick as closely to tidyverse syntax and behaviour as possible:** Whereas other
     meta-packages introduce Julia-centric idioms for working with
     plots, this package’s goal is to reimplement ggplot
-    in Julia. This currently just means that `TidierPlots.jl` gives the option for specifying `aes` with the macro `@es` to allow unquoted column references, but the use of macros may need to expand as more features are added.
+    in Julia. This currently just means that `TidierPlots.jl` gives the option for specifying `aes` with the macro `@aes` to allow unquoted column references, but the use of macros may need to expand as more features are added.
 
 2.  **Stay as compatible as possible with Makie.jl** This package is meant
     to be a thin wrapper around Makie's SpecApi syntax to help introduce R users to plotting in
@@ -39,51 +39,20 @@ add https://github.com/TidierOrg/TidierPlots.jl.git
 
 TidierPlots will also be installed automatically if you `add Tidier`.
 
-## What functions does TidierPlots.jl support?
+## Usage
 
-TidierPlots.jl currently supports the top-level function `ggplot()`, plus:
+Start with `ggplot()`, supply a dataset and aesthetic mapping (with `@aes()`), and add layers, scales, facets, coordinates and themes:
 
-Geoms:
+```julia
+using TidierPlots
 
-- Bar plots: `geom_bar`, `geom_col`, `geom_histogram`, `geom_freqpoly`, `geom_waterfall`
-- Points: `geom_point`, `geom_jitter`, `geom_count`, `geom_quasirandom`, `geom_beeswarm`
-- Lines: `geom_path`, `geom_line`, `geom_step`, `geom_smooth`, `geom_quantile`, `geom_pointline`, `geom_stem`
-- Reference lines: `geom_hline`, `geom_vline`, `geom_abline`, `geom_segment`, `geom_hspan`, `geom_vspan`
-- Errors and ranges: `geom_errorbar`, `geom_errorbarh`, `geom_linerange`, `geom_pointrange`, `geom_crossbar`
-- Areas: `geom_area`, `geom_ribbon`
-- Distributions: `geom_boxplot`, `geom_violin`, `geom_density`, `geom_rainclouds`, `geom_qq`, `geom_qq_line`, `geom_rug`, `stat_ecdf`
-- Contours: `geom_contour`, `geom_contour_filled`, `geom_density_2d`, `geom_density_2d_filled`
-- Shapes: `geom_tile`, `geom_bin_2d`, `geom_rect`, `geom_polygon`, `geom_hex`, `geom_voronoi`
-- Maps: `geom_sf`
-- Text: `geom_text`, `geom_label`
-- Annotations: `geom_arrows`, `geom_bracket`
-- Nothing: `geom_blank`
+ggplot(mpg_data(), @aes(displ, hwy, colour = class)) +
+    geom_point() +
+    geom_smooth(method = "lm", se = false) +
+    labs(title = "Fuel economy", x = "Engine displacement (L)", y = "Highway mpg")
+```
 
-Makie Themes:
-
-- `theme_ggplot2()` (the default)
-- `theme_dark()`
-- `theme_black()`
-- `theme_light()`
-- `theme_minimal()`
-
-Scales:
-
-- `scale_[x|y]_[continuous|log[ |2|10]|logit|pseudolog10|sqrt|reverse]`
-- `scale_color_manual()` - set `values = c(c1, c2, c3, ...)`, accepts anything that can be parsed as a color by Colors.jl (named colors, hex values, etc.)
-- `scale_color_[discrete|continuous|binned]()` - set `palette =` a [ColorSchemes.jl palette](https://juliagraphics.github.io/ColorSchemes.jl/stable/catalogue/) as a string or symbol. Also accepts ColorScheme objects directly.
-- `scale_[color|fill]_[gradient|gradient2|gradientn|brewer|distiller|viridis_c|viridis_d]()`
-- `scale_alpha`, `scale_size`, `scale_shape`, `scale_linewidth`, `scale_linetype`
-
-Positions and coordinates:
-
-- `position_[dodge|jitter|nudge|stack|fill|identity]()`
-- `coord_cartesian`, `coord_fixed`, `coord_flip`, `coord_polar`
-
-Additional Elements:
-
-- `labs` and `lims`
-- `facet_grid` and `facet_wrap`
+Almost all functions of ggplot2 are available. The [reference](https://tidierorg.github.io/TidierPlots.jl/latest/reference/) lists them in the same order as the one of ggplot2, with examples.
 
 ## Display Options for Quarto, Jupyter, and Pluto.jl
 
@@ -124,6 +93,8 @@ With Option 2, functions will be interpreted using `TidierData.jl`:
 geom_point(@aes(x = x / 10))
 geom_point(@aes(x = x / y))
 ```
+
+The documentation has a list of [other differences](https://tidierorg.github.io/TidierPlots.jl/latest/differences/), such as defaults and functions that are not available.
 
 ## Why would I use this instead of ggplot2?
 

@@ -80,4 +80,4 @@ These take functions, too:
 
 ## Data and plots for other types
 
-Packages can add methods to [`fortify`](@ref), so that their types can be the data of a plot, and to [`autoplot`](@ref) and [`autolayer`](@ref) for a default plot of them.
+Packages can add methods to [`fortify`](@ref), so that their types can be the data of a plot, and to [`autoplot`](@ref) and [`autolayer`](@ref autoplot) for a default plot of them.

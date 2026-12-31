@@ -770,7 +770,7 @@ end
 
 Draw a plot, or several plots, as a Makie figure. `size` is a tuple with the width and height in pixels.
 """
-draw_ggplot(plot::GGPlot) = Makie.plot(as_GridLayout(plot), figure=(; figure_options(plot)...))
-draw_ggplot(plot::GGPlot, size::Tuple) = Makie.plot(as_GridLayout(plot), figure=(; figure_options(plot)..., size=size))
-draw_ggplot(plot_grid::GGPlotGrid) = Makie.plot(plot_grid.grid, figure=(; figure_options(plot_grid)...))
-draw_ggplot(plot_grid::GGPlotGrid, size::Tuple) = Makie.plot(plot_grid.grid, figure=(; figure_options(plot_grid)..., size=size))
+draw_ggplot(plot::GGPlot) = Makie.plot(as_GridLayout(remember_plot(plot)), figure=(; figure_options(plot)...))
+draw_ggplot(plot::GGPlot, size::Tuple) = Makie.plot(as_GridLayout(remember_plot(plot)), figure=(; figure_options(plot)..., size=size))
+draw_ggplot(plot_grid::GGPlotGrid) = Makie.plot(remember_plot(plot_grid).grid, figure=(; figure_options(plot_grid)...))
+draw_ggplot(plot_grid::GGPlotGrid, size::Tuple) = Makie.plot(remember_plot(plot_grid).grid, figure=(; figure_options(plot_grid)..., size=size))

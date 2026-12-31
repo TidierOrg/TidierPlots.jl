@@ -59,6 +59,7 @@ Geoms
 - New: `coord_transform`, and the arguments `expand`, `reverse` and `ratio` of coords. `geom_boxplot`, `geom_bin_2d`, `geom_hex` and `geom_quantile` calculate their statistics on the scale of the axis, like other geoms. Boxplots work with `coord_polar` (#256)
 - New: `coord_radial` (parts of circles, with a hole, limits, and text that follows the angle), `guide_axis_theta`, and `start` and `direction` in `coord_polar`. Limits and transformed scales work with polar coordinates (#257)
 - New: `theme` has the names of ggplot2, such as `axis_text_x` and `panel_grid_major`, with `element_text`, `element_line`, `element_rect`, `element_blank`, `element_geom`, `rel` and `margin`. Also new are `theme_gray`, `theme_bw`, `theme_linedraw`, `theme_classic`, `theme_void` and `theme_test`, the functions `get_theme`, `set_theme`, `update_theme` and `replace_theme`, and `theme_sub_axis` and similar ones. `theme` can be used together with Makie. Labels of facets have a grey background without a border (#258)
+- New: `ggsave` has `units`, `dpi`, `device`, `bg` and `create_dir`, returns the path, and saves `last_plot()` if it gets no plot (#259)
 
 ## v1.1.0
 

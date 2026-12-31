@@ -82,6 +82,7 @@ function Base.:+(x::GGPlot, y::Union{Geom,Vector{Geom},Aesthetics,AxisOptions,Fa
         facet_options
     )
 
+    remember_plot(result)
     return result
 end
 

@@ -23,17 +23,17 @@ end
 # + -> side by side
 function Base.:+(args::Union{GGPlot,GGPlotGrid,GGPlotGridSpec}...)
     if any(isa.(args, GGPlotGridSpec))
-        return add_gridspec(args...)
+        return remember_plot(add_gridspec(args...))
     else
-        return combine_plots(hcat, args...)
+        return remember_plot(combine_plots(hcat, args...))
     end
 end
 
 # | -> side by side
-Base.:|(args::Union{GGPlot,GGPlotGrid}...) = combine_plots(hcat, args...)
+Base.:|(args::Union{GGPlot,GGPlotGrid}...) = remember_plot(combine_plots(hcat, args...))
 
 # / -> p1 above p2
-Base.:/(args::Union{GGPlot,GGPlotGrid}...) = combine_plots(vcat, args...)
+Base.:/(args::Union{GGPlot,GGPlotGrid}...) = remember_plot(combine_plots(vcat, args...))
 
 # Define plot layout
 function plot_layout(; ncol=0, nrow=0, byrow=false, widths=Int[], heights=Int[])

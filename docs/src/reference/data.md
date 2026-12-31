@@ -8,8 +8,8 @@ mpg = mpg_data()
 
 The examples in this reference use these names for the data. Some also use three other tables:
 
-- `mtcars`: `RDatasets.dataset("datasets", "mtcars")`, with the names of columns in lower case
-- `faithful`: `RDatasets.dataset("datasets", "faithful")`, with the names of columns in lower case
+- `mtcars`: from the package `datasets` of R ([file](https://github.com/TidierOrg/TidierPlots.jl/blob/main/docs/data/mtcars.csv))
+- `faithful`: from the package `datasets` of R ([file](https://github.com/TidierOrg/TidierPlots.jl/blob/main/docs/data/faithful.csv))
 - `world_sf`: `DataFrame(naturalearth("admin_0_countries", 110))` from NaturalEarth.jl, and `italy = map_data(world_sf, id = :NAME, region = "Italy")`
 
 They start with these packages:
